@@ -1,0 +1,26 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+        xmlns:pro="http://www.liquibase.org/xml/ns/pro"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd http://www.liquibase.org/xml/ns/pro http://www.liquibase.org/xml/ns/pro/liquibase-pro-latest.xsd http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet author="n-lbs" id="create-sub-activity-declared-activities" dbms="postgresql">
+        <sql>
+            INSERT INTO declared_activity (id, student_id, activity_id, valorized, created_at, updated_at)
+            SELECT gen_random_uuid(), main.student_id, sub.id, false, now(), now()
+            FROM declared_activity main
+            JOIN activity sub ON sub.main_activity_id = main.activity_id
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM declared_activity existing
+                WHERE existing.student_id = main.student_id
+                  AND existing.activity_id = sub.id
+            );
+        </sql>
+
+        <rollback/>
+    </changeSet>
+
+</databaseChangeLog>

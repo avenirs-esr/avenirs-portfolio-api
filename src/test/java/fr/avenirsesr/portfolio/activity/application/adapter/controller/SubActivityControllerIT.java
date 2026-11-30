@@ -9,6 +9,8 @@ import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.Aven
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
 import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
+import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.model.DeclaredActivityEntity;
+import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.repository.DeclaredActivityJpaRepository;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -44,6 +46,9 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
   private static final String SUB_ACTIVITY_PATH = SUB_ACTIVITIES_PATH + "/{subActivityId}";
   private static final String SUB_ACTIVITY_DETAILS_PATH =
       "/me/activity-progress/{declaredActivityId}/sub-activities/{subActivityId}";
+  private static final String DECLARED_ACTIVITY_PATH = "/me/activity-progress/{declaredActivityId}";
+  private static final String FEEDBACK_PATH =
+      "/me/activity-progress/feedbacks/{declaredActivityId}";
 
   private static final UUID MAIN_ACTIVITY_ID =
       UUID.fromString("b3e7a1c9-4f2d-4a8e-9c61-7d2e5f8a1b01");
@@ -74,6 +79,7 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
 
   @Autowired private WebTestClient webTestClient;
   @Autowired private ObjectMapper objectMapper;
+  @Autowired private DeclaredActivityJpaRepository declaredActivityJpaRepository;
 
   @Value("${user.student.payload}")
   private String studentPayload;
@@ -1246,6 +1252,234 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
                   studentHeaders())));
     }
 
+    @Nested
+    class AndPublishedWithAnEnrolledStudent {
+
+      private UUID subActivityId;
+      private UUID declaredActivityId;
+
+      @BeforeEach
+      void publishAndSubscribe() throws Exception {
+        BddLogger.and("published with a sub-activity, and a student enrolled in it");
+        subActivityId = createPublishableSubActivity("Étape suivie");
+        publish(mainDraftId).expectStatus().isOk();
+        declaredActivityId = subscribe(mainDraftId);
+      }
+
+      @Test
+      void thenSubscribingShouldHaveCreatedTheDeclaredActivityOfTheSubActivity() {
+        BddLogger.then("the declared activity of the sub-activity should exist");
+        assertThat(declaredActivityIdsOf(subActivityId)).hasSize(1);
+
+        BddLogger.when("the student reads the sub-activity");
+        readSubActivity();
+
+        BddLogger.then("no other declared activity should be created");
+        assertThat(declaredActivityIdsOf(subActivityId)).hasSize(1);
+      }
+
+      @Test
+      void thenANewSubActivityShouldGetTheDeclaredActivityOfTheStudentOncePublished()
+          throws Exception {
+        BddLogger.when("a sub-activity is added once the student unsubscribed");
+        createDraftFromPublishedActivity();
+        unsubscribe(mainDraftId);
+        var newSubActivityId = createPublishableSubActivity("Étape ajoutée");
+
+        BddLogger.then("it should have no declared activity before being published");
+        assertThat(declaredActivityIdsOf(newSubActivityId)).isEmpty();
+
+        BddLogger.when("the activity is published again");
+        publish(mainDraftId).expectStatus().isOk();
+
+        BddLogger.then("the student should get the declared activity of the new sub-activity");
+        var newSubDeclaredActivityId = onlyDeclaredActivityIdOf(newSubActivityId);
+
+        BddLogger.and("subscribing again should keep it");
+        assertThat(subscribe(mainDraftId)).isEqualTo(declaredActivityId);
+        assertThat(declaredActivityIdsOf(newSubActivityId))
+            .containsExactly(newSubDeclaredActivityId);
+      }
+
+      @Test
+      void thenTheDeclaredActivityOfTheSubActivityShouldNotBeListed() throws Exception {
+        var subDeclaredActivityId = onlyDeclaredActivityIdOf(subActivityId);
+
+        BddLogger.when("the student lists its declared activities");
+        var body = getAllPages("/me/activity-progress", studentHeaders());
+
+        BddLogger.then("the declared activity should be listed, not the one of the sub-activity");
+        assertThat(body)
+            .contains(declaredActivityId.toString())
+            .doesNotContain(subDeclaredActivityId.toString());
+      }
+
+      @Test
+      void thenTheDeclaredActivityOfTheSubActivityShouldSurviveAResubscription() throws Exception {
+        var subDeclaredActivityId = onlyDeclaredActivityIdOf(subActivityId);
+
+        BddLogger.when("the student unsubscribes");
+        unsubscribe(mainDraftId);
+
+        BddLogger.then("the declared activity of the sub-activity should be kept");
+        assertThat(declaredActivityIdsOf(subActivityId)).containsExactly(subDeclaredActivityId);
+
+        BddLogger.when("the student subscribes again");
+        assertThat(subscribe(mainDraftId)).isEqualTo(declaredActivityId);
+
+        BddLogger.then("the same declared activity of the sub-activity should be kept");
+        assertThat(declaredActivityIdsOf(subActivityId)).containsExactly(subDeclaredActivityId);
+      }
+
+      @Test
+      void thenTheStudentEndpointsShouldRejectTheDeclaredActivityOfTheSubActivity() {
+        var subDeclaredActivityId = onlyDeclaredActivityIdOf(subActivityId);
+
+        BddLogger.then("every student operation on it should be rejected with 409");
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .get()
+                .uri(DECLARED_ACTIVITY_PATH, subDeclaredActivityId)
+                .headers(studentHeaders()));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .get()
+                .uri(SUB_ACTIVITY_DETAILS_PATH, subDeclaredActivityId, subActivityId)
+                .headers(studentHeaders()));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .put()
+                .uri("/me/activity-progress/finish/{declaredActivityId}", subDeclaredActivityId)
+                .headers(studentHeaders()));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .put()
+                .uri(DECLARED_ACTIVITY_PATH + "/reflection", subDeclaredActivityId)
+                .headers(studentHeaders())
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of("reflection", "Une réflexion")));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .patch()
+                .uri(DECLARED_ACTIVITY_PATH, subDeclaredActivityId)
+                .headers(studentHeaders())
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of("valorized", true)));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .put()
+                .uri(DECLARED_ACTIVITY_PATH + "/submit-for-assessment", subDeclaredActivityId)
+                .headers(studentHeaders()));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .post()
+                .uri(FEEDBACK_PATH + "/ask-for-feedback", subDeclaredActivityId)
+                .headers(studentHeaders()));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .delete()
+                .uri(DECLARED_ACTIVITY_PATH, subDeclaredActivityId)
+                .headers(studentHeaders()));
+
+        BddLogger.and("it should still exist");
+        assertThat(declaredActivityIdsOf(subActivityId)).containsExactly(subDeclaredActivityId);
+      }
+
+      @Test
+      void thenTheStaffEndpointsShouldRejectTheDeclaredActivityOfTheSubActivity() {
+        var subDeclaredActivityId = onlyDeclaredActivityIdOf(subActivityId);
+
+        BddLogger.then("every staff operation on it should be rejected with 409");
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .get()
+                .uri(
+                    "/me/activity-progress/assessments/{declaredActivityId}", subDeclaredActivityId)
+                .headers(staffHeaders()));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .put()
+                .uri(DECLARED_ACTIVITY_PATH + "/assessment", subDeclaredActivityId)
+                .headers(staffHeaders())
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of("comment", "Bon travail")));
+        expectSubActivityOperationNotAllowed(
+            webTestClient
+                .get()
+                .uri(FEEDBACK_PATH + "/history", subDeclaredActivityId)
+                .headers(staffHeaders()));
+      }
+
+      @Test
+      void thenDeletingTheDeclaredActivityShouldDeleteTheOneOfTheSubActivity() {
+        assertThat(declaredActivityIdsOf(subActivityId)).hasSize(1);
+        unsubscribe(mainDraftId);
+
+        BddLogger.when("the student deletes its declared activity");
+        webTestClient
+            .delete()
+            .uri(DECLARED_ACTIVITY_PATH, declaredActivityId)
+            .headers(studentHeaders())
+            .exchange()
+            .expectStatus()
+            .isNoContent();
+
+        BddLogger.then("the declared activity of the sub-activity should be deleted too");
+        assertThat(declaredActivityIdsOf(subActivityId)).isEmpty();
+        assertThat(declaredActivityIdsOf(mainDraftId)).isEmpty();
+      }
+
+      @Test
+      void thenRemovingTheSubActivityShouldDeleteItsDeclaredActivity() throws Exception {
+        assertThat(declaredActivityIdsOf(subActivityId)).hasSize(1);
+
+        BddLogger.when("the sub-activity is removed after the student unsubscribed");
+        createDraftFromPublishedActivity();
+        unsubscribe(mainDraftId);
+        deleteSubActivity(mainDraftId, subActivityId, staffHeaders()).expectStatus().isNoContent();
+
+        BddLogger.and("the activity is published again");
+        publish(mainDraftId).expectStatus().isOk();
+
+        BddLogger.then("the declared activity of the sub-activity should be deleted with it");
+        assertThat(publishedSubActivityIds(mainDraftId)).isEmpty();
+        assertThat(declaredActivityIdsOf(subActivityId)).isEmpty();
+
+        BddLogger.and("the declared activity of the student should remain");
+        assertThat(declaredActivityIdsOf(mainDraftId)).containsExactly(declaredActivityId);
+      }
+
+      @Test
+      void thenDeletingTheActivityDefinitivelyShouldDeleteItsDeclaredActivities() {
+        assertThat(declaredActivityIdsOf(subActivityId)).hasSize(1);
+
+        BddLogger.when("a super admin deletes the activity definitively");
+        webTestClient
+            .delete()
+            .uri(BASE_PATH + "/{activityId}", mainDraftId)
+            .headers(superAdminHeaders())
+            .exchange()
+            .expectStatus()
+            .is2xxSuccessful();
+
+        BddLogger.then("no declared activity of the activity or its sub-activity should remain");
+        assertThat(declaredActivityIdsOf(subActivityId)).isEmpty();
+        assertThat(declaredActivityIdsOf(mainDraftId)).isEmpty();
+      }
+
+      private void readSubActivity() {
+        get(
+            uri -> uri.path(SUB_ACTIVITY_DETAILS_PATH).build(declaredActivityId, subActivityId),
+            studentHeaders());
+      }
+
+      private UUID onlyDeclaredActivityIdOf(UUID activityId) {
+        var declaredActivityIds = declaredActivityIdsOf(activityId);
+        assertThat(declaredActivityIds).hasSize(1);
+        return declaredActivityIds.getFirst();
+      }
+    }
+
     private void assertConfigured(JsonNode content) {
       assertThat(content.get("title").asText()).isEqualTo("Étape complétée");
       assertThat(content.get("description").asText()).contains("Consigne");
@@ -1552,6 +1786,15 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
   private List<UUID> idsOf(JsonNode subActivities) {
     return StreamSupport.stream(subActivities.spliterator(), false)
         .map(subActivity -> UUID.fromString(subActivity.get("id").asText()))
+        .toList();
+  }
+
+  private List<UUID> declaredActivityIdsOf(UUID activityId) {
+    return declaredActivityJpaRepository
+        .findAll(
+            (root, query, builder) -> builder.equal(root.get("activity").get("id"), activityId))
+        .stream()
+        .map(DeclaredActivityEntity::getId)
         .toList();
   }
 

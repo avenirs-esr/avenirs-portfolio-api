@@ -57,6 +57,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityDraftNotF
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityNotFoundException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityTargetNotAccessibleException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityUnpublishedException;
+import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
@@ -1541,6 +1542,24 @@ class ActivityServiceImplTest {
 
           verify(existingActivity).setStatus(EActivityStatus.PUBLISHED);
         }
+
+        @Test
+        void thenItShouldDeleteTheDeclaredActivitiesOfARemovedSubActivityBeforeIt() {
+          BddLogger.and("a published sub-activity was removed from the draft");
+          Activity removedSubActivity = mock(Activity.class);
+          when(activityRepository.findAllSubActivitiesOf(activityId))
+              .thenReturn(List.of(removedSubActivity));
+
+          BddLogger.then("the declared activities of the sub-activity should be deleted first");
+
+          activityService.publish(activityId);
+
+          InOrder inOrder = inOrder(declaredActivityService, activityRepository);
+          inOrder
+              .verify(declaredActivityService)
+              .deleteAllOfSubActivities(List.of(removedSubActivity));
+          inOrder.verify(activityRepository).removeAllFromDatabase(List.of(removedSubActivity));
+        }
       }
 
       @Nested
@@ -1970,6 +1989,23 @@ class ActivityServiceImplTest {
           verify(fileResourceService).delete(activityFile.getId());
           verify(fileResourceService).delete(draftFile.getId());
         }
+
+        @Test
+        void thenItShouldDeleteTheDeclaredActivitiesOfItsSubActivitiesBeforeThem() {
+          BddLogger.and("the activity has a sub-activity and no draft");
+          Activity subActivity = mock(Activity.class);
+          when(activityDraftRepository.findById(activityId)).thenReturn(Optional.empty());
+          when(activityRepository.findAllSubActivitiesOf(activityId))
+              .thenReturn(List.of(subActivity));
+
+          BddLogger.then("the declared activities of the sub-activity should be deleted first");
+
+          activityService.deleteActivityDefinitively(activityId);
+
+          InOrder inOrder = inOrder(declaredActivityService, activityRepository);
+          inOrder.verify(declaredActivityService).deleteAllOfSubActivities(List.of(subActivity));
+          inOrder.verify(activityRepository).removeAllFromDatabase(List.of(subActivity));
+        }
       }
 
       @Nested
@@ -1990,6 +2026,7 @@ class ActivityServiceImplTest {
               () -> activityService.deleteActivityDefinitively(activityId));
 
           verify(declaredActivityService, never()).deleteAllOfActivity(any());
+          verify(declaredActivityService, never()).deleteAllOfSubActivities(any());
           verify(activityRepository, never()).removeFromDatabase(any());
         }
       }
@@ -2797,6 +2834,33 @@ class ActivityServiceImplTest {
 
         assertFalse(activityService.hasEnrolledStudents(activityId));
         verifyNoInteractions(declaredActivityService);
+      }
+    }
+
+    @Nested
+    class WhenRequiringAMainActivity {
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("requiring a main activity");
+      }
+
+      @Test
+      void thenItShouldAcceptAMainActivity() {
+        BddLogger.then("a main activity should be accepted");
+
+        assertDoesNotThrow(() -> activityService.requireMainActivity(mock(Activity.class)));
+      }
+
+      @Test
+      void thenItShouldRejectASubActivity() {
+        BddLogger.then("a sub-activity should be rejected");
+        Activity subActivity = mock(Activity.class);
+        when(subActivity.isSubActivity()).thenReturn(true);
+
+        assertThrows(
+            SubActivityOperationNotAllowedException.class,
+            () -> activityService.requireMainActivity(subActivity));
       }
     }
 

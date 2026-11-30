@@ -125,8 +125,7 @@ public class FeedbackServiceImpl implements FeedbackService {
   @Override
   public Feedback createFeedback(UUID declaredActivityId) {
     DeclaredActivity declaredActivity =
-        declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-            declaredActivityId);
+        declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId);
 
     if (declaredActivity.isUnsubscribed()) {
       throw new DeclaredActivityUnsubscribedException();
@@ -288,6 +287,7 @@ public class FeedbackServiceImpl implements FeedbackService {
             .findById(declaredActivityId)
             .orElseThrow(DeclaredActivityNotFoundException::new);
 
+    activityService.requireMainActivity(declaredActivity.getActivity());
     activityAuthorizationService.checkRight(
         loggedInStaff, declaredActivity.getActivity().getId(), EActivityRight.FEEDBACK);
     return feedbackRepository.findAllByDeclaredActivityId(

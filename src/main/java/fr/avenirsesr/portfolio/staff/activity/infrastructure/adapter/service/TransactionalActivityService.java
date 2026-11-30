@@ -14,6 +14,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewDat
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
@@ -65,6 +66,7 @@ public class TransactionalActivityService implements ActivityService {
         links);
   }
 
+  @Transactional
   @Override
   public Activity createSubActivity(
       UUID id,
@@ -122,6 +124,16 @@ public class TransactionalActivityService implements ActivityService {
   @Override
   public Activity getMainActivityOf(Activity activity) {
     return delegate.getMainActivityOf(activity);
+  }
+
+  @Override
+  public List<Activity> getSubActivitiesOf(UUID activityId) {
+    return delegate.getSubActivitiesOf(activityId);
+  }
+
+  @Override
+  public void requireMainActivity(ActivityNode activity) {
+    delegate.requireMainActivity(activity);
   }
 
   @Override

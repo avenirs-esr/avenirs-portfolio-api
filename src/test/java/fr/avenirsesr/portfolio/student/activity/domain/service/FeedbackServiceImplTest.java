@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import fr.avenirsesr.portfolio.activity.infrastructure.fixture.ActivityFixture;
@@ -22,6 +23,7 @@ import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AskForFeedbackNotification;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
@@ -125,8 +127,7 @@ class FeedbackServiceImplTest {
           DeclaredActivity.create(
               UUID.randomUUID(), student, activity, null, null, null, null, null);
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(associationService.getAllOf(
               any(UUID.class), any(Class.class), ArgumentMatchers.<List<EAssociationType>>any()))
@@ -159,8 +160,7 @@ class FeedbackServiceImplTest {
           DeclaredActivity.create(
               UUID.randomUUID(), student, activity, null, null, null, null, null);
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(associationService.getAllOf(
               any(UUID.class), any(Class.class), ArgumentMatchers.<List<EAssociationType>>any()))
@@ -195,8 +195,7 @@ class FeedbackServiceImplTest {
               UUID.randomUUID(), student, activity, null, null, null, null, null);
       declaredActivity.unsubscribe(Instant.now());
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
 
       BddLogger.when("createFeedback is called");
@@ -216,8 +215,7 @@ class FeedbackServiceImplTest {
           DeclaredActivity.create(
               UUID.randomUUID(), student, activity, null, null, null, null, null);
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(declaredActivityService.getDeclaredActivityStatus(declaredActivity))
           .thenReturn(EDeclaredActivityStatus.SUBMITTED_FOR_ASSESSMENT);
@@ -256,8 +254,7 @@ class FeedbackServiceImplTest {
       SkillProgress skill = mock(SkillProgress.class);
       DeclaredExperience experience = mock(DeclaredExperience.class);
       DeclaredProgram program = mock(DeclaredProgram.class);
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
 
       when(traceAssociation.getAssociationType())
@@ -305,8 +302,7 @@ class FeedbackServiceImplTest {
       BddLogger.given("A logged-in student and a non-existent declared activity ID");
       UUID declaredActivityId = UUID.randomUUID();
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenThrow(new DeclaredActivityNotFoundException());
 
       BddLogger.when("createFeedback is called");
@@ -323,8 +319,7 @@ class FeedbackServiceImplTest {
       BddLogger.given("A logged-in student and a declared activity belonging to another student");
       UUID declaredActivityId = UUID.randomUUID();
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenThrow(new UserNotAuthorizedException());
 
       BddLogger.when("createFeedback is called");
@@ -334,6 +329,24 @@ class FeedbackServiceImplTest {
           .isInstanceOf(UserNotAuthorizedException.class);
 
       verify(feedbackRepository, never()).save(any());
+    }
+
+    @Test
+    void should_throw_SubActivityOperationNotAllowedException_for_a_sub_declared_activity() {
+      BddLogger.given("A logged-in student and his declared activity of a sub-activity");
+      UUID declaredActivityId = UUID.randomUUID();
+
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
+          .thenThrow(new SubActivityOperationNotAllowedException());
+
+      BddLogger.when("createFeedback is called");
+
+      BddLogger.then("A SubActivityOperationNotAllowedException is thrown and nothing is saved");
+      assertThatThrownBy(() -> service.createFeedback(declaredActivityId))
+          .isInstanceOf(SubActivityOperationNotAllowedException.class);
+
+      verify(feedbackRepository, never()).save(any());
+      verifyNoInteractions(notificationService);
     }
 
     @Test
@@ -348,8 +361,7 @@ class FeedbackServiceImplTest {
           DeclaredActivity.create(
               UUID.randomUUID(), student, activity, null, tooLongReflexion, null, null, null);
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
 
       BddLogger.when("createFeedback is called");
@@ -359,6 +371,32 @@ class FeedbackServiceImplTest {
           .isInstanceOf(FieldValidationException.class);
 
       verify(feedbackRepository, never()).save(any());
+    }
+
+    @Test
+    void
+        should_throw_SubActivityOperationNotAllowedException_for_a_sub_declared_activity_when_getting_feedbacks() {
+      BddLogger.given("A logged-in staff and the declared activity of a sub-activity");
+      UUID declaredActivityId = UUID.randomUUID();
+      Activity subActivity = ActivityFixture.create().toModel();
+      subActivity.attachAsSubActivity(UUID.randomUUID(), UUID.randomUUID());
+      DeclaredActivity subDeclaredActivity =
+          DeclaredActivity.createSubDeclaredActivity(student, subActivity);
+
+      when(loggedInUserService.getLoggedInStaff()).thenReturn(StaffFixture.create().toModel());
+      when(declaredActivityRepository.findById(declaredActivityId))
+          .thenReturn(Optional.of(subDeclaredActivity));
+      doThrow(new SubActivityOperationNotAllowedException())
+          .when(activityService)
+          .requireMainActivity(subActivity);
+
+      BddLogger.when("getFeedbackHistory is called");
+
+      BddLogger.then("A SubActivityOperationNotAllowedException is thrown, no feedback read");
+      assertThatThrownBy(() -> service.getFeedbackHistory(declaredActivityId))
+          .isInstanceOf(SubActivityOperationNotAllowedException.class);
+
+      verify(feedbackRepository, never()).findAllByDeclaredActivityId(any(), any(), any());
     }
 
     @Test
@@ -384,8 +422,7 @@ class FeedbackServiceImplTest {
               FeedbackAssociations.empty(),
               List.of());
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
           .thenReturn(List.of(inProcessFeedback));
@@ -436,8 +473,7 @@ class FeedbackServiceImplTest {
               FeedbackAssociations.empty(),
               List.of());
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
           .thenReturn(List.of(inProcessFeedback, submittedFeedback));
@@ -490,8 +526,7 @@ class FeedbackServiceImplTest {
       SkillProgress skill = mock(SkillProgress.class);
       DeclaredExperience experience = mock(DeclaredExperience.class);
       DeclaredProgram program = mock(DeclaredProgram.class);
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
           .thenReturn(List.of(existingFeedback));
@@ -561,8 +596,7 @@ class FeedbackServiceImplTest {
               FeedbackAssociations.empty(),
               List.of());
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
           .thenReturn(List.of(submittedFeedback));
@@ -606,8 +640,7 @@ class FeedbackServiceImplTest {
               FeedbackAssociations.empty(),
               List.of());
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
           .thenReturn(List.of(seenFeedback));
@@ -664,8 +697,7 @@ class FeedbackServiceImplTest {
               FeedbackAssociations.empty(),
               List.of());
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
           .thenReturn(List.of(feedback1, feedback2));
@@ -716,8 +748,7 @@ class FeedbackServiceImplTest {
               FeedbackAssociations.empty(),
               List.of());
 
-      when(declaredActivityService.fetchActivityAndCheckLoggedInStudentAuthorization(
-              declaredActivityId))
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
           .thenReturn(List.of(seenFeedback, submittedFeedback));

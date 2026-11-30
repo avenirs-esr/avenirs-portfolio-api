@@ -60,10 +60,17 @@ public class TransactionalDeclaredActivityService implements DeclaredActivitySer
   }
 
   @Override
+  public DeclaredActivity getMainDeclaredActivityOf(DeclaredActivity declaredActivity) {
+    return delegate.getMainDeclaredActivityOf(declaredActivity);
+  }
+
+  @Transactional
+  @Override
   public DeclaredActivity subscribe(UUID activityId, LocalDate startDate, LocalDate endDate) {
     return delegate.subscribe(activityId, startDate, endDate);
   }
 
+  @Transactional
   @Override
   public DeclaredActivity subscribe(
       UUID declaredActivityId, UUID activityId, LocalDate startDate, LocalDate endDate) {
@@ -166,6 +173,11 @@ public class TransactionalDeclaredActivityService implements DeclaredActivitySer
   }
 
   @Override
+  public DeclaredActivity fetchOwnMainDeclaredActivity(UUID declaredActivityId) {
+    return delegate.fetchOwnMainDeclaredActivity(declaredActivityId);
+  }
+
+  @Override
   public int countEnrolledStudents(Activity activity) {
     return delegate.countEnrolledStudents(activity);
   }
@@ -206,5 +218,17 @@ public class TransactionalDeclaredActivityService implements DeclaredActivitySer
   @Override
   public void deleteAllOfActivity(Activity activity) {
     delegate.deleteAllOfActivity(activity);
+  }
+
+  @Transactional
+  @Override
+  public void createAllOfSubActivities(List<Activity> subActivities) {
+    delegate.createAllOfSubActivities(subActivities);
+  }
+
+  @Transactional
+  @Override
+  public void deleteAllOfSubActivities(List<Activity> subActivities) {
+    delegate.deleteAllOfSubActivities(subActivities);
   }
 }

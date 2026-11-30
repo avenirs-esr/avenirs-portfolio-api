@@ -54,13 +54,17 @@ public class DeclaredActivityDatabaseRepository
 
   @Override
   public List<DeclaredActivity> findAllByStudent(Student student, FetchGraph fetchGraph) {
-    return findAll(hasStudent(student), fetchGraph);
+    return findAll(
+        hasStudent(student).and(DeclaredActivitySpecification.isMainActivity()), fetchGraph);
   }
 
   @Override
   public PagedResult<DeclaredActivity> findAllByStudent(
       Student student, String keyword, PageCriteria pageCriteria, FetchGraph fetchGraph) {
-    var specification = hasStudent(student).and(DeclaredActivitySpecification.search(keyword));
+    var specification =
+        hasStudent(student)
+            .and(DeclaredActivitySpecification.isMainActivity())
+            .and(DeclaredActivitySpecification.search(keyword));
     return findAll(
         specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize()), fetchGraph);
   }
@@ -72,13 +76,18 @@ public class DeclaredActivityDatabaseRepository
       return List.of();
     }
 
-    return findAll(hasActivityIdInAndStudent(activityIds, student), fetchGraph);
+    return findAll(
+        hasActivityIdInAndStudent(activityIds, student)
+            .and(DeclaredActivitySpecification.isMainActivity()),
+        fetchGraph);
   }
 
   @Override
   public List<DeclaredActivity> findAllEditableByIds(
       List<UUID> activityIds, FetchGraph fetchGraph) {
-    var specification = DeclaredActivitySpecification.isOngoing();
+    var specification =
+        DeclaredActivitySpecification.isOngoing()
+            .and(DeclaredActivitySpecification.isMainActivity());
     return findAllById(activityIds, specification, fetchGraph);
   }
 
@@ -101,6 +110,7 @@ public class DeclaredActivityDatabaseRepository
                 .and(DeclaredActivitySpecification.toSort(sortCriteria)));
     return findAll(
         hasStudent(student)
+            .and(DeclaredActivitySpecification.isMainActivity())
             .and(
                 DeclaredActivitySpecification.isValorized(isValorized)
                     .and(DeclaredActivitySpecification.search(keyword))
@@ -118,7 +128,8 @@ public class DeclaredActivityDatabaseRepository
       PageCriteria pageCriteria,
       FetchGraph fetchGraph) {
     var specification =
-        DeclaredActivitySpecification.isSubmittedForAssessment()
+        DeclaredActivitySpecification.isMainActivity()
+            .and(DeclaredActivitySpecification.isSubmittedForAssessment())
             .and(DeclaredActivitySpecification.isNotUnsubscribed())
             .and(
                 DeclaredActivitySpecification.activityHasStaffRight(
@@ -136,8 +147,13 @@ public class DeclaredActivityDatabaseRepository
 
   @Override
   public Optional<DeclaredActivity> findByActivity(Student student, Activity activity) {
+    return findByStudentIdAndActivityId(student.getId(), activity.getId());
+  }
+
+  @Override
+  public Optional<DeclaredActivity> findByStudentIdAndActivityId(UUID studentId, UUID activityId) {
     return jpaRepository
-        .findByStudentIdAndActivityId(student.getId(), activity.getId())
+        .findByStudentIdAndActivityId(studentId, activityId)
         .map(DeclaredActivityMapper.INSTANCE::toDomain);
   }
 
@@ -182,6 +198,28 @@ public class DeclaredActivityDatabaseRepository
   @Override
   public List<DeclaredActivity> findAllByActivity(Activity activity, FetchGraph fetchGraph) {
     return findAll(DeclaredActivitySpecification.hasActivityId(activity.getId()), fetchGraph);
+  }
+
+  @Override
+  public List<DeclaredActivity> findAllByActivityIds(
+      List<UUID> activityIds, FetchGraph fetchGraph) {
+    if (activityIds.isEmpty()) {
+      return List.of();
+    }
+
+    return findAll(DeclaredActivitySpecification.hasActivityIdIn(activityIds), fetchGraph);
+  }
+
+  @Override
+  public List<DeclaredActivity> findAllByStudentAndMainActivityIds(
+      Student student, List<UUID> mainActivityIds, FetchGraph fetchGraph) {
+    if (mainActivityIds.isEmpty()) {
+      return List.of();
+    }
+
+    return findAll(
+        hasStudent(student).and(DeclaredActivitySpecification.hasMainActivityIdIn(mainActivityIds)),
+        fetchGraph);
   }
 
   private static Specification<DeclaredActivityEntity> isEnrolledIn(Activity activity) {
