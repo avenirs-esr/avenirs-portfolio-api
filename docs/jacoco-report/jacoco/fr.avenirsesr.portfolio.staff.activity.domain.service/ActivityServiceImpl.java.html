@@ -352,591 +352,594 @@ public class ActivityServiceImpl implements ActivityService {
 <span class="fc" id="L352">            .toList();</span>
 <span class="fc" id="L353">    deletedSubActivities.forEach(</span>
 <span class="fc" id="L354">        subActivity -&gt; activityViewRepository.deleteAllByActivityId(subActivity.getId()));</span>
-<span class="fc" id="L355">    removeSubActivities(deletedSubActivities);</span>
-<span class="fc" id="L356">    return fileIds;</span>
+<span class="fc" id="L355">    declaredActivityService.deleteAllOfSubActivities(deletedSubActivities);</span>
+<span class="fc" id="L356">    removeSubActivities(deletedSubActivities);</span>
+<span class="fc" id="L357">    return fileIds;</span>
   }
 
   private SubActivitiesPublication saveSubActivities(
       List&lt;Activity&gt; keptSubActivities,
       List&lt;ActivityDraft&gt; subActivityDrafts,
       boolean hasEnrolledStudents) {
-<span class="fc" id="L363">    var publishedById =</span>
-<span class="fc" id="L364">        keptSubActivities.stream().collect(Collectors.toMap(Activity::getId, Function.identity()));</span>
-<span class="fc" id="L365">    var removedFileIds = new ArrayList&lt;UUID&gt;();</span>
-<span class="fc" id="L366">    var updatedTitles = new ArrayList&lt;String&gt;();</span>
-<span class="fc" id="L367">    var subActivities = new ArrayList&lt;Activity&gt;();</span>
-<span class="fc bfc" id="L368" title="All 2 branches covered.">    for (var position = 0; position &lt; subActivityDrafts.size(); position++) {</span>
-<span class="fc" id="L369">      var subActivityDraft = subActivityDrafts.get(position);</span>
-<span class="fc" id="L370">      var published = publishedById.get(subActivityDraft.getId());</span>
-<span class="fc bfc" id="L371" title="All 2 branches covered.">      if (published == null) {</span>
-<span class="fc" id="L372">        updatedTitles.add(subActivityDraft.getTitle());</span>
-<span class="fc" id="L373">        subActivities.add(subActivityOf(subActivityDraft));</span>
-<span class="fc" id="L374">        continue;</span>
+<span class="fc" id="L364">    var publishedById =</span>
+<span class="fc" id="L365">        keptSubActivities.stream().collect(Collectors.toMap(Activity::getId, Function.identity()));</span>
+<span class="fc" id="L366">    var removedFileIds = new ArrayList&lt;UUID&gt;();</span>
+<span class="fc" id="L367">    var updatedTitles = new ArrayList&lt;String&gt;();</span>
+<span class="fc" id="L368">    var subActivities = new ArrayList&lt;Activity&gt;();</span>
+<span class="fc bfc" id="L369" title="All 2 branches covered.">    for (var position = 0; position &lt; subActivityDrafts.size(); position++) {</span>
+<span class="fc" id="L370">      var subActivityDraft = subActivityDrafts.get(position);</span>
+<span class="fc" id="L371">      var published = publishedById.get(subActivityDraft.getId());</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">      if (published == null) {</span>
+<span class="fc" id="L373">        updatedTitles.add(subActivityDraft.getTitle());</span>
+<span class="fc" id="L374">        subActivities.add(subActivityOf(subActivityDraft));</span>
+<span class="fc" id="L375">        continue;</span>
       }
-<span class="fc" id="L376">      removedFileIds.addAll(removedFileIdsOf(published, subActivityDraft));</span>
-<span class="fc bfc" id="L377" title="All 2 branches covered.">      var moved = keptSubActivities.indexOf(published) != position;</span>
-<span class="fc" id="L378">      var changed = updateSubActivity(published, subActivityDraft, hasEnrolledStudents);</span>
-<span class="fc bfc" id="L379" title="All 4 branches covered.">      if (moved || changed) {</span>
-<span class="fc" id="L380">        updatedTitles.add(published.getTitle());</span>
+<span class="fc" id="L377">      removedFileIds.addAll(removedFileIdsOf(published, subActivityDraft));</span>
+<span class="fc bfc" id="L378" title="All 2 branches covered.">      var moved = keptSubActivities.indexOf(published) != position;</span>
+<span class="fc" id="L379">      var changed = updateSubActivity(published, subActivityDraft, hasEnrolledStudents);</span>
+<span class="fc bfc" id="L380" title="All 4 branches covered.">      if (moved || changed) {</span>
+<span class="fc" id="L381">        updatedTitles.add(published.getTitle());</span>
       }
-<span class="fc" id="L382">      subActivities.add(published);</span>
+<span class="fc" id="L383">      subActivities.add(published);</span>
     }
-<span class="fc bfc" id="L384" title="All 2 branches covered.">    if (!subActivities.isEmpty()) {</span>
-<span class="fc" id="L385">      activityRepository.saveAll(subActivities);</span>
+<span class="fc bfc" id="L385" title="All 2 branches covered.">    if (!subActivities.isEmpty()) {</span>
+<span class="fc" id="L386">      activityRepository.saveAll(subActivities);</span>
     }
-<span class="fc" id="L387">    return new SubActivitiesPublication(removedFileIds, updatedTitles);</span>
+<span class="fc" id="L388">    return new SubActivitiesPublication(removedFileIds, updatedTitles);</span>
   }
 
   private boolean updateSubActivity(
       Activity subActivity, ActivityDraft subActivityDraft, boolean hasEnrolledStudents) {
-<span class="fc bfc" id="L392" title="All 2 branches covered.">    var periodChanged = !hasSamePeriod(subActivity, subActivityDraft);</span>
-<span class="fc" id="L393">    var fieldsChanged =</span>
-<span class="fc bfc" id="L394" title="All 2 branches covered.">        !updateActivity(subActivity, subActivityDraft, hasEnrolledStudents).isEmpty();</span>
-<span class="fc" id="L395">    subActivity.attachAsSubActivity(</span>
-<span class="fc" id="L396">        subActivityDraft.getMainActivityId().orElseThrow(),</span>
-<span class="fc" id="L397">        subActivityDraft.getPreviousActivityId().orElseThrow());</span>
-<span class="fc bfc" id="L398" title="All 4 branches covered.">    return periodChanged || fieldsChanged;</span>
+<span class="fc bfc" id="L393" title="All 2 branches covered.">    var periodChanged = !hasSamePeriod(subActivity, subActivityDraft);</span>
+<span class="fc" id="L394">    var fieldsChanged =</span>
+<span class="fc bfc" id="L395" title="All 2 branches covered.">        !updateActivity(subActivity, subActivityDraft, hasEnrolledStudents).isEmpty();</span>
+<span class="fc" id="L396">    subActivity.attachAsSubActivity(</span>
+<span class="fc" id="L397">        subActivityDraft.getMainActivityId().orElseThrow(),</span>
+<span class="fc" id="L398">        subActivityDraft.getPreviousActivityId().orElseThrow());</span>
+<span class="fc bfc" id="L399" title="All 4 branches covered.">    return periodChanged || fieldsChanged;</span>
   }
 
   private static boolean hasSamePeriod(Activity activity, ActivityDraft draft) {
-<span class="fc bfc" id="L402" title="All 2 branches covered.">    return activity.getStartDate().equals(draft.getStartDate())</span>
-<span class="pc bpc" id="L403" title="1 of 2 branches missed.">        &amp;&amp; activity.getEndDate().equals(draft.getEndDate());</span>
+<span class="fc bfc" id="L403" title="All 2 branches covered.">    return activity.getStartDate().equals(draft.getStartDate())</span>
+<span class="pc bpc" id="L404" title="1 of 2 branches missed.">        &amp;&amp; activity.getEndDate().equals(draft.getEndDate());</span>
   }
 
   private Activity subActivityOf(ActivityDraft subActivityDraft) {
-<span class="fc" id="L407">    return Activity.createSubActivity(</span>
-<span class="fc" id="L408">        subActivityDraft.getId(),</span>
-<span class="fc" id="L409">        subActivityDraft.getAuthor(),</span>
-<span class="fc" id="L410">        subActivityDraft.getMainActivityId().orElseThrow(),</span>
-<span class="fc" id="L411">        subActivityDraft.getPreviousActivityId().orElseThrow(),</span>
-<span class="fc" id="L412">        subActivityDraft.getTitle(),</span>
-<span class="fc" id="L413">        subActivityDraft.getDescription().orElseThrow(),</span>
-<span class="fc" id="L414">        subActivityDraft.getRecommendedCompletionContexts().orElseThrow(),</span>
-<span class="fc" id="L415">        subActivityDraft.getStartDate().orElse(null),</span>
-<span class="fc" id="L416">        subActivityDraft.getEndDate().orElse(null),</span>
-<span class="fc" id="L417">        subActivityDraft.getTraceAllowedAssociations(),</span>
-<span class="fc" id="L418">        subActivityDraft.getLinks(),</span>
-<span class="fc" id="L419">        subActivityDraft.getFiles());</span>
+<span class="fc" id="L408">    return Activity.createSubActivity(</span>
+<span class="fc" id="L409">        subActivityDraft.getId(),</span>
+<span class="fc" id="L410">        subActivityDraft.getAuthor(),</span>
+<span class="fc" id="L411">        subActivityDraft.getMainActivityId().orElseThrow(),</span>
+<span class="fc" id="L412">        subActivityDraft.getPreviousActivityId().orElseThrow(),</span>
+<span class="fc" id="L413">        subActivityDraft.getTitle(),</span>
+<span class="fc" id="L414">        subActivityDraft.getDescription().orElseThrow(),</span>
+<span class="fc" id="L415">        subActivityDraft.getRecommendedCompletionContexts().orElseThrow(),</span>
+<span class="fc" id="L416">        subActivityDraft.getStartDate().orElse(null),</span>
+<span class="fc" id="L417">        subActivityDraft.getEndDate().orElse(null),</span>
+<span class="fc" id="L418">        subActivityDraft.getTraceAllowedAssociations(),</span>
+<span class="fc" id="L419">        subActivityDraft.getLinks(),</span>
+<span class="fc" id="L420">        subActivityDraft.getFiles());</span>
   }
 
   private List&lt;UUID&gt; removedFileIdsOf(Activity activity, ActivityDraft draft) {
-<span class="fc" id="L423">    var draftFileIds = draft.getFiles().stream().map(File::getId).collect(Collectors.toSet());</span>
-<span class="fc" id="L424">    return activity.getFiles().stream()</span>
-<span class="fc" id="L425">        .map(File::getId)</span>
-<span class="pc bpc" id="L426" title="1 of 2 branches missed.">        .filter(id -&gt; !draftFileIds.contains(id))</span>
-<span class="fc" id="L427">        .toList();</span>
+<span class="fc" id="L424">    var draftFileIds = draft.getFiles().stream().map(File::getId).collect(Collectors.toSet());</span>
+<span class="fc" id="L425">    return activity.getFiles().stream()</span>
+<span class="fc" id="L426">        .map(File::getId)</span>
+<span class="pc bpc" id="L427" title="1 of 2 branches missed.">        .filter(id -&gt; !draftFileIds.contains(id))</span>
+<span class="fc" id="L428">        .toList();</span>
   }
 
-<span class="fc" id="L430">  private record FieldSync&lt;T&gt;(</span>
+<span class="fc" id="L431">  private record FieldSync&lt;T&gt;(</span>
       EActivityUpdatableField field, T currentValue, T newValue, Consumer&lt;T&gt; setter) {
     boolean applyIfChanged() {
-<span class="fc bfc" id="L433" title="All 2 branches covered.">      if (Objects.equals(currentValue, newValue)) {</span>
-<span class="fc" id="L434">        return false;</span>
+<span class="fc bfc" id="L434" title="All 2 branches covered.">      if (Objects.equals(currentValue, newValue)) {</span>
+<span class="fc" id="L435">        return false;</span>
       }
-<span class="fc" id="L436">      setter.accept(newValue);</span>
-<span class="fc" id="L437">      return true;</span>
+<span class="fc" id="L437">      setter.accept(newValue);</span>
+<span class="fc" id="L438">      return true;</span>
     }
   }
 
   private List&lt;EActivityUpdatableField&gt; updateActivity(
       Activity activity, ActivityDraft draft, boolean hasEnrolledStudents) {
-<span class="fc" id="L443">    var syncs =</span>
-<span class="fc" id="L444">        List.of(</span>
+<span class="fc" id="L444">    var syncs =</span>
+<span class="fc" id="L445">        List.of(</span>
             new FieldSync&lt;&gt;(
-<span class="fc" id="L446">                ACTIVITY_TITLE, activity.getTitle(), draft.getTitle(), activity::setTitle),</span>
+<span class="fc" id="L447">                ACTIVITY_TITLE, activity.getTitle(), draft.getTitle(), activity::setTitle),</span>
             new FieldSync&lt;&gt;(
                 SUMMARY,
-<span class="fc" id="L449">                activity.getSummary(),</span>
-<span class="fc" id="L450">                draft.getSummary().orElse(null),</span>
-<span class="fc" id="L451">                activity::setSummary),</span>
+<span class="fc" id="L450">                activity.getSummary(),</span>
+<span class="fc" id="L451">                draft.getSummary().orElse(null),</span>
+<span class="fc" id="L452">                activity::setSummary),</span>
             new FieldSync&lt;&gt;(
                 DESCRIPTION,
-<span class="fc" id="L454">                activity.getDescription(),</span>
-<span class="fc" id="L455">                draft.getDescription().orElse(null),</span>
-<span class="fc" id="L456">                activity::setDescription),</span>
+<span class="fc" id="L455">                activity.getDescription(),</span>
+<span class="fc" id="L456">                draft.getDescription().orElse(null),</span>
+<span class="fc" id="L457">                activity::setDescription),</span>
             new FieldSync&lt;&gt;(
                 RECOMMENDED_COMPLETION_CONTEXTS,
-<span class="fc" id="L459">                activity.getRecommendedCompletionContexts().orElse(null),</span>
-<span class="fc" id="L460">                draft.getRecommendedCompletionContexts().orElse(null),</span>
-<span class="fc" id="L461">                activity::setRecommendedCompletionContexts),</span>
+<span class="fc" id="L460">                activity.getRecommendedCompletionContexts().orElse(null),</span>
+<span class="fc" id="L461">                draft.getRecommendedCompletionContexts().orElse(null),</span>
+<span class="fc" id="L462">                activity::setRecommendedCompletionContexts),</span>
             new FieldSync&lt;&gt;(
                 THEMATIC,
-<span class="fc" id="L464">                activity.getThematic(),</span>
-<span class="fc" id="L465">                draft.getThematic().orElse(null),</span>
-<span class="fc" id="L466">                activity::setThematic),</span>
+<span class="fc" id="L465">                activity.getThematic(),</span>
+<span class="fc" id="L466">                draft.getThematic().orElse(null),</span>
+<span class="fc" id="L467">                activity::setThematic),</span>
             new FieldSync&lt;&gt;(
                 BANNER,
-<span class="fc" id="L469">                activity.getBanner().orElse(null),</span>
-<span class="fc" id="L470">                draft.getBanner().orElse(null),</span>
-<span class="fc" id="L471">                activity::setBanner),</span>
+<span class="fc" id="L470">                activity.getBanner().orElse(null),</span>
+<span class="fc" id="L471">                draft.getBanner().orElse(null),</span>
+<span class="fc" id="L472">                activity::setBanner),</span>
             new FieldSync&lt;&gt;(
                 FILES_AND_LINKS,
-<span class="fc" id="L474">                new HashSet&lt;&gt;(activity.getLinks()),</span>
-<span class="fc" id="L475">                new HashSet&lt;&gt;(draft.getLinks()),</span>
-<span class="fc" id="L476">                links -&gt; activity.setLinks(links.stream().toList())),</span>
+<span class="fc" id="L475">                new HashSet&lt;&gt;(activity.getLinks()),</span>
+<span class="fc" id="L476">                new HashSet&lt;&gt;(draft.getLinks()),</span>
+<span class="fc" id="L477">                links -&gt; activity.setLinks(links.stream().toList())),</span>
             new FieldSync&lt;&gt;(
-<span class="fc" id="L478">                FILES_AND_LINKS, activity.getFiles(), draft.getFiles(), activity::setFiles));</span>
+<span class="fc" id="L479">                FILES_AND_LINKS, activity.getFiles(), draft.getFiles(), activity::setFiles));</span>
 
-<span class="fc" id="L480">    var updatedFields =</span>
-<span class="fc" id="L481">        syncs.stream().filter(FieldSync::applyIfChanged).map(FieldSync::field).distinct().toList();</span>
+<span class="fc" id="L481">    var updatedFields =</span>
+<span class="fc" id="L482">        syncs.stream().filter(FieldSync::applyIfChanged).map(FieldSync::field).distinct().toList();</span>
 
-<span class="fc" id="L483">    activity.setStartDate(draft.getStartDate().orElse(null));</span>
-<span class="fc" id="L484">    activity.setEndDate(draft.getEndDate().orElse(null));</span>
-<span class="fc" id="L485">    activity.setTargetInstitutionIds(draft.getTargetInstitutionIds());</span>
-<span class="fc" id="L486">    activity.setTargetGroupIds(draft.getTargetGroupIds());</span>
-<span class="fc" id="L487">    activity.setNational(draft.isNational());</span>
+<span class="fc" id="L484">    activity.setStartDate(draft.getStartDate().orElse(null));</span>
+<span class="fc" id="L485">    activity.setEndDate(draft.getEndDate().orElse(null));</span>
+<span class="fc" id="L486">    activity.setTargetInstitutionIds(draft.getTargetInstitutionIds());</span>
+<span class="fc" id="L487">    activity.setTargetGroupIds(draft.getTargetGroupIds());</span>
+<span class="fc" id="L488">    activity.setNational(draft.isNational());</span>
 
-<span class="fc bfc" id="L489" title="All 2 branches covered.">    if (!hasEnrolledStudents) {</span>
-<span class="fc" id="L490">      activity.setTraceAllowedAssociations(draft.getTraceAllowedAssociations());</span>
-<span class="fc" id="L491">      activity.setFeedbackAllowedIterations(draft.getFeedbackAllowedIterations());</span>
-<span class="fc" id="L492">      activity.setEnableReflection(draft.isEnableReflection());</span>
+<span class="fc bfc" id="L490" title="All 2 branches covered.">    if (!hasEnrolledStudents) {</span>
+<span class="fc" id="L491">      activity.setTraceAllowedAssociations(draft.getTraceAllowedAssociations());</span>
+<span class="fc" id="L492">      activity.setFeedbackAllowedIterations(draft.getFeedbackAllowedIterations());</span>
+<span class="fc" id="L493">      activity.setEnableReflection(draft.isEnableReflection());</span>
     }
 
-<span class="fc" id="L495">    return updatedFields;</span>
+<span class="fc" id="L496">    return updatedFields;</span>
   }
 
   private void notifyActivityUpdated(
       ActivityModifiedParameters parameters, List&lt;DeclaredActivity&gt; declaredActivities) {
-<span class="fc bfc" id="L500" title="All 4 branches covered.">    if (declaredActivities.isEmpty() || parameters.updatedFields().isEmpty()) {</span>
-<span class="fc" id="L501">      return;</span>
+<span class="fc bfc" id="L501" title="All 4 branches covered.">    if (declaredActivities.isEmpty() || parameters.updatedFields().isEmpty()) {</span>
+<span class="fc" id="L502">      return;</span>
     }
-<span class="fc" id="L503">    notificationService.notifyAll(</span>
-<span class="fc" id="L504">        declaredActivities.stream()</span>
-<span class="fc" id="L505">            .map(</span>
+<span class="fc" id="L504">    notificationService.notifyAll(</span>
+<span class="fc" id="L505">        declaredActivities.stream()</span>
+<span class="fc" id="L506">            .map(</span>
                 declaredActivity -&gt;
-<span class="fc" id="L507">                    new ActivityUpdatedNotification(</span>
-<span class="fc" id="L508">                        declaredActivity.getStudent().getUser(), declaredActivity, parameters))</span>
-<span class="fc" id="L509">            .toList());</span>
-<span class="fc" id="L510">  }</span>
+<span class="fc" id="L508">                    new ActivityUpdatedNotification(</span>
+<span class="fc" id="L509">                        declaredActivity.getStudent().getUser(), declaredActivity, parameters))</span>
+<span class="fc" id="L510">            .toList());</span>
+<span class="fc" id="L511">  }</span>
 
   @Override
   public Activity unpublish(UUID activityId) {
-<span class="fc" id="L514">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L515">    var activity =</span>
-<span class="fc" id="L516">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc" id="L517">    requireMainActivity(activity);</span>
-<span class="fc" id="L518">    activityAuthorizationService.checkRight(staff, activityId, EActivityRight.PUBLISH);</span>
-<span class="fc bfc" id="L519" title="All 2 branches covered.">    if (activity.getStatus() == EActivityStatus.UNPUBLISHED) {</span>
-<span class="fc" id="L520">      throw new ActivityUnpublishedException();</span>
+<span class="fc" id="L515">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L516">    var activity =</span>
+<span class="fc" id="L517">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc" id="L518">    requireMainActivity(activity);</span>
+<span class="fc" id="L519">    activityAuthorizationService.checkRight(staff, activityId, EActivityRight.PUBLISH);</span>
+<span class="fc bfc" id="L520" title="All 2 branches covered.">    if (activity.getStatus() == EActivityStatus.UNPUBLISHED) {</span>
+<span class="fc" id="L521">      throw new ActivityUnpublishedException();</span>
     }
-<span class="fc" id="L522">    activity.setStatus(EActivityStatus.UNPUBLISHED);</span>
-<span class="fc" id="L523">    return activityRepository.save(activity);</span>
+<span class="fc" id="L523">    activity.setStatus(EActivityStatus.UNPUBLISHED);</span>
+<span class="fc" id="L524">    return activityRepository.save(activity);</span>
   }
 
   @Override
   public void deleteDraft(UUID activityDraftId) {
-<span class="fc" id="L528">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L529">    var draft =</span>
+<span class="fc" id="L529">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L530">    var draft =</span>
         activityDraftRepository
-<span class="fc" id="L531">            .findById(activityDraftId)</span>
-<span class="fc" id="L532">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc" id="L533">    requireMainActivity(draft);</span>
-<span class="fc" id="L534">    activityAuthorizationService.checkDraftRight(staff, activityDraftId, EActivityRight.EDIT);</span>
+<span class="fc" id="L532">            .findById(activityDraftId)</span>
+<span class="fc" id="L533">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L534">    requireMainActivity(draft);</span>
+<span class="fc" id="L535">    activityAuthorizationService.checkDraftRight(staff, activityDraftId, EActivityRight.EDIT);</span>
 
-<span class="fc" id="L536">    removeSubActivityDrafts(activityDraftRepository.findAllSubActivitiesOf(activityDraftId));</span>
-<span class="fc" id="L537">    activityDraftRepository.removeFromDatabase(draft);</span>
-<span class="fc" id="L538">    activityAuthorizationService.deleteAllOfDraft(activityDraftId);</span>
-<span class="fc" id="L539">    log.info(&quot;Deleted activity draft with id: {}&quot;, activityDraftId);</span>
-<span class="fc" id="L540">  }</span>
+<span class="fc" id="L537">    removeSubActivityDrafts(activityDraftRepository.findAllSubActivitiesOf(activityDraftId));</span>
+<span class="fc" id="L538">    activityDraftRepository.removeFromDatabase(draft);</span>
+<span class="fc" id="L539">    activityAuthorizationService.deleteAllOfDraft(activityDraftId);</span>
+<span class="fc" id="L540">    log.info(&quot;Deleted activity draft with id: {}&quot;, activityDraftId);</span>
+<span class="fc" id="L541">  }</span>
 
   @Override
   public void deleteActivityDefinitively(UUID activityId) {
-<span class="fc" id="L544">    var activity =</span>
-<span class="fc" id="L545">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc" id="L546">    requireMainActivity(activity);</span>
-<span class="fc" id="L547">    var draft = activityDraftRepository.findById(activityId);</span>
-<span class="fc" id="L548">    var subActivities = activityRepository.findAllSubActivitiesOf(activityId);</span>
-<span class="fc" id="L549">    var subActivityDrafts = activityDraftRepository.findAllSubActivitiesOf(activityId);</span>
-<span class="fc" id="L550">    var fileIds =</span>
-<span class="fc" id="L551">        Stream.of(</span>
-<span class="fc" id="L552">                fileIdsOf(activity.getBanner().orElse(null), activity.getFiles()),</span>
+<span class="fc" id="L545">    var activity =</span>
+<span class="fc" id="L546">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc" id="L547">    requireMainActivity(activity);</span>
+<span class="fc" id="L548">    var draft = activityDraftRepository.findById(activityId);</span>
+<span class="fc" id="L549">    var subActivities = activityRepository.findAllSubActivitiesOf(activityId);</span>
+<span class="fc" id="L550">    var subActivityDrafts = activityDraftRepository.findAllSubActivitiesOf(activityId);</span>
+<span class="fc" id="L551">    var fileIds =</span>
+<span class="fc" id="L552">        Stream.of(</span>
+<span class="fc" id="L553">                fileIdsOf(activity.getBanner().orElse(null), activity.getFiles()),</span>
                 draft
-<span class="fc" id="L554">                    .map(it -&gt; fileIdsOf(it.getBanner().orElse(null), it.getFiles()))</span>
-<span class="fc" id="L555">                    .orElseGet(Stream::empty),</span>
-<span class="fc" id="L556">                subActivities.stream()</span>
-<span class="fc" id="L557">                    .flatMap(it -&gt; fileIdsOf(it.getBanner().orElse(null), it.getFiles())),</span>
-<span class="fc" id="L558">                subActivityDrafts.stream()</span>
-<span class="fc" id="L559">                    .flatMap(it -&gt; fileIdsOf(it.getBanner().orElse(null), it.getFiles())))</span>
-<span class="fc" id="L560">            .flatMap(ids -&gt; ids)</span>
-<span class="fc" id="L561">            .distinct()</span>
-<span class="fc" id="L562">            .toList();</span>
-<span class="fc" id="L563">    var subActivityIds =</span>
-<span class="fc" id="L564">        Stream.concat(</span>
-<span class="fc" id="L565">                subActivities.stream().map(Activity::getId),</span>
-<span class="fc" id="L566">                subActivityDrafts.stream().map(ActivityDraft::getId))</span>
-<span class="fc" id="L567">            .distinct()</span>
-<span class="fc" id="L568">            .toList();</span>
+<span class="fc" id="L555">                    .map(it -&gt; fileIdsOf(it.getBanner().orElse(null), it.getFiles()))</span>
+<span class="fc" id="L556">                    .orElseGet(Stream::empty),</span>
+<span class="fc" id="L557">                subActivities.stream()</span>
+<span class="fc" id="L558">                    .flatMap(it -&gt; fileIdsOf(it.getBanner().orElse(null), it.getFiles())),</span>
+<span class="fc" id="L559">                subActivityDrafts.stream()</span>
+<span class="fc" id="L560">                    .flatMap(it -&gt; fileIdsOf(it.getBanner().orElse(null), it.getFiles())))</span>
+<span class="fc" id="L561">            .flatMap(ids -&gt; ids)</span>
+<span class="fc" id="L562">            .distinct()</span>
+<span class="fc" id="L563">            .toList();</span>
+<span class="fc" id="L564">    var subActivityIds =</span>
+<span class="fc" id="L565">        Stream.concat(</span>
+<span class="fc" id="L566">                subActivities.stream().map(Activity::getId),</span>
+<span class="fc" id="L567">                subActivityDrafts.stream().map(ActivityDraft::getId))</span>
+<span class="fc" id="L568">            .distinct()</span>
+<span class="fc" id="L569">            .toList();</span>
 
-<span class="fc" id="L570">    declaredActivityService.deleteAllOfActivity(activity);</span>
-<span class="fc" id="L571">    activityViewRepository.deleteAllByActivityId(activityId);</span>
-<span class="fc" id="L572">    subActivityIds.forEach(activityViewRepository::deleteAllByActivityId);</span>
-<span class="fc" id="L573">    removeSubActivityDrafts(subActivityDrafts);</span>
-<span class="fc" id="L574">    draft.ifPresent(activityDraftRepository::removeFromDatabase);</span>
-<span class="fc" id="L575">    removeSubActivities(subActivities);</span>
-<span class="fc" id="L576">    activityRepository.removeFromDatabase(activity);</span>
-<span class="fc" id="L577">    activityAuthorizationService.deleteAllOfActivity(activityId);</span>
-<span class="fc" id="L578">    activityAuthorizationService.deleteAllOfDraft(activityId);</span>
-<span class="fc" id="L579">    fileIds.forEach(fileResourceService::delete);</span>
+<span class="fc" id="L571">    declaredActivityService.deleteAllOfSubActivities(subActivities);</span>
+<span class="fc" id="L572">    declaredActivityService.deleteAllOfActivity(activity);</span>
+<span class="fc" id="L573">    activityViewRepository.deleteAllByActivityId(activityId);</span>
+<span class="fc" id="L574">    subActivityIds.forEach(activityViewRepository::deleteAllByActivityId);</span>
+<span class="fc" id="L575">    removeSubActivityDrafts(subActivityDrafts);</span>
+<span class="fc" id="L576">    draft.ifPresent(activityDraftRepository::removeFromDatabase);</span>
+<span class="fc" id="L577">    removeSubActivities(subActivities);</span>
+<span class="fc" id="L578">    activityRepository.removeFromDatabase(activity);</span>
+<span class="fc" id="L579">    activityAuthorizationService.deleteAllOfActivity(activityId);</span>
+<span class="fc" id="L580">    activityAuthorizationService.deleteAllOfDraft(activityId);</span>
+<span class="fc" id="L581">    fileIds.forEach(fileResourceService::delete);</span>
 
-<span class="fc" id="L581">    log.info(&quot;Definitively deleted activity {} and every element linked to it&quot;, activityId);</span>
-<span class="fc" id="L582">  }</span>
+<span class="fc" id="L583">    log.info(&quot;Definitively deleted activity {} and every element linked to it&quot;, activityId);</span>
+<span class="fc" id="L584">  }</span>
 
   private Stream&lt;UUID&gt; fileIdsOf(File banner, List&lt;File&gt; files) {
-<span class="fc" id="L585">    return Stream.concat(Stream.ofNullable(banner), files.stream()).map(File::getId);</span>
+<span class="fc" id="L587">    return Stream.concat(Stream.ofNullable(banner), files.stream()).map(File::getId);</span>
   }
 
   private static &lt;T extends ActivityNode&gt; List&lt;T&gt; tailFirst(List&lt;T&gt; orderedSubActivities) {
-<span class="fc" id="L589">    return orderedSubActivities.reversed();</span>
+<span class="fc" id="L591">    return orderedSubActivities.reversed();</span>
   }
-
-  private static void requireMainActivity(ActivityNode activity) {
-<span class="fc bfc" id="L593" title="All 2 branches covered.">    if (activity.isSubActivity()) {</span>
-<span class="fc" id="L594">      throw new SubActivityOperationNotAllowedException();</span>
-    }
-<span class="fc" id="L596">  }</span>
 
   @Override
   public Activity getActivityById(UUID id) {
-<span class="fc" id="L600">    return activityRepository.findById(id).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc" id="L596">    return activityRepository.findById(id).orElseThrow(ActivityNotFoundException::new);</span>
   }
 
   @Override
   public ActivityDraft getActivityDraftById(UUID id) {
-<span class="fc" id="L605">    return getDraftWithAnyRight(id, EActivityRight.MANAGEMENT_RIGHTS);</span>
+<span class="fc" id="L601">    return getDraftWithAnyRight(id, EActivityRight.MANAGEMENT_RIGHTS);</span>
   }
 
   @Override
   public Activity getMainActivityOf(Activity activity) {
-<span class="fc" id="L610">    return activity</span>
-<span class="fc" id="L611">        .getMainActivityId()</span>
-<span class="fc" id="L612">        .map(</span>
+<span class="fc" id="L606">    return activity</span>
+<span class="fc" id="L607">        .getMainActivityId()</span>
+<span class="fc" id="L608">        .map(</span>
             mainActivityId -&gt;
                 activityRepository
-<span class="fc" id="L615">                    .findById(mainActivityId)</span>
-<span class="fc" id="L616">                    .orElseThrow(ActivityNotFoundException::new))</span>
-<span class="fc" id="L617">        .orElse(activity);</span>
+<span class="fc" id="L611">                    .findById(mainActivityId)</span>
+<span class="fc" id="L612">                    .orElseThrow(ActivityNotFoundException::new))</span>
+<span class="fc" id="L613">        .orElse(activity);</span>
   }
 
   @Override
+  public void requireMainActivity(ActivityNode activity) {
+<span class="fc bfc" id="L618" title="All 2 branches covered.">    if (activity.isSubActivity()) {</span>
+<span class="fc" id="L619">      throw new SubActivityOperationNotAllowedException();</span>
+    }
+<span class="fc" id="L621">  }</span>
+
+  @Override
   public List&lt;SubActivityOverviewData&gt; getSubActivityOverviews(UUID activityId) {
-<span class="fc" id="L622">    return activityRepository.findAllSubActivitiesOf(activityId).stream()</span>
-<span class="fc" id="L623">        .map(</span>
+<span class="fc" id="L625">    return activityRepository.findAllSubActivitiesOf(activityId).stream()</span>
+<span class="fc" id="L626">        .map(</span>
             subActivity -&gt;
-<span class="fc" id="L625">                new SubActivityOverviewData(</span>
-<span class="fc" id="L626">                    subActivity.getId(),</span>
-<span class="fc" id="L627">                    subActivity.getTitle(),</span>
-<span class="fc" id="L628">                    subActivity.getStartDate().orElse(null),</span>
-<span class="fc" id="L629">                    subActivity.getEndDate().orElse(null),</span>
+<span class="fc" id="L628">                new SubActivityOverviewData(</span>
+<span class="fc" id="L629">                    subActivity.getId(),</span>
+<span class="fc" id="L630">                    subActivity.getTitle(),</span>
+<span class="fc" id="L631">                    subActivity.getStartDate().orElse(null),</span>
+<span class="fc" id="L632">                    subActivity.getEndDate().orElse(null),</span>
                     true))
-<span class="fc" id="L631">        .toList();</span>
+<span class="fc" id="L634">        .toList();</span>
   }
 
   @Override
   public List&lt;SubActivityOverviewData&gt; getDraftSubActivityOverviews(UUID activityDraftId) {
-<span class="fc" id="L636">    return activityDraftRepository.findAllSubActivitiesOf(activityDraftId).stream()</span>
-<span class="fc" id="L637">        .map(</span>
+<span class="fc" id="L639">    return activityDraftRepository.findAllSubActivitiesOf(activityDraftId).stream()</span>
+<span class="fc" id="L640">        .map(</span>
             subActivity -&gt;
-<span class="fc" id="L639">                new SubActivityOverviewData(</span>
-<span class="fc" id="L640">                    subActivity.getId(),</span>
-<span class="fc" id="L641">                    subActivity.getTitle(),</span>
-<span class="fc" id="L642">                    subActivity.getStartDate().orElse(null),</span>
-<span class="fc" id="L643">                    subActivity.getEndDate().orElse(null),</span>
-<span class="fc" id="L644">                    isPublishable(subActivity)))</span>
-<span class="fc" id="L645">        .toList();</span>
+<span class="fc" id="L642">                new SubActivityOverviewData(</span>
+<span class="fc" id="L643">                    subActivity.getId(),</span>
+<span class="fc" id="L644">                    subActivity.getTitle(),</span>
+<span class="fc" id="L645">                    subActivity.getStartDate().orElse(null),</span>
+<span class="fc" id="L646">                    subActivity.getEndDate().orElse(null),</span>
+<span class="fc" id="L647">                    isPublishable(subActivity)))</span>
+<span class="fc" id="L648">        .toList();</span>
   }
 
   @Override
   public ActivityPresentationData getActivityPresentation(EActivityStatus activityStatus, UUID id) {
-<span class="fc bfc" id="L650" title="All 2 branches covered.">    return switch (activityStatus) {</span>
+<span class="fc bfc" id="L653" title="All 2 branches covered.">    return switch (activityStatus) {</span>
       case PUBLISHED, UNPUBLISHED -&gt; {
-<span class="fc" id="L652">        Activity activity =</span>
-<span class="fc" id="L653">            activityRepository.findById(id).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc" id="L654">        var mainActivity = getMainActivityOf(activity);</span>
-<span class="fc" id="L655">        var declaredActivity = declaredActivityService.getByActivity(mainActivity);</span>
-<span class="fc" id="L656">        var declaredActivityId = declaredActivity.map(DeclaredActivity::getId);</span>
-<span class="fc" id="L657">        var declaredActivityStatus =</span>
-<span class="fc" id="L658">            declaredActivity.map(declaredActivityService::getDeclaredActivityStatus);</span>
-<span class="fc" id="L659">        activityViewRepository.recordView(</span>
-<span class="fc" id="L660">            activity.getId(), loggedInUserService.getLoggedInStudent().getId());</span>
-<span class="fc" id="L661">        yield ActivityPresentationDataMapper.toData(</span>
+<span class="fc" id="L655">        Activity activity =</span>
+<span class="fc" id="L656">            activityRepository.findById(id).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc" id="L657">        var mainActivity = getMainActivityOf(activity);</span>
+<span class="fc" id="L658">        var declaredActivity = declaredActivityService.getByActivity(mainActivity);</span>
+<span class="fc" id="L659">        var declaredActivityId = declaredActivity.map(DeclaredActivity::getId);</span>
+<span class="fc" id="L660">        var declaredActivityStatus =</span>
+<span class="fc" id="L661">            declaredActivity.map(declaredActivityService::getDeclaredActivityStatus);</span>
+<span class="fc" id="L662">        activityViewRepository.recordView(</span>
+<span class="fc" id="L663">            activity.getId(), loggedInUserService.getLoggedInStudent().getId());</span>
+<span class="fc" id="L664">        yield ActivityPresentationDataMapper.toData(</span>
             activity,
-<span class="fc" id="L663">            mainActivity.getStatus(),</span>
-<span class="fc" id="L664">            declaredActivityId.orElse(null),</span>
-<span class="fc" id="L665">            declaredActivityStatus.orElse(null),</span>
-<span class="fc" id="L666">            FileDataMapper.mapFileData(</span>
-<span class="fc" id="L667">                activity.getBanner(), UserPhotoDefaults.DEFAULT_COVER_FILE_URL),</span>
-<span class="fc" id="L668">            getSubActivityOverviews(activity.getId()));</span>
+<span class="fc" id="L666">            mainActivity.getStatus(),</span>
+<span class="fc" id="L667">            declaredActivityId.orElse(null),</span>
+<span class="fc" id="L668">            declaredActivityStatus.orElse(null),</span>
+<span class="fc" id="L669">            FileDataMapper.mapFileData(</span>
+<span class="fc" id="L670">                activity.getBanner(), UserPhotoDefaults.DEFAULT_COVER_FILE_URL),</span>
+<span class="fc" id="L671">            getSubActivityOverviews(activity.getId()));</span>
       }
       case DRAFT -&gt; {
-<span class="fc" id="L671">        var draft =</span>
-<span class="fc" id="L672">            activityDraftRepository.findById(id).orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc" id="L673">        yield ActivityPresentationDataMapper.toData(</span>
+<span class="fc" id="L674">        var draft =</span>
+<span class="fc" id="L675">            activityDraftRepository.findById(id).orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L676">        yield ActivityPresentationDataMapper.toData(</span>
             draft,
-<span class="fc" id="L675">            FileDataMapper.mapFileData(draft.getBanner(), UserPhotoDefaults.DEFAULT_COVER_FILE_URL),</span>
-<span class="fc" id="L676">            getDraftSubActivityOverviews(draft.getId()));</span>
+<span class="fc" id="L678">            FileDataMapper.mapFileData(draft.getBanner(), UserPhotoDefaults.DEFAULT_COVER_FILE_URL),</span>
+<span class="fc" id="L679">            getDraftSubActivityOverviews(draft.getId()));</span>
       }
     };
   }
 
   @Override
   public ActivityDashboardData getActivityDashboard(UUID activityId) {
-<span class="fc" id="L683">    loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L684">    var activity =</span>
-<span class="fc" id="L685">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc" id="L686">    requireMainActivity(activity);</span>
+<span class="fc" id="L686">    loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L687">    var activity =</span>
+<span class="fc" id="L688">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc" id="L689">    requireMainActivity(activity);</span>
 
-<span class="fc" id="L688">    return new ActivityDashboardData(</span>
-<span class="fc" id="L689">        activityViewRepository.countUniqueViews(activityId),</span>
-<span class="fc" id="L690">        declaredActivityService.countEnrolledStudents(activity),</span>
-<span class="fc" id="L691">        declaredActivityService.countUnsubscriptionsSince(</span>
-<span class="fc" id="L692">            activity, Instant.now().minus(DURATION_FOR_RECENT_UNSUBSCRIPTIONS)),</span>
-<span class="fc" id="L693">        countInactiveStudents(activityId, activity));</span>
+<span class="fc" id="L691">    return new ActivityDashboardData(</span>
+<span class="fc" id="L692">        activityViewRepository.countUniqueViews(activityId),</span>
+<span class="fc" id="L693">        declaredActivityService.countEnrolledStudents(activity),</span>
+<span class="fc" id="L694">        declaredActivityService.countUnsubscriptionsSince(</span>
+<span class="fc" id="L695">            activity, Instant.now().minus(DURATION_FOR_RECENT_UNSUBSCRIPTIONS)),</span>
+<span class="fc" id="L696">        countInactiveStudents(activityId, activity));</span>
   }
 
   private int countInactiveStudents(UUID activityId, Activity activity) {
-<span class="fc" id="L697">    var enrolledStudentIds = declaredActivityService.getEnrolledStudentIds(activity);</span>
-<span class="fc bfc" id="L698" title="All 2 branches covered.">    if (enrolledStudentIds.isEmpty()) {</span>
-<span class="fc" id="L699">      return 0;</span>
+<span class="fc" id="L700">    var enrolledStudentIds = declaredActivityService.getEnrolledStudentIds(activity);</span>
+<span class="fc bfc" id="L701" title="All 2 branches covered.">    if (enrolledStudentIds.isEmpty()) {</span>
+<span class="fc" id="L702">      return 0;</span>
     }
-<span class="fc" id="L701">    var since = Instant.now().minus(DURATION_FOR_STUDENT_INACTIVITY);</span>
-<span class="fc" id="L702">    return enrolledStudentIds.size()</span>
-<span class="fc" id="L703">        - activityViewRepository.countViewersSince(activityId, enrolledStudentIds, since);</span>
+<span class="fc" id="L704">    var since = Instant.now().minus(DURATION_FOR_STUDENT_INACTIVITY);</span>
+<span class="fc" id="L705">    return enrolledStudentIds.size()</span>
+<span class="fc" id="L706">        - activityViewRepository.countViewersSince(activityId, enrolledStudentIds, since);</span>
   }
 
   @Override
   public List&lt;InactiveStudentData&gt; getInactiveStudents(UUID activityId) {
-<span class="fc" id="L708">    loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L709">    var activity =</span>
-<span class="fc" id="L710">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc" id="L711">    requireMainActivity(activity);</span>
+<span class="fc" id="L711">    loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L712">    var activity =</span>
+<span class="fc" id="L713">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc" id="L714">    requireMainActivity(activity);</span>
 
-<span class="fc" id="L713">    var since = Instant.now().minus(DURATION_FOR_STUDENT_INACTIVITY);</span>
-<span class="fc" id="L714">    var inactiveDeclaredActivities =</span>
-<span class="fc" id="L715">        declaredActivityService.getEnrolledStudentsNotViewedSince(activity, since);</span>
-<span class="fc bfc" id="L716" title="All 2 branches covered.">    if (inactiveDeclaredActivities.isEmpty()) {</span>
-<span class="fc" id="L717">      return List.of();</span>
+<span class="fc" id="L716">    var since = Instant.now().minus(DURATION_FOR_STUDENT_INACTIVITY);</span>
+<span class="fc" id="L717">    var inactiveDeclaredActivities =</span>
+<span class="fc" id="L718">        declaredActivityService.getEnrolledStudentsNotViewedSince(activity, since);</span>
+<span class="fc bfc" id="L719" title="All 2 branches covered.">    if (inactiveDeclaredActivities.isEmpty()) {</span>
+<span class="fc" id="L720">      return List.of();</span>
     }
 
-<span class="fc" id="L720">    var lastViewedAtByStudent =</span>
-<span class="fc" id="L721">        activityViewRepository.findLastViewedAtByStudents(</span>
+<span class="fc" id="L723">    var lastViewedAtByStudent =</span>
+<span class="fc" id="L724">        activityViewRepository.findLastViewedAtByStudents(</span>
             activityId,
-<span class="fc" id="L723">            inactiveDeclaredActivities.stream()</span>
-<span class="fc" id="L724">                .map(declaredActivity -&gt; declaredActivity.getStudent().getId())</span>
-<span class="fc" id="L725">                .toList());</span>
+<span class="fc" id="L726">            inactiveDeclaredActivities.stream()</span>
+<span class="fc" id="L727">                .map(declaredActivity -&gt; declaredActivity.getStudent().getId())</span>
+<span class="fc" id="L728">                .toList());</span>
 
-<span class="fc" id="L727">    return inactiveDeclaredActivities.stream()</span>
-<span class="fc" id="L728">        .map(</span>
+<span class="fc" id="L730">    return inactiveDeclaredActivities.stream()</span>
+<span class="fc" id="L731">        .map(</span>
             declaredActivity -&gt;
-<span class="fc" id="L730">                new InactiveStudentData(</span>
-<span class="fc" id="L731">                    declaredActivity.getStudent(),</span>
-<span class="fc" id="L732">                    declaredActivity.getCreatedAt(),</span>
-<span class="fc" id="L733">                    lastViewedAtByStudent.get(declaredActivity.getStudent().getId())))</span>
-<span class="fc" id="L734">        .toList();</span>
+<span class="fc" id="L733">                new InactiveStudentData(</span>
+<span class="fc" id="L734">                    declaredActivity.getStudent(),</span>
+<span class="fc" id="L735">                    declaredActivity.getCreatedAt(),</span>
+<span class="fc" id="L736">                    lastViewedAtByStudent.get(declaredActivity.getStudent().getId())))</span>
+<span class="fc" id="L737">        .toList();</span>
   }
 
   @Override
   public Map&lt;EActivityThematic, List&lt;Activity&gt;&gt; getActivityNavigation() {
-<span class="fc" id="L739">    return activityRepository.findAll().stream()</span>
-<span class="fc bfc" id="L740" title="All 2 branches covered.">        .filter(a -&gt; !a.isSubActivity())</span>
-<span class="fc bfc" id="L741" title="All 2 branches covered.">        .filter(a -&gt; a.getStatus() != EActivityStatus.UNPUBLISHED)</span>
-<span class="fc" id="L742">        .collect(</span>
-<span class="fc" id="L743">            Collectors.groupingBy(</span>
+<span class="fc" id="L742">    return activityRepository.findAll().stream()</span>
+<span class="fc bfc" id="L743" title="All 2 branches covered.">        .filter(a -&gt; !a.isSubActivity())</span>
+<span class="fc bfc" id="L744" title="All 2 branches covered.">        .filter(a -&gt; a.getStatus() != EActivityStatus.UNPUBLISHED)</span>
+<span class="fc" id="L745">        .collect(</span>
+<span class="fc" id="L746">            Collectors.groupingBy(</span>
                 Activity::getThematic,
-<span class="fc" id="L745">                () -&gt; new EnumMap&lt;&gt;(EActivityThematic.class),</span>
-<span class="fc" id="L746">                Collectors.toList()));</span>
+<span class="fc" id="L748">                () -&gt; new EnumMap&lt;&gt;(EActivityThematic.class),</span>
+<span class="fc" id="L749">                Collectors.toList()));</span>
   }
 
   @Override
   public PagedResult&lt;ActivityStaffOverviewData&gt; staffActivityWorkingSpace(
       PageCriteria pageCriteria, EActivityStatus activityStatus) {
-<span class="fc" id="L752">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L753">    return withLeaders(</span>
-<span class="fc" id="L754">        staffActivityOverviewRepository.findAllAccessibleByStaffAndStatus(</span>
+<span class="fc" id="L755">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L756">    return withLeaders(</span>
+<span class="fc" id="L757">        staffActivityOverviewRepository.findAllAccessibleByStaffAndStatus(</span>
             staff, activityStatus, pageCriteria));
   }
 
   @Override
   public PagedResult&lt;ActivityStaffOverviewData&gt; staffActivityLibrary(
       EActivityThematic thematic, PageCriteria pageCriteria) {
-<span class="fc" id="L761">    loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L762">    return withLeaders(activityRepository.findAllStaffOverview(thematic, pageCriteria));</span>
+<span class="fc" id="L764">    loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L765">    return withLeaders(activityRepository.findAllStaffOverview(thematic, pageCriteria));</span>
   }
 
   private PagedResult&lt;ActivityStaffOverviewData&gt; withLeaders(
       PagedResult&lt;ActivityStaffOverviewData&gt; pagedActivities) {
-<span class="fc" id="L767">    var activityLeaders =</span>
-<span class="fc" id="L768">        activityAuthorizationService.getLeadersByActivityIds(</span>
-<span class="fc" id="L769">            idsOf(pagedActivities.content(), false));</span>
-<span class="fc" id="L770">    var draftLeaders =</span>
-<span class="fc" id="L771">        activityAuthorizationService.getLeadersByDraftIds(idsOf(pagedActivities.content(), true));</span>
-<span class="fc" id="L772">    return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L773">        pagedActivities.content().stream()</span>
-<span class="fc" id="L774">            .map(</span>
+<span class="fc" id="L770">    var activityLeaders =</span>
+<span class="fc" id="L771">        activityAuthorizationService.getLeadersByActivityIds(</span>
+<span class="fc" id="L772">            idsOf(pagedActivities.content(), false));</span>
+<span class="fc" id="L773">    var draftLeaders =</span>
+<span class="fc" id="L774">        activityAuthorizationService.getLeadersByDraftIds(idsOf(pagedActivities.content(), true));</span>
+<span class="fc" id="L775">    return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L776">        pagedActivities.content().stream()</span>
+<span class="fc" id="L777">            .map(</span>
                 a -&gt; {
-<span class="fc bfc" id="L776" title="All 2 branches covered.">                  var leaders = isDraft(a) ? draftLeaders : activityLeaders;</span>
-<span class="fc" id="L777">                  return a.withLeaders(leaders.getOrDefault(a.activityId(), List.of()));</span>
+<span class="fc bfc" id="L779" title="All 2 branches covered.">                  var leaders = isDraft(a) ? draftLeaders : activityLeaders;</span>
+<span class="fc" id="L780">                  return a.withLeaders(leaders.getOrDefault(a.activityId(), List.of()));</span>
                 })
-<span class="fc" id="L779">            .toList(),</span>
-<span class="fc" id="L780">        pagedActivities.pageInfo());</span>
+<span class="fc" id="L782">            .toList(),</span>
+<span class="fc" id="L783">        pagedActivities.pageInfo());</span>
   }
 
   private List&lt;UUID&gt; idsOf(List&lt;ActivityStaffOverviewData&gt; activities, boolean drafts) {
-<span class="fc" id="L784">    return activities.stream()</span>
-<span class="fc bfc" id="L785" title="All 2 branches covered.">        .filter(a -&gt; isDraft(a) == drafts)</span>
-<span class="fc" id="L786">        .map(ActivityStaffOverviewData::activityId)</span>
-<span class="fc" id="L787">        .distinct()</span>
-<span class="fc" id="L788">        .toList();</span>
+<span class="fc" id="L787">    return activities.stream()</span>
+<span class="fc bfc" id="L788" title="All 2 branches covered.">        .filter(a -&gt; isDraft(a) == drafts)</span>
+<span class="fc" id="L789">        .map(ActivityStaffOverviewData::activityId)</span>
+<span class="fc" id="L790">        .distinct()</span>
+<span class="fc" id="L791">        .toList();</span>
   }
 
   private boolean isDraft(ActivityStaffOverviewData activity) {
-<span class="fc bfc" id="L792" title="All 2 branches covered.">    return activity.activityStatus() == EActivityStatus.DRAFT;</span>
+<span class="fc bfc" id="L795" title="All 2 branches covered.">    return activity.activityStatus() == EActivityStatus.DRAFT;</span>
   }
 
   @Override
   public PagedResult&lt;ActivityWithStudentStatusData&gt; activitiesView(
       EActivityThematic thematic, PageCriteria pageCriteria) {
-<span class="fc" id="L798">    var student = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L799">    var scope = studentScope(student);</span>
-<span class="fc" id="L800">    var pagedActivities =</span>
-<span class="fc" id="L801">        activityRepository.findAll(</span>
-<span class="fc" id="L802">            thematic, pageCriteria, scope.institutionIds(), scope.groupIds(), student.getId());</span>
-<span class="fc" id="L803">    var subscribedActivities = declaredActivityService.getAllDeclaredActivitiesOf(student);</span>
-<span class="fc" id="L804">    var statusByDeclaredActivity =</span>
-<span class="fc" id="L805">        declaredActivityService.getDeclaredActivityStatus(subscribedActivities);</span>
+<span class="fc" id="L801">    var student = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L802">    var scope = studentScope(student);</span>
+<span class="fc" id="L803">    var pagedActivities =</span>
+<span class="fc" id="L804">        activityRepository.findAll(</span>
+<span class="fc" id="L805">            thematic, pageCriteria, scope.institutionIds(), scope.groupIds(), student.getId());</span>
+<span class="fc" id="L806">    var subscribedActivities = declaredActivityService.getAllDeclaredActivitiesOf(student);</span>
+<span class="fc" id="L807">    var statusByDeclaredActivity =</span>
+<span class="fc" id="L808">        declaredActivityService.getDeclaredActivityStatus(subscribedActivities);</span>
 
-<span class="fc" id="L807">    return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L808">        pagedActivities.content().stream()</span>
-<span class="fc" id="L809">            .map(</span>
+<span class="fc" id="L810">    return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L811">        pagedActivities.content().stream()</span>
+<span class="fc" id="L812">            .map(</span>
                 activity -&gt; {
-<span class="fc" id="L811">                  var declaredActivity =</span>
-<span class="fc" id="L812">                      subscribedActivities.stream()</span>
-<span class="fc" id="L813">                          .filter(a -&gt; a.getActivity().equals(activity))</span>
-<span class="fc" id="L814">                          .findFirst();</span>
+<span class="fc" id="L814">                  var declaredActivity =</span>
+<span class="fc" id="L815">                      subscribedActivities.stream()</span>
+<span class="fc" id="L816">                          .filter(a -&gt; a.getActivity().equals(activity))</span>
+<span class="fc" id="L817">                          .findFirst();</span>
 
-<span class="fc" id="L816">                  return new ActivityWithStudentStatusData(</span>
+<span class="fc" id="L819">                  return new ActivityWithStudentStatusData(</span>
                       activity,
-<span class="fc" id="L818">                      activity.getCreatedAt().isAfter(Instant.now().minus(DURATION_FOR_LATEST)),</span>
-<span class="fc" id="L819">                      declaredActivity.map(statusByDeclaredActivity::get).orElse(null));</span>
+<span class="fc" id="L821">                      activity.getCreatedAt().isAfter(Instant.now().minus(DURATION_FOR_LATEST)),</span>
+<span class="fc" id="L822">                      declaredActivity.map(statusByDeclaredActivity::get).orElse(null));</span>
                 })
-<span class="fc" id="L821">            .toList(),</span>
-<span class="fc" id="L822">        pagedActivities.pageInfo());</span>
+<span class="fc" id="L824">            .toList(),</span>
+<span class="fc" id="L825">        pagedActivities.pageInfo());</span>
   }
 
   @Override
   public PagedResult&lt;ActivityWithStudentStatusData&gt; latestActivitiesView(
       PageCriteria pageCriteria) {
-<span class="fc" id="L828">    var student = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L829">    var subscribedActivities = declaredActivityService.getAllDeclaredActivitiesOf(student);</span>
-<span class="fc" id="L830">    var scope = studentScope(student);</span>
-<span class="fc" id="L831">    var pagedActivities =</span>
-<span class="fc" id="L832">        activityRepository.findLatest(</span>
+<span class="fc" id="L831">    var student = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L832">    var subscribedActivities = declaredActivityService.getAllDeclaredActivitiesOf(student);</span>
+<span class="fc" id="L833">    var scope = studentScope(student);</span>
+<span class="fc" id="L834">    var pagedActivities =</span>
+<span class="fc" id="L835">        activityRepository.findLatest(</span>
             DURATION_FOR_LATEST,
-<span class="fc" id="L834">            subscribedActivities.stream().map(DeclaredActivity::getActivity).toList(),</span>
+<span class="fc" id="L837">            subscribedActivities.stream().map(DeclaredActivity::getActivity).toList(),</span>
             pageCriteria,
-<span class="fc" id="L836">            scope.institutionIds(),</span>
-<span class="fc" id="L837">            scope.groupIds());</span>
-<span class="fc" id="L838">    return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L839">        pagedActivities.content().stream()</span>
-<span class="fc" id="L840">            .map(activity -&gt; new ActivityWithStudentStatusData(activity, true, null))</span>
-<span class="fc" id="L841">            .toList(),</span>
-<span class="fc" id="L842">        pagedActivities.pageInfo());</span>
+<span class="fc" id="L839">            scope.institutionIds(),</span>
+<span class="fc" id="L840">            scope.groupIds());</span>
+<span class="fc" id="L841">    return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L842">        pagedActivities.content().stream()</span>
+<span class="fc" id="L843">            .map(activity -&gt; new ActivityWithStudentStatusData(activity, true, null))</span>
+<span class="fc" id="L844">            .toList(),</span>
+<span class="fc" id="L845">        pagedActivities.pageInfo());</span>
   }
 
   @Override
   public ActivityDraft createActivityDraft(String title) {
-<span class="fc" id="L847">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L848">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
-<span class="fc" id="L849">    var draft = ActivityDraft.create(title, staff);</span>
-<span class="fc" id="L850">    var savedDraft = activityDraftRepository.save(draft);</span>
-<span class="fc" id="L851">    activityAuthorizationService.grantAllDraftRights(savedDraft.getId(), staff);</span>
-<span class="fc" id="L852">    return savedDraft;</span>
+<span class="fc" id="L850">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L851">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
+<span class="fc" id="L852">    var draft = ActivityDraft.create(title, staff);</span>
+<span class="fc" id="L853">    var savedDraft = activityDraftRepository.save(draft);</span>
+<span class="fc" id="L854">    activityAuthorizationService.grantAllDraftRights(savedDraft.getId(), staff);</span>
+<span class="fc" id="L855">    return savedDraft;</span>
   }
 
   @Override
   public ActivityDraft createSubActivityDraft(UUID activityDraftId, String title) {
-<span class="fc" id="L857">    var mainDraft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="fc" id="L858">    requireMainActivity(mainDraft);</span>
-<span class="fc bfc" id="L859" title="All 2 branches covered.">    if (hasEnrolledStudents(activityDraftId)) {</span>
-<span class="fc" id="L860">      throw new SubActivityAdditionNotAllowedException();</span>
+<span class="fc" id="L860">    var mainDraft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="fc" id="L861">    requireMainActivity(mainDraft);</span>
+<span class="fc bfc" id="L862" title="All 2 branches covered.">    if (hasEnrolledStudents(activityDraftId)) {</span>
+<span class="fc" id="L863">      throw new SubActivityAdditionNotAllowedException();</span>
     }
-<span class="fc" id="L862">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
+<span class="fc" id="L865">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
 
-<span class="fc" id="L864">    var subActivities = activityDraftRepository.findAllSubActivitiesOf(activityDraftId);</span>
+<span class="fc" id="L867">    var subActivities = activityDraftRepository.findAllSubActivitiesOf(activityDraftId);</span>
     var previousActivityId =
-<span class="fc bfc" id="L866" title="All 2 branches covered.">        subActivities.isEmpty() ? activityDraftId : subActivities.getLast().getId();</span>
+<span class="fc bfc" id="L869" title="All 2 branches covered.">        subActivities.isEmpty() ? activityDraftId : subActivities.getLast().getId();</span>
 
-<span class="fc" id="L868">    return activityDraftRepository.save(</span>
-<span class="fc" id="L869">        ActivityDraft.createSubActivity(</span>
-<span class="fc" id="L870">            title, mainDraft.getAuthor(), activityDraftId, previousActivityId));</span>
+<span class="fc" id="L871">    return activityDraftRepository.save(</span>
+<span class="fc" id="L872">        ActivityDraft.createSubActivity(</span>
+<span class="fc" id="L873">            title, mainDraft.getAuthor(), activityDraftId, previousActivityId));</span>
   }
 
   @Override
   public void updateSubActivityDraftsOrder(UUID activityDraftId, List&lt;UUID&gt; orderedSubActivityIds) {
-<span class="fc" id="L875">    var mainDraft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="fc" id="L876">    requireMainActivity(mainDraft);</span>
+<span class="fc" id="L878">    var mainDraft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="fc" id="L879">    requireMainActivity(mainDraft);</span>
 
-<span class="fc" id="L878">    var subActivitiesById =</span>
-<span class="fc" id="L879">        activityDraftRepository.findAllSubActivitiesOf(activityDraftId).stream()</span>
-<span class="fc" id="L880">            .collect(Collectors.toMap(ActivityDraft::getId, Function.identity()));</span>
-<span class="fc bfc" id="L881" title="All 2 branches covered.">    if (orderedSubActivityIds == null</span>
-<span class="fc bfc" id="L882" title="All 2 branches covered.">        || orderedSubActivityIds.size() != subActivitiesById.size()</span>
-<span class="fc bfc" id="L883" title="All 2 branches covered.">        || !subActivitiesById.keySet().equals(new HashSet&lt;&gt;(orderedSubActivityIds))) {</span>
-<span class="fc" id="L884">      throw new SubActivityOrderMismatchException();</span>
+<span class="fc" id="L881">    var subActivitiesById =</span>
+<span class="fc" id="L882">        activityDraftRepository.findAllSubActivitiesOf(activityDraftId).stream()</span>
+<span class="fc" id="L883">            .collect(Collectors.toMap(ActivityDraft::getId, Function.identity()));</span>
+<span class="fc bfc" id="L884" title="All 2 branches covered.">    if (orderedSubActivityIds == null</span>
+<span class="fc bfc" id="L885" title="All 2 branches covered.">        || orderedSubActivityIds.size() != subActivitiesById.size()</span>
+<span class="fc bfc" id="L886" title="All 2 branches covered.">        || !subActivitiesById.keySet().equals(new HashSet&lt;&gt;(orderedSubActivityIds))) {</span>
+<span class="fc" id="L887">      throw new SubActivityOrderMismatchException();</span>
     }
 
-<span class="fc" id="L887">    var reordered = new ArrayList&lt;ActivityDraft&gt;();</span>
-<span class="fc" id="L888">    var previousActivityId = activityDraftId;</span>
-<span class="fc bfc" id="L889" title="All 2 branches covered.">    for (var subActivityId : orderedSubActivityIds) {</span>
-<span class="fc" id="L890">      var subActivity = subActivitiesById.get(subActivityId);</span>
-<span class="fc" id="L891">      subActivity.attachAsSubActivity(activityDraftId, previousActivityId);</span>
-<span class="fc" id="L892">      reordered.add(subActivity);</span>
-<span class="fc" id="L893">      previousActivityId = subActivityId;</span>
-<span class="fc" id="L894">    }</span>
-<span class="fc bfc" id="L895" title="All 2 branches covered.">    if (!reordered.isEmpty()) {</span>
-<span class="fc" id="L896">      activityDraftRepository.saveAll(reordered);</span>
+<span class="fc" id="L890">    var reordered = new ArrayList&lt;ActivityDraft&gt;();</span>
+<span class="fc" id="L891">    var previousActivityId = activityDraftId;</span>
+<span class="fc bfc" id="L892" title="All 2 branches covered.">    for (var subActivityId : orderedSubActivityIds) {</span>
+<span class="fc" id="L893">      var subActivity = subActivitiesById.get(subActivityId);</span>
+<span class="fc" id="L894">      subActivity.attachAsSubActivity(activityDraftId, previousActivityId);</span>
+<span class="fc" id="L895">      reordered.add(subActivity);</span>
+<span class="fc" id="L896">      previousActivityId = subActivityId;</span>
+<span class="fc" id="L897">    }</span>
+<span class="fc bfc" id="L898" title="All 2 branches covered.">    if (!reordered.isEmpty()) {</span>
+<span class="fc" id="L899">      activityDraftRepository.saveAll(reordered);</span>
     }
-<span class="fc" id="L898">    log.info(&quot;Reordered the sub-activities of activity draft with id: {}&quot;, activityDraftId);</span>
-<span class="fc" id="L899">  }</span>
+<span class="fc" id="L901">    log.info(&quot;Reordered the sub-activities of activity draft with id: {}&quot;, activityDraftId);</span>
+<span class="fc" id="L902">  }</span>
 
   @Override
   public void deleteSubActivityDraft(UUID activityDraftId, UUID subActivityId) {
-<span class="fc" id="L903">    var mainDraft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="fc" id="L904">    requireMainActivity(mainDraft);</span>
-<span class="fc bfc" id="L905" title="All 2 branches covered.">    if (hasEnrolledStudents(activityDraftId)) {</span>
-<span class="fc" id="L906">      throw new SubActivityDeletionNotAllowedException();</span>
+<span class="fc" id="L906">    var mainDraft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="fc" id="L907">    requireMainActivity(mainDraft);</span>
+<span class="fc bfc" id="L908" title="All 2 branches covered.">    if (hasEnrolledStudents(activityDraftId)) {</span>
+<span class="fc" id="L909">      throw new SubActivityDeletionNotAllowedException();</span>
     }
 
-<span class="fc" id="L909">    var subActivities = activityDraftRepository.findAllSubActivitiesOf(activityDraftId);</span>
-<span class="fc" id="L910">    var subActivity =</span>
-<span class="fc" id="L911">        subActivities.stream()</span>
-<span class="fc" id="L912">            .filter(candidate -&gt; candidate.getId().equals(subActivityId))</span>
-<span class="fc" id="L913">            .findFirst()</span>
-<span class="fc" id="L914">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc" id="L915">    var previousActivityId = subActivity.getPreviousActivityId().orElseThrow();</span>
-<span class="fc" id="L916">    subActivities.stream()</span>
-<span class="fc" id="L917">        .filter(candidate -&gt; candidate.getPreviousActivityId().orElseThrow().equals(subActivityId))</span>
-<span class="fc" id="L918">        .findFirst()</span>
-<span class="fc" id="L919">        .ifPresent(</span>
+<span class="fc" id="L912">    var subActivities = activityDraftRepository.findAllSubActivitiesOf(activityDraftId);</span>
+<span class="fc" id="L913">    var subActivity =</span>
+<span class="fc" id="L914">        subActivities.stream()</span>
+<span class="fc" id="L915">            .filter(candidate -&gt; candidate.getId().equals(subActivityId))</span>
+<span class="fc" id="L916">            .findFirst()</span>
+<span class="fc" id="L917">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L918">    var previousActivityId = subActivity.getPreviousActivityId().orElseThrow();</span>
+<span class="fc" id="L919">    subActivities.stream()</span>
+<span class="fc" id="L920">        .filter(candidate -&gt; candidate.getPreviousActivityId().orElseThrow().equals(subActivityId))</span>
+<span class="fc" id="L921">        .findFirst()</span>
+<span class="fc" id="L922">        .ifPresent(</span>
             next -&gt; {
-<span class="fc" id="L921">              next.attachAsSubActivity(activityDraftId, previousActivityId);</span>
-<span class="fc" id="L922">              activityDraftRepository.save(next);</span>
-<span class="fc" id="L923">            });</span>
+<span class="fc" id="L924">              next.attachAsSubActivity(activityDraftId, previousActivityId);</span>
+<span class="fc" id="L925">              activityDraftRepository.save(next);</span>
+<span class="fc" id="L926">            });</span>
 
-<span class="fc" id="L925">    var publishedFileIds =</span>
+<span class="fc" id="L928">    var publishedFileIds =</span>
         activityRepository
-<span class="fc" id="L927">            .findById(subActivityId)</span>
-<span class="fc" id="L928">            .map(published -&gt; fileIdsOf(published.getBanner().orElse(null), published.getFiles()))</span>
-<span class="fc" id="L929">            .orElseGet(Stream::empty)</span>
-<span class="fc" id="L930">            .collect(Collectors.toSet());</span>
-<span class="fc" id="L931">    activityDraftRepository.removeFromDatabase(subActivity);</span>
-<span class="fc" id="L932">    fileIdsOf(subActivity.getBanner().orElse(null), subActivity.getFiles())</span>
-<span class="fc bfc" id="L933" title="All 2 branches covered.">        .filter(fileId -&gt; !publishedFileIds.contains(fileId))</span>
-<span class="fc" id="L934">        .forEach(fileResourceService::delete);</span>
-<span class="fc" id="L935">    log.info(</span>
+<span class="fc" id="L930">            .findById(subActivityId)</span>
+<span class="fc" id="L931">            .map(published -&gt; fileIdsOf(published.getBanner().orElse(null), published.getFiles()))</span>
+<span class="fc" id="L932">            .orElseGet(Stream::empty)</span>
+<span class="fc" id="L933">            .collect(Collectors.toSet());</span>
+<span class="fc" id="L934">    activityDraftRepository.removeFromDatabase(subActivity);</span>
+<span class="fc" id="L935">    fileIdsOf(subActivity.getBanner().orElse(null), subActivity.getFiles())</span>
+<span class="fc bfc" id="L936" title="All 2 branches covered.">        .filter(fileId -&gt; !publishedFileIds.contains(fileId))</span>
+<span class="fc" id="L937">        .forEach(fileResourceService::delete);</span>
+<span class="fc" id="L938">    log.info(</span>
         &quot;Deleted sub-activity draft with id: {} from activity draft with id: {}&quot;,
         subActivityId,
         activityDraftId);
-<span class="fc" id="L939">  }</span>
+<span class="fc" id="L942">  }</span>
 
   @Override
   public ActivityDraft updateActivityDraft(
@@ -957,471 +960,471 @@ public class ActivityServiceImpl implements ActivityService {
       List&lt;UUID&gt; targetGroupIds,
       Boolean national,
       ActivityAssessment assessment) {
-<span class="fc" id="L960">    var loggedInStaff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L961">    var draft =</span>
-<span class="fc" id="L962">        activityDraftRepository.findById(id).orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc" id="L963">    activityAuthorizationService.checkDraftRight(</span>
-<span class="fc" id="L964">        loggedInStaff, draft.getMainActivityId().orElse(id), EActivityRight.EDIT);</span>
+<span class="fc" id="L963">    var loggedInStaff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L964">    var draft =</span>
+<span class="fc" id="L965">        activityDraftRepository.findById(id).orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L966">    activityAuthorizationService.checkDraftRight(</span>
+<span class="fc" id="L967">        loggedInStaff, draft.getMainActivityId().orElse(id), EActivityRight.EDIT);</span>
 
-<span class="fc bfc" id="L966" title="All 2 branches covered.">    if (draft.isSubActivity()) {</span>
-<span class="fc" id="L967">      rejectIfProvided(&quot;thematic&quot;, thematic);</span>
-<span class="fc" id="L968">      rejectIfProvided(&quot;summary&quot;, summary);</span>
-<span class="fc" id="L969">      rejectIfProvided(&quot;feedbackAllowedIterations&quot;, feedbackAllowedIterations);</span>
-<span class="fc" id="L970">      rejectIfProvided(&quot;enableReflection&quot;, enableReflection);</span>
-<span class="fc" id="L971">      rejectIfProvided(&quot;targetInstitutionIds&quot;, targetInstitutionIds);</span>
-<span class="fc" id="L972">      rejectIfProvided(&quot;targetGroupIds&quot;, targetGroupIds);</span>
-<span class="fc" id="L973">      rejectIfProvided(&quot;national&quot;, national);</span>
-<span class="fc" id="L974">      rejectIfProvided(&quot;assessment&quot;, assessment);</span>
+<span class="fc bfc" id="L969" title="All 2 branches covered.">    if (draft.isSubActivity()) {</span>
+<span class="fc" id="L970">      rejectIfProvided(&quot;thematic&quot;, thematic);</span>
+<span class="fc" id="L971">      rejectIfProvided(&quot;summary&quot;, summary);</span>
+<span class="fc" id="L972">      rejectIfProvided(&quot;feedbackAllowedIterations&quot;, feedbackAllowedIterations);</span>
+<span class="fc" id="L973">      rejectIfProvided(&quot;enableReflection&quot;, enableReflection);</span>
+<span class="fc" id="L974">      rejectIfProvided(&quot;targetInstitutionIds&quot;, targetInstitutionIds);</span>
+<span class="fc" id="L975">      rejectIfProvided(&quot;targetGroupIds&quot;, targetGroupIds);</span>
+<span class="fc" id="L976">      rejectIfProvided(&quot;national&quot;, national);</span>
+<span class="fc" id="L977">      rejectIfProvided(&quot;assessment&quot;, assessment);</span>
     }
 
-<span class="fc" id="L977">    validateTargetPerimeter(loggedInStaff, targetInstitutionIds, targetGroupIds);</span>
-<span class="fc" id="L978">    validateOptionalTextMaxLength(&quot;summary&quot;, summary, SUMMARY_LENGTH);</span>
-<span class="fc" id="L979">    validateOptionalTextMaxLength(&quot;description&quot;, description, RICH_DESCRIPTION_LENGTH);</span>
-<span class="fc" id="L980">    validateOptionalTextMaxLength(</span>
+<span class="fc" id="L980">    validateTargetPerimeter(loggedInStaff, targetInstitutionIds, targetGroupIds);</span>
+<span class="fc" id="L981">    validateOptionalTextMaxLength(&quot;summary&quot;, summary, SUMMARY_LENGTH);</span>
+<span class="fc" id="L982">    validateOptionalTextMaxLength(&quot;description&quot;, description, RICH_DESCRIPTION_LENGTH);</span>
+<span class="fc" id="L983">    validateOptionalTextMaxLength(</span>
         &quot;recommendedCompletionContexts&quot;,
         recommendedCompletionContexts,
         ACTIVITY_RECOMMENDED_COMPLETION_CONTEXTS);
-<span class="fc bfc" id="L984" title="All 2 branches covered.">    if (startDate != null) {</span>
-<span class="fc" id="L985">      validateDateOrder(startDate, endDate);</span>
+<span class="fc bfc" id="L987" title="All 2 branches covered.">    if (startDate != null) {</span>
+<span class="fc" id="L988">      validateDateOrder(startDate, endDate);</span>
     }
-<span class="fc bfc" id="L987" title="All 6 branches covered.">    if ((startDate == null) != (endDate == null)</span>
-<span class="fc bfc" id="L988" title="All 4 branches covered.">        || (Boolean.TRUE.equals(enableCompletionPeriod) &amp;&amp; startDate == null)) {</span>
-<span class="fc" id="L989">      throw new ActivityDatesException();</span>
+<span class="fc bfc" id="L990" title="All 6 branches covered.">    if ((startDate == null) != (endDate == null)</span>
+<span class="fc bfc" id="L991" title="All 4 branches covered.">        || (Boolean.TRUE.equals(enableCompletionPeriod) &amp;&amp; startDate == null)) {</span>
+<span class="fc" id="L992">      throw new ActivityDatesException();</span>
     }
-<span class="fc bfc" id="L991" title="All 2 branches covered.">    if (Boolean.TRUE.equals(enableCompletionPeriod)) {</span>
-<span class="fc" id="L992">      validatePeriodAgainstRelatedActivities(draft, startDate, endDate);</span>
+<span class="fc bfc" id="L994" title="All 2 branches covered.">    if (Boolean.TRUE.equals(enableCompletionPeriod)) {</span>
+<span class="fc" id="L995">      validatePeriodAgainstRelatedActivities(draft, startDate, endDate);</span>
     }
-<span class="fc bfc" id="L994" title="All 2 branches covered.">    if (assessment != null) {</span>
-<span class="fc" id="L995">      assessment.validate();</span>
-    }
-
-<span class="fc bfc" id="L998" title="All 2 branches covered.">    if (title != null) {</span>
-<span class="fc" id="L999">      requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
-<span class="fc" id="L1000">      draft.setTitle(title);</span>
-    }
-<span class="fc bfc" id="L1002" title="All 2 branches covered.">    if (thematic != null) draft.setThematic(thematic);</span>
-<span class="fc bfc" id="L1003" title="All 2 branches covered.">    if (summary != null) draft.setSummary(summary);</span>
-<span class="fc bfc" id="L1004" title="All 2 branches covered.">    if (description != null) draft.setDescription(description);</span>
-<span class="fc bfc" id="L1005" title="All 2 branches covered.">    if (recommendedCompletionContexts != null)</span>
-<span class="fc" id="L1006">      draft.setRecommendedCompletionContexts(recommendedCompletionContexts);</span>
-<span class="fc bfc" id="L1007" title="All 2 branches covered.">    if (Boolean.TRUE.equals(enableCompletionPeriod)) {</span>
-<span class="fc" id="L1008">      draft.setStartDate(startDate);</span>
-<span class="fc" id="L1009">      draft.setEndDate(endDate);</span>
-<span class="fc bfc" id="L1010" title="All 2 branches covered.">    } else if (Boolean.FALSE.equals(enableCompletionPeriod)) {</span>
-<span class="fc" id="L1011">      draft.setStartDate(null);</span>
-<span class="fc" id="L1012">      draft.setEndDate(null);</span>
+<span class="fc bfc" id="L997" title="All 2 branches covered.">    if (assessment != null) {</span>
+<span class="fc" id="L998">      assessment.validate();</span>
     }
 
-<span class="fc bfc" id="L1015" title="All 2 branches covered.">    if (!hasEnrolledStudents(draft.getMainActivityId().orElse(id))) {</span>
-<span class="fc bfc" id="L1016" title="All 2 branches covered.">      if (traceAllowedAssociations != null)</span>
-<span class="fc" id="L1017">        draft.setTraceAllowedAssociations(traceAllowedAssociations);</span>
-<span class="fc bfc" id="L1018" title="All 2 branches covered.">      if (feedbackAllowedIterations != null)</span>
-<span class="fc" id="L1019">        draft.setFeedbackAllowedIterations(feedbackAllowedIterations);</span>
-<span class="fc bfc" id="L1020" title="All 2 branches covered.">      if (enableReflection != null) draft.setEnableReflection(enableReflection);</span>
+<span class="fc bfc" id="L1001" title="All 2 branches covered.">    if (title != null) {</span>
+<span class="fc" id="L1002">      requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
+<span class="fc" id="L1003">      draft.setTitle(title);</span>
+    }
+<span class="fc bfc" id="L1005" title="All 2 branches covered.">    if (thematic != null) draft.setThematic(thematic);</span>
+<span class="fc bfc" id="L1006" title="All 2 branches covered.">    if (summary != null) draft.setSummary(summary);</span>
+<span class="fc bfc" id="L1007" title="All 2 branches covered.">    if (description != null) draft.setDescription(description);</span>
+<span class="fc bfc" id="L1008" title="All 2 branches covered.">    if (recommendedCompletionContexts != null)</span>
+<span class="fc" id="L1009">      draft.setRecommendedCompletionContexts(recommendedCompletionContexts);</span>
+<span class="fc bfc" id="L1010" title="All 2 branches covered.">    if (Boolean.TRUE.equals(enableCompletionPeriod)) {</span>
+<span class="fc" id="L1011">      draft.setStartDate(startDate);</span>
+<span class="fc" id="L1012">      draft.setEndDate(endDate);</span>
+<span class="fc bfc" id="L1013" title="All 2 branches covered.">    } else if (Boolean.FALSE.equals(enableCompletionPeriod)) {</span>
+<span class="fc" id="L1014">      draft.setStartDate(null);</span>
+<span class="fc" id="L1015">      draft.setEndDate(null);</span>
     }
 
-<span class="fc bfc" id="L1023" title="All 4 branches covered.">    if (links != null &amp;&amp; !links.isEmpty()) {</span>
-<span class="fc" id="L1024">      links.forEach(</span>
+<span class="fc bfc" id="L1018" title="All 2 branches covered.">    if (!hasEnrolledStudents(draft.getMainActivityId().orElse(id))) {</span>
+<span class="fc bfc" id="L1019" title="All 2 branches covered.">      if (traceAllowedAssociations != null)</span>
+<span class="fc" id="L1020">        draft.setTraceAllowedAssociations(traceAllowedAssociations);</span>
+<span class="fc bfc" id="L1021" title="All 2 branches covered.">      if (feedbackAllowedIterations != null)</span>
+<span class="fc" id="L1022">        draft.setFeedbackAllowedIterations(feedbackAllowedIterations);</span>
+<span class="fc bfc" id="L1023" title="All 2 branches covered.">      if (enableReflection != null) draft.setEnableReflection(enableReflection);</span>
+    }
+
+<span class="fc bfc" id="L1026" title="All 4 branches covered.">    if (links != null &amp;&amp; !links.isEmpty()) {</span>
+<span class="fc" id="L1027">      links.forEach(</span>
           link -&gt; {
-<span class="fc" id="L1026">            requireNotBlankAndMaxLength(&quot;link&quot;, link, LINK_LENGTH);</span>
-<span class="fc" id="L1027">            validateUrl(link);</span>
-<span class="fc" id="L1028">          });</span>
-<span class="fc" id="L1029">      draft.setLinks(links);</span>
+<span class="fc" id="L1029">            requireNotBlankAndMaxLength(&quot;link&quot;, link, LINK_LENGTH);</span>
+<span class="fc" id="L1030">            validateUrl(link);</span>
+<span class="fc" id="L1031">          });</span>
+<span class="fc" id="L1032">      draft.setLinks(links);</span>
     }
 
-<span class="fc bfc" id="L1032" title="All 2 branches covered.">    if (targetInstitutionIds != null) draft.setTargetInstitutionIds(targetInstitutionIds);</span>
-<span class="fc bfc" id="L1033" title="All 2 branches covered.">    if (targetGroupIds != null) draft.setTargetGroupIds(targetGroupIds);</span>
-<span class="fc bfc" id="L1034" title="All 2 branches covered.">    if (national != null) draft.setNational(national);</span>
+<span class="fc bfc" id="L1035" title="All 2 branches covered.">    if (targetInstitutionIds != null) draft.setTargetInstitutionIds(targetInstitutionIds);</span>
+<span class="fc bfc" id="L1036" title="All 2 branches covered.">    if (targetGroupIds != null) draft.setTargetGroupIds(targetGroupIds);</span>
+<span class="fc bfc" id="L1037" title="All 2 branches covered.">    if (national != null) draft.setNational(national);</span>
 
-<span class="fc bfc" id="L1036" title="All 2 branches covered.">    if (assessment != null) {</span>
-<span class="fc bfc" id="L1037" title="All 2 branches covered.">      draft.setAssessment(assessment.isEmpty() ? null : assessment);</span>
+<span class="fc bfc" id="L1039" title="All 2 branches covered.">    if (assessment != null) {</span>
+<span class="fc bfc" id="L1040" title="All 2 branches covered.">      draft.setAssessment(assessment.isEmpty() ? null : assessment);</span>
     }
 
-<span class="fc" id="L1040">    var updatedDraft = activityDraftRepository.save(draft);</span>
-<span class="fc" id="L1041">    log.info(&quot;Updated activity draft with id: {}&quot;, id);</span>
-<span class="fc" id="L1042">    return updatedDraft;</span>
+<span class="fc" id="L1043">    var updatedDraft = activityDraftRepository.save(draft);</span>
+<span class="fc" id="L1044">    log.info(&quot;Updated activity draft with id: {}&quot;, id);</span>
+<span class="fc" id="L1045">    return updatedDraft;</span>
   }
 
   private static void rejectIfProvided(String fieldName, Object value) {
-<span class="fc bfc" id="L1046" title="All 2 branches covered.">    if (value != null) {</span>
-<span class="fc" id="L1047">      throw new SubActivityFieldNotAllowedException(fieldName);</span>
+<span class="fc bfc" id="L1049" title="All 2 branches covered.">    if (value != null) {</span>
+<span class="fc" id="L1050">      throw new SubActivityFieldNotAllowedException(fieldName);</span>
     }
-<span class="fc" id="L1049">  }</span>
+<span class="fc" id="L1052">  }</span>
 
   private void validatePeriodAgainstRelatedActivities(
       ActivityDraft draft, LocalDate startDate, LocalDate endDate) {
-<span class="fc bfc" id="L1053" title="All 2 branches covered.">    if (draft.isSubActivity()) {</span>
-<span class="fc" id="L1054">      var mainDraft =</span>
+<span class="fc bfc" id="L1056" title="All 2 branches covered.">    if (draft.isSubActivity()) {</span>
+<span class="fc" id="L1057">      var mainDraft =</span>
           activityDraftRepository
-<span class="fc" id="L1056">              .findById(draft.getMainActivityId().orElseThrow())</span>
-<span class="fc" id="L1057">              .orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc bfc" id="L1058" title="All 2 branches covered.">      if (mainDraft.getStartDate().isPresent()</span>
-<span class="fc bfc" id="L1059" title="All 2 branches covered.">          &amp;&amp; !isWithinPeriod(</span>
+<span class="fc" id="L1059">              .findById(draft.getMainActivityId().orElseThrow())</span>
+<span class="fc" id="L1060">              .orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc bfc" id="L1061" title="All 2 branches covered.">      if (mainDraft.getStartDate().isPresent()</span>
+<span class="fc bfc" id="L1062" title="All 2 branches covered.">          &amp;&amp; !isWithinPeriod(</span>
               startDate,
               endDate,
-<span class="fc" id="L1062">              mainDraft.getStartDate().orElseThrow(),</span>
-<span class="fc" id="L1063">              mainDraft.getEndDate().orElseThrow())) {</span>
-<span class="fc" id="L1064">        throw new SubActivityPeriodOutsideMainActivityException();</span>
+<span class="fc" id="L1065">              mainDraft.getStartDate().orElseThrow(),</span>
+<span class="fc" id="L1066">              mainDraft.getEndDate().orElseThrow())) {</span>
+<span class="fc" id="L1067">        throw new SubActivityPeriodOutsideMainActivityException();</span>
       }
-<span class="fc" id="L1066">      return;</span>
+<span class="fc" id="L1069">      return;</span>
     }
 
-<span class="fc" id="L1069">    var coversSubActivities =</span>
-<span class="fc" id="L1070">        activityDraftRepository.findAllSubActivitiesOf(draft.getId()).stream()</span>
-<span class="fc" id="L1071">            .filter(subActivityDraft -&gt; subActivityDraft.getStartDate().isPresent())</span>
-<span class="fc" id="L1072">            .allMatch(</span>
+<span class="fc" id="L1072">    var coversSubActivities =</span>
+<span class="fc" id="L1073">        activityDraftRepository.findAllSubActivitiesOf(draft.getId()).stream()</span>
+<span class="fc" id="L1074">            .filter(subActivityDraft -&gt; subActivityDraft.getStartDate().isPresent())</span>
+<span class="fc" id="L1075">            .allMatch(</span>
                 subActivityDraft -&gt;
-<span class="fc" id="L1074">                    isWithinPeriod(</span>
-<span class="fc" id="L1075">                        subActivityDraft.getStartDate().orElseThrow(),</span>
-<span class="fc" id="L1076">                        subActivityDraft.getEndDate().orElseThrow(),</span>
+<span class="fc" id="L1077">                    isWithinPeriod(</span>
+<span class="fc" id="L1078">                        subActivityDraft.getStartDate().orElseThrow(),</span>
+<span class="fc" id="L1079">                        subActivityDraft.getEndDate().orElseThrow(),</span>
                         startDate,
                         endDate));
-<span class="fc bfc" id="L1079" title="All 2 branches covered.">    if (!coversSubActivities) {</span>
-<span class="fc" id="L1080">      throw new ActivityPeriodExcludesSubActivitiesException();</span>
+<span class="fc bfc" id="L1082" title="All 2 branches covered.">    if (!coversSubActivities) {</span>
+<span class="fc" id="L1083">      throw new ActivityPeriodExcludesSubActivitiesException();</span>
     }
-<span class="fc" id="L1082">  }</span>
+<span class="fc" id="L1085">  }</span>
 
   private static boolean isWithinPeriod(
       LocalDate startDate, LocalDate endDate, LocalDate periodStart, LocalDate periodEnd) {
-<span class="fc bfc" id="L1086" title="All 4 branches covered.">    return !startDate.isBefore(periodStart) &amp;&amp; !endDate.isAfter(periodEnd);</span>
+<span class="fc bfc" id="L1089" title="All 4 branches covered.">    return !startDate.isBefore(periodStart) &amp;&amp; !endDate.isAfter(periodEnd);</span>
   }
 
   private void validateTargetPerimeter(
       Staff staff, List&lt;UUID&gt; targetInstitutionIds, List&lt;UUID&gt; targetGroupIds) {
-<span class="fc bfc" id="L1091" title="All 4 branches covered.">    boolean hasInstitutionTargets = targetInstitutionIds != null &amp;&amp; !targetInstitutionIds.isEmpty();</span>
-<span class="fc bfc" id="L1092" title="All 4 branches covered.">    boolean hasGroupTargets = targetGroupIds != null &amp;&amp; !targetGroupIds.isEmpty();</span>
+<span class="fc bfc" id="L1094" title="All 4 branches covered.">    boolean hasInstitutionTargets = targetInstitutionIds != null &amp;&amp; !targetInstitutionIds.isEmpty();</span>
+<span class="fc bfc" id="L1095" title="All 4 branches covered.">    boolean hasGroupTargets = targetGroupIds != null &amp;&amp; !targetGroupIds.isEmpty();</span>
 
-<span class="fc bfc" id="L1094" title="All 4 branches covered.">    if ((hasInstitutionTargets || hasGroupTargets)</span>
-<span class="fc bfc" id="L1095" title="All 2 branches covered.">        &amp;&amp; !accessClient.staffHasAccess(</span>
-<span class="fc" id="L1096">            eppnOf(staff.getId()), targetInstitutionIds, targetGroupIds)) {</span>
-<span class="fc" id="L1097">      throw new ActivityTargetNotAccessibleException();</span>
+<span class="fc bfc" id="L1097" title="All 4 branches covered.">    if ((hasInstitutionTargets || hasGroupTargets)</span>
+<span class="fc bfc" id="L1098" title="All 2 branches covered.">        &amp;&amp; !accessClient.staffHasAccess(</span>
+<span class="fc" id="L1099">            eppnOf(staff.getId()), targetInstitutionIds, targetGroupIds)) {</span>
+<span class="fc" id="L1100">      throw new ActivityTargetNotAccessibleException();</span>
     }
-<span class="fc" id="L1099">  }</span>
+<span class="fc" id="L1102">  }</span>
 
   private StudentAccessScope studentScope(Student student) {
-<span class="fc" id="L1102">    return accessClient.getStudentScope(eppnOf(student.getId()));</span>
+<span class="fc" id="L1105">    return accessClient.getStudentScope(eppnOf(student.getId()));</span>
   }
 
   private String eppnOf(UUID userId) {
-<span class="fc" id="L1106">    return userPrincipalRepository.findEppnByUserId(userId).orElseThrow(UserNotFoundException::new);</span>
+<span class="fc" id="L1109">    return userPrincipalRepository.findEppnByUserId(userId).orElseThrow(UserNotFoundException::new);</span>
   }
 
   @Override
   public ActivityDraft createDraftFromActivity(UUID activityId) {
-<span class="fc" id="L1111">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L1112">    var activity =</span>
-<span class="fc" id="L1113">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc" id="L1114">    requireMainActivity(activity);</span>
-<span class="fc" id="L1115">    activityAuthorizationService.checkRight(staff, activityId, EActivityRight.EDIT);</span>
+<span class="fc" id="L1114">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1115">    var activity =</span>
+<span class="fc" id="L1116">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc" id="L1117">    requireMainActivity(activity);</span>
+<span class="fc" id="L1118">    activityAuthorizationService.checkRight(staff, activityId, EActivityRight.EDIT);</span>
 
-<span class="fc" id="L1117">    var activityDraft = activityDraftRepository.findById(activityId);</span>
+<span class="fc" id="L1120">    var activityDraft = activityDraftRepository.findById(activityId);</span>
 
-<span class="fc bfc" id="L1119" title="All 2 branches covered.">    if (activityDraft.isPresent()) {</span>
-<span class="fc" id="L1120">      return activityDraft.get();</span>
+<span class="fc bfc" id="L1122" title="All 2 branches covered.">    if (activityDraft.isPresent()) {</span>
+<span class="fc" id="L1123">      return activityDraft.get();</span>
     }
 
-<span class="fc" id="L1123">    var savedDraft = activityDraftRepository.save(draftOf(activity));</span>
-<span class="fc" id="L1124">    var subActivities = activityRepository.findAllSubActivitiesOf(activityId);</span>
-<span class="fc bfc" id="L1125" title="All 2 branches covered.">    if (!subActivities.isEmpty()) {</span>
-<span class="fc" id="L1126">      activityDraftRepository.saveAll(subActivities.stream().map(this::draftOf).toList());</span>
+<span class="fc" id="L1126">    var savedDraft = activityDraftRepository.save(draftOf(activity));</span>
+<span class="fc" id="L1127">    var subActivities = activityRepository.findAllSubActivitiesOf(activityId);</span>
+<span class="fc bfc" id="L1128" title="All 2 branches covered.">    if (!subActivities.isEmpty()) {</span>
+<span class="fc" id="L1129">      activityDraftRepository.saveAll(subActivities.stream().map(this::draftOf).toList());</span>
     }
-<span class="fc" id="L1128">    activityAuthorizationService.copyActivityAuthorizationsToDraft(activityId);</span>
-<span class="fc bfc" id="L1129" title="All 2 branches covered.">    if (!hasEnrolledStudents(activityId)) {</span>
-<span class="fc" id="L1130">      removeSubActivities(subActivities);</span>
-<span class="fc" id="L1131">      activityRepository.removeFromDatabase(activity);</span>
+<span class="fc" id="L1131">    activityAuthorizationService.copyActivityAuthorizationsToDraft(activityId);</span>
+<span class="fc bfc" id="L1132" title="All 2 branches covered.">    if (!hasEnrolledStudents(activityId)) {</span>
+<span class="fc" id="L1133">      removeSubActivities(subActivities);</span>
+<span class="fc" id="L1134">      activityRepository.removeFromDatabase(activity);</span>
     }
-<span class="fc" id="L1133">    return savedDraft;</span>
+<span class="fc" id="L1136">    return savedDraft;</span>
   }
 
   private ActivityDraft draftOf(Activity activity) {
-<span class="fc" id="L1137">    var draft =</span>
-<span class="fc" id="L1138">        ActivityDraft.toDomain(</span>
-<span class="fc" id="L1139">            activity.getId(),</span>
-<span class="fc" id="L1140">            activity.getCreatedAt(),</span>
-<span class="fc" id="L1141">            activity.getUpdatedAt(),</span>
-<span class="fc" id="L1142">            activity.getTitle(),</span>
-<span class="fc" id="L1143">            activity.getAuthor(),</span>
-<span class="fc" id="L1144">            activity.getThematic(),</span>
-<span class="fc" id="L1145">            activity.getSummary(),</span>
-<span class="fc" id="L1146">            activity.getDescription(),</span>
-<span class="fc" id="L1147">            activity.getRecommendedCompletionContexts().orElse(null),</span>
-<span class="fc" id="L1148">            activity.getStartDate().orElse(null),</span>
-<span class="fc" id="L1149">            activity.getEndDate().orElse(null),</span>
-<span class="fc" id="L1150">            activity.getTraceAllowedAssociations(),</span>
-<span class="fc" id="L1151">            activity.getFeedbackAllowedIterations(),</span>
-<span class="fc" id="L1152">            activity.isEnableReflection(),</span>
-<span class="fc" id="L1153">            activity.getBanner().orElse(null),</span>
-<span class="fc" id="L1154">            activity.getLinks(),</span>
-<span class="fc" id="L1155">            activity.getFiles(),</span>
-<span class="fc" id="L1156">            activity.getTargetInstitutionIds(),</span>
-<span class="fc" id="L1157">            activity.getTargetGroupIds(),</span>
-<span class="fc" id="L1158">            activity.isNational(),</span>
-<span class="fc" id="L1159">            activity.getAssessment().orElse(null));</span>
-<span class="fc" id="L1160">    activity</span>
-<span class="fc" id="L1161">        .getMainActivityId()</span>
-<span class="fc" id="L1162">        .ifPresent(</span>
+<span class="fc" id="L1140">    var draft =</span>
+<span class="fc" id="L1141">        ActivityDraft.toDomain(</span>
+<span class="fc" id="L1142">            activity.getId(),</span>
+<span class="fc" id="L1143">            activity.getCreatedAt(),</span>
+<span class="fc" id="L1144">            activity.getUpdatedAt(),</span>
+<span class="fc" id="L1145">            activity.getTitle(),</span>
+<span class="fc" id="L1146">            activity.getAuthor(),</span>
+<span class="fc" id="L1147">            activity.getThematic(),</span>
+<span class="fc" id="L1148">            activity.getSummary(),</span>
+<span class="fc" id="L1149">            activity.getDescription(),</span>
+<span class="fc" id="L1150">            activity.getRecommendedCompletionContexts().orElse(null),</span>
+<span class="fc" id="L1151">            activity.getStartDate().orElse(null),</span>
+<span class="fc" id="L1152">            activity.getEndDate().orElse(null),</span>
+<span class="fc" id="L1153">            activity.getTraceAllowedAssociations(),</span>
+<span class="fc" id="L1154">            activity.getFeedbackAllowedIterations(),</span>
+<span class="fc" id="L1155">            activity.isEnableReflection(),</span>
+<span class="fc" id="L1156">            activity.getBanner().orElse(null),</span>
+<span class="fc" id="L1157">            activity.getLinks(),</span>
+<span class="fc" id="L1158">            activity.getFiles(),</span>
+<span class="fc" id="L1159">            activity.getTargetInstitutionIds(),</span>
+<span class="fc" id="L1160">            activity.getTargetGroupIds(),</span>
+<span class="fc" id="L1161">            activity.isNational(),</span>
+<span class="fc" id="L1162">            activity.getAssessment().orElse(null));</span>
+<span class="fc" id="L1163">    activity</span>
+<span class="fc" id="L1164">        .getMainActivityId()</span>
+<span class="fc" id="L1165">        .ifPresent(</span>
             mainActivityId -&gt;
-<span class="fc" id="L1164">                draft.attachAsSubActivity(</span>
-<span class="fc" id="L1165">                    mainActivityId, activity.getPreviousActivityId().orElseThrow()));</span>
-<span class="fc" id="L1166">    return draft;</span>
+<span class="fc" id="L1167">                draft.attachAsSubActivity(</span>
+<span class="fc" id="L1168">                    mainActivityId, activity.getPreviousActivityId().orElseThrow()));</span>
+<span class="fc" id="L1169">    return draft;</span>
   }
 
   @Override
   public ActivityDraft duplicateActivity(UUID activityId, String title) {
-<span class="fc" id="L1171">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L1172">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
+<span class="fc" id="L1174">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1175">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
 
-<span class="fc" id="L1174">    var now = Instant.now();</span>
-<span class="fc" id="L1175">    var publishedSource = activityRepository.findById(activityId);</span>
+<span class="fc" id="L1177">    var now = Instant.now();</span>
+<span class="fc" id="L1178">    var publishedSource = activityRepository.findById(activityId);</span>
 
-<span class="fc bfc" id="L1177" title="All 2 branches covered.">    if (publishedSource.isPresent()) {</span>
-<span class="fc" id="L1178">      var source = publishedSource.get();</span>
-<span class="fc" id="L1179">      requireMainActivity(source);</span>
-<span class="fc" id="L1180">      var duplicate =</span>
-<span class="fc" id="L1181">          saveDuplicate(duplicateOf(source, UUID.randomUUID(), staff, title, now), staff);</span>
-<span class="fc" id="L1182">      saveDuplicatedSubActivities(</span>
-<span class="fc" id="L1183">          activityRepository.findAllSubActivitiesOf(activityId),</span>
-<span class="fc" id="L1184">          duplicate.getId(),</span>
-<span class="fc" id="L1185">          (subActivity, id) -&gt; duplicateOf(subActivity, id, staff, subActivity.getTitle(), now));</span>
-<span class="fc" id="L1186">      return duplicate;</span>
+<span class="fc bfc" id="L1180" title="All 2 branches covered.">    if (publishedSource.isPresent()) {</span>
+<span class="fc" id="L1181">      var source = publishedSource.get();</span>
+<span class="fc" id="L1182">      requireMainActivity(source);</span>
+<span class="fc" id="L1183">      var duplicate =</span>
+<span class="fc" id="L1184">          saveDuplicate(duplicateOf(source, UUID.randomUUID(), staff, title, now), staff);</span>
+<span class="fc" id="L1185">      saveDuplicatedSubActivities(</span>
+<span class="fc" id="L1186">          activityRepository.findAllSubActivitiesOf(activityId),</span>
+<span class="fc" id="L1187">          duplicate.getId(),</span>
+<span class="fc" id="L1188">          (subActivity, id) -&gt; duplicateOf(subActivity, id, staff, subActivity.getTitle(), now));</span>
+<span class="fc" id="L1189">      return duplicate;</span>
     }
 
-<span class="fc" id="L1189">    var draftSource =</span>
-<span class="fc" id="L1190">        activityDraftRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc" id="L1191">    requireMainActivity(draftSource);</span>
-<span class="fc" id="L1192">    var duplicate =</span>
-<span class="fc" id="L1193">        saveDuplicate(duplicateOf(draftSource, UUID.randomUUID(), staff, title, now), staff);</span>
-<span class="fc" id="L1194">    saveDuplicatedSubActivities(</span>
-<span class="fc" id="L1195">        activityDraftRepository.findAllSubActivitiesOf(activityId),</span>
-<span class="fc" id="L1196">        duplicate.getId(),</span>
-<span class="fc" id="L1197">        (subActivity, id) -&gt; duplicateOf(subActivity, id, staff, subActivity.getTitle(), now));</span>
-<span class="fc" id="L1198">    return duplicate;</span>
+<span class="fc" id="L1192">    var draftSource =</span>
+<span class="fc" id="L1193">        activityDraftRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc" id="L1194">    requireMainActivity(draftSource);</span>
+<span class="fc" id="L1195">    var duplicate =</span>
+<span class="fc" id="L1196">        saveDuplicate(duplicateOf(draftSource, UUID.randomUUID(), staff, title, now), staff);</span>
+<span class="fc" id="L1197">    saveDuplicatedSubActivities(</span>
+<span class="fc" id="L1198">        activityDraftRepository.findAllSubActivitiesOf(activityId),</span>
+<span class="fc" id="L1199">        duplicate.getId(),</span>
+<span class="fc" id="L1200">        (subActivity, id) -&gt; duplicateOf(subActivity, id, staff, subActivity.getTitle(), now));</span>
+<span class="fc" id="L1201">    return duplicate;</span>
   }
 
   private ActivityDraft saveDuplicate(ActivityDraft duplicate, Staff staff) {
-<span class="fc" id="L1202">    var savedDuplicate = activityDraftRepository.save(duplicate);</span>
-<span class="fc" id="L1203">    activityAuthorizationService.grantAllDraftRights(savedDuplicate.getId(), staff);</span>
-<span class="fc" id="L1204">    return savedDuplicate;</span>
+<span class="fc" id="L1205">    var savedDuplicate = activityDraftRepository.save(duplicate);</span>
+<span class="fc" id="L1206">    activityAuthorizationService.grantAllDraftRights(savedDuplicate.getId(), staff);</span>
+<span class="fc" id="L1207">    return savedDuplicate;</span>
   }
 
   private &lt;T extends ActivityNode&gt; void saveDuplicatedSubActivities(
       List&lt;T&gt; orderedSourceSubActivities,
       UUID duplicateMainActivityId,
       BiFunction&lt;T, UUID, ActivityDraft&gt; duplicator) {
-<span class="fc bfc" id="L1211" title="All 2 branches covered.">    if (orderedSourceSubActivities.isEmpty()) {</span>
-<span class="fc" id="L1212">      return;</span>
+<span class="fc bfc" id="L1214" title="All 2 branches covered.">    if (orderedSourceSubActivities.isEmpty()) {</span>
+<span class="fc" id="L1215">      return;</span>
     }
-<span class="fc" id="L1214">    var duplicates = new ArrayList&lt;ActivityDraft&gt;();</span>
-<span class="fc" id="L1215">    var previousActivityId = duplicateMainActivityId;</span>
-<span class="fc bfc" id="L1216" title="All 2 branches covered.">    for (var sourceSubActivity : orderedSourceSubActivities) {</span>
-<span class="fc" id="L1217">      var duplicate = duplicator.apply(sourceSubActivity, UUID.randomUUID());</span>
-<span class="fc" id="L1218">      duplicate.attachAsSubActivity(duplicateMainActivityId, previousActivityId);</span>
-<span class="fc" id="L1219">      previousActivityId = duplicate.getId();</span>
-<span class="fc" id="L1220">      duplicates.add(duplicate);</span>
-<span class="fc" id="L1221">    }</span>
-<span class="fc" id="L1222">    activityDraftRepository.saveAll(duplicates);</span>
-<span class="fc" id="L1223">  }</span>
+<span class="fc" id="L1217">    var duplicates = new ArrayList&lt;ActivityDraft&gt;();</span>
+<span class="fc" id="L1218">    var previousActivityId = duplicateMainActivityId;</span>
+<span class="fc bfc" id="L1219" title="All 2 branches covered.">    for (var sourceSubActivity : orderedSourceSubActivities) {</span>
+<span class="fc" id="L1220">      var duplicate = duplicator.apply(sourceSubActivity, UUID.randomUUID());</span>
+<span class="fc" id="L1221">      duplicate.attachAsSubActivity(duplicateMainActivityId, previousActivityId);</span>
+<span class="fc" id="L1222">      previousActivityId = duplicate.getId();</span>
+<span class="fc" id="L1223">      duplicates.add(duplicate);</span>
+<span class="fc" id="L1224">    }</span>
+<span class="fc" id="L1225">    activityDraftRepository.saveAll(duplicates);</span>
+<span class="fc" id="L1226">  }</span>
 
   private ActivityDraft duplicateOf(
       Activity source, UUID id, Staff author, String title, Instant now) {
-<span class="fc" id="L1227">    return ActivityDraft.toDomain(</span>
+<span class="fc" id="L1230">    return ActivityDraft.toDomain(</span>
         id,
         now,
         now,
         title,
         author,
-<span class="fc" id="L1233">        source.getThematic(),</span>
-<span class="fc" id="L1234">        source.getSummary(),</span>
-<span class="fc" id="L1235">        source.getDescription(),</span>
-<span class="fc" id="L1236">        source.getRecommendedCompletionContexts().orElse(null),</span>
-<span class="fc" id="L1237">        source.getStartDate().orElse(null),</span>
-<span class="fc" id="L1238">        source.getEndDate().orElse(null),</span>
-<span class="fc" id="L1239">        source.getTraceAllowedAssociations(),</span>
-<span class="fc" id="L1240">        source.getFeedbackAllowedIterations(),</span>
-<span class="fc" id="L1241">        source.isEnableReflection(),</span>
-<span class="fc" id="L1242">        source.getBanner().map(banner -&gt; fileResourceService.copy(banner.getId())).orElse(null),</span>
-<span class="fc" id="L1243">        source.getLinks(),</span>
-<span class="fc" id="L1244">        source.getFiles().stream().map(file -&gt; fileResourceService.copy(file.getId())).toList(),</span>
-<span class="fc" id="L1245">        source.getTargetInstitutionIds(),</span>
-<span class="fc" id="L1246">        source.getTargetGroupIds(),</span>
-<span class="fc" id="L1247">        source.isNational(),</span>
-<span class="fc" id="L1248">        source.getAssessment().orElse(null));</span>
+<span class="fc" id="L1236">        source.getThematic(),</span>
+<span class="fc" id="L1237">        source.getSummary(),</span>
+<span class="fc" id="L1238">        source.getDescription(),</span>
+<span class="fc" id="L1239">        source.getRecommendedCompletionContexts().orElse(null),</span>
+<span class="fc" id="L1240">        source.getStartDate().orElse(null),</span>
+<span class="fc" id="L1241">        source.getEndDate().orElse(null),</span>
+<span class="fc" id="L1242">        source.getTraceAllowedAssociations(),</span>
+<span class="fc" id="L1243">        source.getFeedbackAllowedIterations(),</span>
+<span class="fc" id="L1244">        source.isEnableReflection(),</span>
+<span class="fc" id="L1245">        source.getBanner().map(banner -&gt; fileResourceService.copy(banner.getId())).orElse(null),</span>
+<span class="fc" id="L1246">        source.getLinks(),</span>
+<span class="fc" id="L1247">        source.getFiles().stream().map(file -&gt; fileResourceService.copy(file.getId())).toList(),</span>
+<span class="fc" id="L1248">        source.getTargetInstitutionIds(),</span>
+<span class="fc" id="L1249">        source.getTargetGroupIds(),</span>
+<span class="fc" id="L1250">        source.isNational(),</span>
+<span class="fc" id="L1251">        source.getAssessment().orElse(null));</span>
   }
 
   private ActivityDraft duplicateOf(
       ActivityDraft source, UUID id, Staff author, String title, Instant now) {
-<span class="fc" id="L1253">    return ActivityDraft.toDomain(</span>
+<span class="fc" id="L1256">    return ActivityDraft.toDomain(</span>
         id,
         now,
         now,
         title,
         author,
-<span class="fc" id="L1259">        source.getThematic().orElse(null),</span>
-<span class="fc" id="L1260">        source.getSummary().orElse(null),</span>
-<span class="fc" id="L1261">        source.getDescription().orElse(null),</span>
-<span class="fc" id="L1262">        source.getRecommendedCompletionContexts().orElse(null),</span>
-<span class="fc" id="L1263">        source.getStartDate().orElse(null),</span>
-<span class="fc" id="L1264">        source.getEndDate().orElse(null),</span>
-<span class="fc" id="L1265">        source.getTraceAllowedAssociations(),</span>
-<span class="fc" id="L1266">        source.getFeedbackAllowedIterations(),</span>
-<span class="fc" id="L1267">        source.isEnableReflection(),</span>
-<span class="fc" id="L1268">        source.getBanner().map(banner -&gt; fileResourceService.copy(banner.getId())).orElse(null),</span>
-<span class="fc" id="L1269">        source.getLinks(),</span>
-<span class="fc" id="L1270">        source.getFiles().stream().map(file -&gt; fileResourceService.copy(file.getId())).toList(),</span>
-<span class="fc" id="L1271">        source.getTargetInstitutionIds(),</span>
-<span class="fc" id="L1272">        source.getTargetGroupIds(),</span>
-<span class="fc" id="L1273">        source.isNational(),</span>
-<span class="fc" id="L1274">        source.getAssessment().orElse(null));</span>
+<span class="fc" id="L1262">        source.getThematic().orElse(null),</span>
+<span class="fc" id="L1263">        source.getSummary().orElse(null),</span>
+<span class="fc" id="L1264">        source.getDescription().orElse(null),</span>
+<span class="fc" id="L1265">        source.getRecommendedCompletionContexts().orElse(null),</span>
+<span class="fc" id="L1266">        source.getStartDate().orElse(null),</span>
+<span class="fc" id="L1267">        source.getEndDate().orElse(null),</span>
+<span class="fc" id="L1268">        source.getTraceAllowedAssociations(),</span>
+<span class="fc" id="L1269">        source.getFeedbackAllowedIterations(),</span>
+<span class="fc" id="L1270">        source.isEnableReflection(),</span>
+<span class="fc" id="L1271">        source.getBanner().map(banner -&gt; fileResourceService.copy(banner.getId())).orElse(null),</span>
+<span class="fc" id="L1272">        source.getLinks(),</span>
+<span class="fc" id="L1273">        source.getFiles().stream().map(file -&gt; fileResourceService.copy(file.getId())).toList(),</span>
+<span class="fc" id="L1274">        source.getTargetInstitutionIds(),</span>
+<span class="fc" id="L1275">        source.getTargetGroupIds(),</span>
+<span class="fc" id="L1276">        source.isNational(),</span>
+<span class="fc" id="L1277">        source.getAssessment().orElse(null));</span>
   }
 
   private void removeSubActivities(List&lt;Activity&gt; orderedSubActivities) {
-<span class="fc bfc" id="L1278" title="All 2 branches covered.">    if (!orderedSubActivities.isEmpty()) {</span>
-<span class="fc" id="L1279">      activityRepository.removeAllFromDatabase(tailFirst(orderedSubActivities));</span>
+<span class="fc bfc" id="L1281" title="All 2 branches covered.">    if (!orderedSubActivities.isEmpty()) {</span>
+<span class="fc" id="L1282">      activityRepository.removeAllFromDatabase(tailFirst(orderedSubActivities));</span>
     }
-<span class="fc" id="L1281">  }</span>
+<span class="fc" id="L1284">  }</span>
 
   private void removeSubActivityDrafts(List&lt;ActivityDraft&gt; orderedSubActivityDrafts) {
-<span class="fc bfc" id="L1284" title="All 2 branches covered.">    if (!orderedSubActivityDrafts.isEmpty()) {</span>
-<span class="fc" id="L1285">      activityDraftRepository.removeAllFromDatabase(tailFirst(orderedSubActivityDrafts));</span>
+<span class="fc bfc" id="L1287" title="All 2 branches covered.">    if (!orderedSubActivityDrafts.isEmpty()) {</span>
+<span class="fc" id="L1288">      activityDraftRepository.removeAllFromDatabase(tailFirst(orderedSubActivityDrafts));</span>
     }
-<span class="fc" id="L1287">  }</span>
+<span class="fc" id="L1290">  }</span>
 
   @Override
   public Boolean hasEnrolledStudents(UUID activityId) {
-<span class="fc" id="L1291">    return activityRepository</span>
-<span class="fc" id="L1292">        .findById(activityId)</span>
-<span class="fc bfc" id="L1293" title="All 2 branches covered.">        .map(activity -&gt; declaredActivityService.countEnrolledStudents(activity) &gt; 0)</span>
-<span class="fc" id="L1294">        .orElse(false);</span>
+<span class="fc" id="L1294">    return activityRepository</span>
+<span class="fc" id="L1295">        .findById(activityId)</span>
+<span class="fc bfc" id="L1296" title="All 2 branches covered.">        .map(activity -&gt; declaredActivityService.countEnrolledStudents(activity) &gt; 0)</span>
+<span class="fc" id="L1297">        .orElse(false);</span>
   }
 
   @Override
   public Boolean hasDraftForActivity(UUID activityId) {
-<span class="fc" id="L1299">    return activityDraftRepository.existsById(activityId);</span>
+<span class="fc" id="L1302">    return activityDraftRepository.existsById(activityId);</span>
   }
 
   @Override
   public File uploadDraftBanner(
       UUID activityDraftId, String fileName, String mimeType, long size, FileContent content) {
-<span class="fc" id="L1305">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="fc" id="L1306">    requireMainActivity(draft);</span>
-<span class="pc bpc" id="L1307" title="1 of 2 branches missed.">    if (!EFileType.fromMimeType(mimeType).isImage()) {</span>
-<span class="nc" id="L1308">      throw new FileTypeNotSupportedException();</span>
+<span class="fc" id="L1308">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="fc" id="L1309">    requireMainActivity(draft);</span>
+<span class="pc bpc" id="L1310" title="1 of 2 branches missed.">    if (!EFileType.fromMimeType(mimeType).isImage()) {</span>
+<span class="nc" id="L1311">      throw new FileTypeNotSupportedException();</span>
     }
-<span class="fc" id="L1310">    var file = fileResourceService.upload(fileName, mimeType, size, content, false);</span>
-<span class="fc" id="L1311">    draft.setBanner(file);</span>
-<span class="fc" id="L1312">    activityDraftRepository.save(draft);</span>
-<span class="fc" id="L1313">    return file;</span>
+<span class="fc" id="L1313">    var file = fileResourceService.upload(fileName, mimeType, size, content, false);</span>
+<span class="fc" id="L1314">    draft.setBanner(file);</span>
+<span class="fc" id="L1315">    activityDraftRepository.save(draft);</span>
+<span class="fc" id="L1316">    return file;</span>
   }
 
   @Override
   public void deleteDraftBanner(UUID activityDraftId) {
-<span class="fc" id="L1318">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="nc" id="L1319">    requireMainActivity(draft);</span>
-<span class="nc" id="L1320">    draft.getBanner().ifPresent(banner -&gt; fileResourceService.delete(banner.getId()));</span>
-<span class="nc" id="L1321">    draft.setBanner(null);</span>
-<span class="nc" id="L1322">    activityDraftRepository.save(draft);</span>
-<span class="nc" id="L1323">  }</span>
+<span class="fc" id="L1321">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="nc" id="L1322">    requireMainActivity(draft);</span>
+<span class="nc" id="L1323">    draft.getBanner().ifPresent(banner -&gt; fileResourceService.delete(banner.getId()));</span>
+<span class="nc" id="L1324">    draft.setBanner(null);</span>
+<span class="nc" id="L1325">    activityDraftRepository.save(draft);</span>
+<span class="nc" id="L1326">  }</span>
 
   @Override
   public File addDraftFile(
       UUID activityDraftId, String fileName, String mimeType, long size, FileContent content) {
-<span class="fc" id="L1328">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="fc bfc" id="L1329" title="All 2 branches covered.">    if (!ALLOWED_DRAFT_FILE_TYPES.contains(EFileType.fromMimeType(mimeType))) {</span>
-<span class="fc" id="L1330">      throw new FileTypeNotSupportedException();</span>
+<span class="fc" id="L1331">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="fc bfc" id="L1332" title="All 2 branches covered.">    if (!ALLOWED_DRAFT_FILE_TYPES.contains(EFileType.fromMimeType(mimeType))) {</span>
+<span class="fc" id="L1333">      throw new FileTypeNotSupportedException();</span>
     }
-<span class="fc" id="L1332">    var file = fileResourceService.upload(fileName, mimeType, size, content, true);</span>
-<span class="fc" id="L1333">    draft.addFile(file);</span>
-<span class="fc" id="L1334">    activityDraftRepository.save(draft);</span>
-<span class="fc" id="L1335">    return file;</span>
+<span class="fc" id="L1335">    var file = fileResourceService.upload(fileName, mimeType, size, content, true);</span>
+<span class="fc" id="L1336">    draft.addFile(file);</span>
+<span class="fc" id="L1337">    activityDraftRepository.save(draft);</span>
+<span class="fc" id="L1338">    return file;</span>
   }
 
   @Override
   public void deleteDraftFile(UUID activityDraftId, UUID fileId) {
-<span class="nc" id="L1340">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="nc" id="L1341">    requireFileAttached(draft.getFiles(), fileId);</span>
-<span class="nc" id="L1342">    draft.removeFile(fileId);</span>
-<span class="nc" id="L1343">    activityDraftRepository.save(draft);</span>
-<span class="nc" id="L1344">    var stillUsedByPublishedActivity =</span>
+<span class="nc" id="L1343">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="nc" id="L1344">    requireFileAttached(draft.getFiles(), fileId);</span>
+<span class="nc" id="L1345">    draft.removeFile(fileId);</span>
+<span class="nc" id="L1346">    activityDraftRepository.save(draft);</span>
+<span class="nc" id="L1347">    var stillUsedByPublishedActivity =</span>
         activityRepository
-<span class="nc" id="L1346">            .findById(activityDraftId)</span>
-<span class="nc" id="L1347">            .map(activity -&gt; activity.getFiles().stream().anyMatch(f -&gt; f.getId().equals(fileId)))</span>
-<span class="nc" id="L1348">            .orElse(false);</span>
-<span class="nc bnc" id="L1349" title="All 2 branches missed.">    if (!stillUsedByPublishedActivity) {</span>
-<span class="nc" id="L1350">      fileResourceService.delete(fileId);</span>
+<span class="nc" id="L1349">            .findById(activityDraftId)</span>
+<span class="nc" id="L1350">            .map(activity -&gt; activity.getFiles().stream().anyMatch(f -&gt; f.getId().equals(fileId)))</span>
+<span class="nc" id="L1351">            .orElse(false);</span>
+<span class="nc bnc" id="L1352" title="All 2 branches missed.">    if (!stillUsedByPublishedActivity) {</span>
+<span class="nc" id="L1353">      fileResourceService.delete(fileId);</span>
     }
-<span class="nc" id="L1352">  }</span>
+<span class="nc" id="L1355">  }</span>
 
   @Override
   public FileDownload downloadActivityFile(UUID activityId, UUID fileId) {
-<span class="fc" id="L1356">    var activity =</span>
-<span class="fc" id="L1357">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc bfc" id="L1358" title="All 2 branches covered.">    if (!canDownloadActivityFiles(activity)) {</span>
-<span class="fc" id="L1359">      throw new UserNotAuthorizedException();</span>
+<span class="fc" id="L1359">    var activity =</span>
+<span class="fc" id="L1360">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc bfc" id="L1361" title="All 2 branches covered.">    if (!canDownloadActivityFiles(activity)) {</span>
+<span class="fc" id="L1362">      throw new UserNotAuthorizedException();</span>
     }
-<span class="fc" id="L1361">    requireFileAttached(activity.getFiles(), fileId);</span>
-<span class="fc" id="L1362">    return fileResourceService.download(fileId);</span>
+<span class="fc" id="L1364">    requireFileAttached(activity.getFiles(), fileId);</span>
+<span class="fc" id="L1365">    return fileResourceService.download(fileId);</span>
   }
 
   @Override
   public FileDownload downloadDraftFile(UUID activityDraftId, UUID fileId) {
-<span class="fc" id="L1367">    var draft = getDraftWithAnyRight(activityDraftId, EActivityRight.MANAGEMENT_RIGHTS);</span>
-<span class="fc" id="L1368">    requireFileAttached(draft.getFiles(), fileId);</span>
-<span class="fc" id="L1369">    return fileResourceService.download(fileId);</span>
+<span class="fc" id="L1370">    var draft = getDraftWithAnyRight(activityDraftId, EActivityRight.MANAGEMENT_RIGHTS);</span>
+<span class="fc" id="L1371">    requireFileAttached(draft.getFiles(), fileId);</span>
+<span class="fc" id="L1372">    return fileResourceService.download(fileId);</span>
   }
 
   private boolean canDownloadActivityFiles(Activity activity) {
-<span class="fc bfc" id="L1373" title="All 2 branches covered.">    if (isLoggedInUserStaff()) {</span>
-<span class="fc" id="L1374">      return true;</span>
+<span class="fc bfc" id="L1376" title="All 2 branches covered.">    if (isLoggedInUserStaff()) {</span>
+<span class="fc" id="L1377">      return true;</span>
     }
-<span class="fc" id="L1376">    return studentRepository</span>
-<span class="fc" id="L1377">        .findById(loggedInUserService.getLoggedInUser().getId())</span>
-<span class="fc" id="L1378">        .map(student -&gt; declaredActivityService.isEnrolled(getMainActivityOf(activity), student))</span>
-<span class="fc" id="L1379">        .orElse(false);</span>
+<span class="fc" id="L1379">    return studentRepository</span>
+<span class="fc" id="L1380">        .findById(loggedInUserService.getLoggedInUser().getId())</span>
+<span class="fc" id="L1381">        .map(student -&gt; declaredActivityService.isEnrolled(getMainActivityOf(activity), student))</span>
+<span class="fc" id="L1382">        .orElse(false);</span>
   }
 
   private void requireFileAttached(List&lt;File&gt; files, UUID fileId) {
-<span class="fc bfc" id="L1383" title="All 2 branches covered.">    if (files.stream().noneMatch(file -&gt; file.getId().equals(fileId))) {</span>
-<span class="fc" id="L1384">      throw new FileNotFoundException();</span>
+<span class="fc bfc" id="L1386" title="All 2 branches covered.">    if (files.stream().noneMatch(file -&gt; file.getId().equals(fileId))) {</span>
+<span class="fc" id="L1387">      throw new FileNotFoundException();</span>
     }
-<span class="fc" id="L1386">  }</span>
+<span class="fc" id="L1389">  }</span>
 
   private boolean isLoggedInUserStaff() {
     try {
-<span class="pc bpc" id="L1390" title="1 of 2 branches missed.">      return loggedInUserService.getLoggedInStaff() != null;</span>
-<span class="fc" id="L1391">    } catch (UserIsNotStaffException e) {</span>
-<span class="fc" id="L1392">      return false;</span>
+<span class="pc bpc" id="L1393" title="1 of 2 branches missed.">      return loggedInUserService.getLoggedInStaff() != null;</span>
+<span class="fc" id="L1394">    } catch (UserIsNotStaffException e) {</span>
+<span class="fc" id="L1395">      return false;</span>
     }
   }
 
   private ActivityDraft getDraftWithRight(UUID activityDraftId, EActivityRight right) {
-<span class="fc" id="L1397">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L1398">    var draft =</span>
+<span class="fc" id="L1400">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1401">    var draft =</span>
         activityDraftRepository
-<span class="fc" id="L1400">            .findById(activityDraftId)</span>
-<span class="fc" id="L1401">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc" id="L1402">    activityAuthorizationService.checkDraftRight(</span>
-<span class="fc" id="L1403">        staff, draft.getMainActivityId().orElse(activityDraftId), right);</span>
-<span class="fc" id="L1404">    return draft;</span>
+<span class="fc" id="L1403">            .findById(activityDraftId)</span>
+<span class="fc" id="L1404">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L1405">    activityAuthorizationService.checkDraftRight(</span>
+<span class="fc" id="L1406">        staff, draft.getMainActivityId().orElse(activityDraftId), right);</span>
+<span class="fc" id="L1407">    return draft;</span>
   }
 
   private ActivityDraft getDraftWithAnyRight(UUID activityDraftId, Set&lt;EActivityRight&gt; rights) {
-<span class="fc" id="L1408">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L1409">    var draft =</span>
+<span class="fc" id="L1411">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1412">    var draft =</span>
         activityDraftRepository
-<span class="fc" id="L1411">            .findById(activityDraftId)</span>
-<span class="fc" id="L1412">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc" id="L1413">    activityAuthorizationService.checkAnyDraftRight(</span>
-<span class="fc" id="L1414">        staff, draft.getMainActivityId().orElse(activityDraftId), rights);</span>
-<span class="fc" id="L1415">    return draft;</span>
+<span class="fc" id="L1414">            .findById(activityDraftId)</span>
+<span class="fc" id="L1415">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L1416">    activityAuthorizationService.checkAnyDraftRight(</span>
+<span class="fc" id="L1417">        staff, draft.getMainActivityId().orElse(activityDraftId), rights);</span>
+<span class="fc" id="L1418">    return draft;</span>
   }
 
   @Override
   public PagedResult&lt;Activity&gt; getActivitiesWithFeedbacks(
       List&lt;EFeedbackStatus&gt; statuses, PageCriteria pageCriteria) {
-<span class="fc" id="L1421">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1424">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
     var statusArray =
-<span class="fc bfc" id="L1423" title="All 2 branches covered.">        statuses == null ? new EFeedbackStatus[0] : statuses.toArray(EFeedbackStatus[]::new);</span>
-<span class="fc" id="L1424">    return activityRepository.findWithFeedbacks(staff.getId(), pageCriteria, statusArray);</span>
+<span class="fc bfc" id="L1426" title="All 2 branches covered.">        statuses == null ? new EFeedbackStatus[0] : statuses.toArray(EFeedbackStatus[]::new);</span>
+<span class="fc" id="L1427">    return activityRepository.findWithFeedbacks(staff.getId(), pageCriteria, statusArray);</span>
   }
 
   @Override
@@ -1429,27 +1432,27 @@ public class ActivityServiceImpl implements ActivityService {
       List&lt;EActivityAssessmentStatus&gt; statuses,
       List&lt;EActivityAssessmentType&gt; types,
       PageCriteria pageCriteria) {
-<span class="fc bfc" id="L1432" title="All 2 branches covered.">    if (!activityAuthorizationService.hasLoggedInStaffAuthorizationOnAnyActivity(</span>
+<span class="fc bfc" id="L1435" title="All 2 branches covered.">    if (!activityAuthorizationService.hasLoggedInStaffAuthorizationOnAnyActivity(</span>
         EActivityRight.EVALUATION)) {
-<span class="fc" id="L1434">      return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L1435">          List.of(), new PageInfo(pageCriteria.page(), pageCriteria.pageSize(), 0));</span>
+<span class="fc" id="L1437">      return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L1438">          List.of(), new PageInfo(pageCriteria.page(), pageCriteria.pageSize(), 0));</span>
     }
 
-<span class="fc" id="L1438">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L1439">    var pagedResult =</span>
-<span class="fc" id="L1440">        declaredActivityService.getDeclaredActivitiesToAssessBy(</span>
+<span class="fc" id="L1441">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1442">    var pagedResult =</span>
+<span class="fc" id="L1443">        declaredActivityService.getDeclaredActivitiesToAssessBy(</span>
             staff, statuses, types, pageCriteria);
-<span class="fc" id="L1442">    var statusByDeclaredActivity =</span>
-<span class="fc" id="L1443">        declaredActivityService.getDeclaredActivityStatus(pagedResult.content());</span>
+<span class="fc" id="L1445">    var statusByDeclaredActivity =</span>
+<span class="fc" id="L1446">        declaredActivityService.getDeclaredActivityStatus(pagedResult.content());</span>
 
-<span class="fc" id="L1445">    return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L1446">        pagedResult.content().stream()</span>
-<span class="fc" id="L1447">            .map(</span>
+<span class="fc" id="L1448">    return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L1449">        pagedResult.content().stream()</span>
+<span class="fc" id="L1450">            .map(</span>
                 declaredActivity -&gt;
-<span class="fc" id="L1449">                    new DeclaredActivityToAssessData(</span>
-<span class="fc" id="L1450">                        declaredActivity, statusByDeclaredActivity.get(declaredActivity)))</span>
-<span class="fc" id="L1451">            .toList(),</span>
-<span class="fc" id="L1452">        pagedResult.pageInfo());</span>
+<span class="fc" id="L1452">                    new DeclaredActivityToAssessData(</span>
+<span class="fc" id="L1453">                        declaredActivity, statusByDeclaredActivity.get(declaredActivity)))</span>
+<span class="fc" id="L1454">            .toList(),</span>
+<span class="fc" id="L1455">        pagedResult.pageInfo());</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
