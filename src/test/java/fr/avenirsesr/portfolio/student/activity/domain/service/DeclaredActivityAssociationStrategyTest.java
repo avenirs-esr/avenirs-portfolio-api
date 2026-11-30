@@ -14,6 +14,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyFinishedException;
@@ -63,6 +64,13 @@ class DeclaredActivityAssociationStrategyTest {
 
     var declaredActivity = declaredActivityOf(id, null);
     when(declaredActivity.getActivity()).thenReturn(activity);
+
+    return declaredActivity;
+  }
+
+  private DeclaredActivity subDeclaredActivityOf(UUID id, Student student) {
+    var declaredActivity = declaredActivityOf(id, student);
+    lenient().when(declaredActivity.isSubDeclaredActivity()).thenReturn(true);
 
     return declaredActivity;
   }
@@ -148,6 +156,70 @@ class DeclaredActivityAssociationStrategyTest {
     assertThatThrownBy(
             () -> strategy.checkLoggedInStudentCanUnassociate(List.of(declaredActivityId)))
         .isInstanceOf(DeclaredActivityAlreadyFinishedException.class);
+  }
+
+  @Test
+  void checkLoggedInStudentOwns_should_reject_the_declared_activity_of_a_sub_activity() {
+    var student = StudentFixture.create().toModel();
+    UUID declaredActivityId = UUID.randomUUID();
+
+    var declaredActivity = subDeclaredActivityOf(declaredActivityId, student);
+
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(declaredActivityId)))
+        .thenReturn(List.of(declaredActivity));
+    when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+
+    assertThatThrownBy(() -> strategy.checkLoggedInStudentOwns(List.of(declaredActivityId)))
+        .isInstanceOf(SubActivityOperationNotAllowedException.class);
+  }
+
+  @Test
+  void checkLoggedInStudentOwns_should_check_the_ownership_before_the_sub_activity() {
+    UUID declaredActivityId = UUID.randomUUID();
+
+    var declaredActivity =
+        subDeclaredActivityOf(declaredActivityId, StudentFixture.create().toModel());
+
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(declaredActivityId)))
+        .thenReturn(List.of(declaredActivity));
+    when(loggedInUserService.getLoggedInStudent()).thenReturn(StudentFixture.create().toModel());
+
+    assertThatThrownBy(() -> strategy.checkLoggedInStudentOwns(List.of(declaredActivityId)))
+        .isInstanceOf(UserNotAuthorizedException.class);
+  }
+
+  @Test
+  void checkLoggedInStudentCanAssociate_should_reject_the_declared_activity_of_a_sub_activity() {
+    var student = StudentFixture.create().toModel();
+    UUID declaredActivityId = UUID.randomUUID();
+
+    var declaredActivity = subDeclaredActivityOf(declaredActivityId, student);
+
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(declaredActivityId)))
+        .thenReturn(List.of(declaredActivity));
+    when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+
+    assertThatThrownBy(
+            () ->
+                strategy.checkLoggedInStudentCanAssociate(
+                    declaredActivityId, EAssociationType.DECLARED_ACTIVITY_TRACE, 1))
+        .isInstanceOf(SubActivityOperationNotAllowedException.class);
+  }
+
+  @Test
+  void checkLoggedInStudentCanUnassociate_should_reject_the_declared_activity_of_a_sub_activity() {
+    var student = StudentFixture.create().toModel();
+    UUID declaredActivityId = UUID.randomUUID();
+
+    var declaredActivity = subDeclaredActivityOf(declaredActivityId, student);
+
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(declaredActivityId)))
+        .thenReturn(List.of(declaredActivity));
+    when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+
+    assertThatThrownBy(
+            () -> strategy.checkLoggedInStudentCanUnassociate(List.of(declaredActivityId)))
+        .isInstanceOf(SubActivityOperationNotAllowedException.class);
   }
 
   @Test

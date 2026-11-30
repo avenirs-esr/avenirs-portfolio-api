@@ -218,7 +218,7 @@ public class ActivityServiceImpl implements ActivityService {
         activityRepository.findById(previousActivityId).orElseThrow(ActivityNotFoundException::new);
     var mainActivity = getMainActivityOf(previousActivity);
 
-    return activityRepository.save(
+    var subActivity =
         Activity.createSubActivity(
             id,
             mainActivity.getAuthor(),
@@ -231,7 +231,10 @@ public class ActivityServiceImpl implements ActivityService {
             endDate,
             traceAllowedAssociations,
             links,
-            List.of()));
+            List.of());
+    var savedSubActivity = activityRepository.save(subActivity);
+    declaredActivityService.createAllOfSubActivities(List.of(subActivity));
+    return savedSubActivity;
   }
 
   private boolean isPublishable(ActivityDraft subActivity) {
@@ -352,6 +355,7 @@ public class ActivityServiceImpl implements ActivityService {
             .toList();
     deletedSubActivities.forEach(
         subActivity -> activityViewRepository.deleteAllByActivityId(subActivity.getId()));
+    declaredActivityService.deleteAllOfSubActivities(deletedSubActivities);
     removeSubActivities(deletedSubActivities);
     return fileIds;
   }
@@ -364,13 +368,16 @@ public class ActivityServiceImpl implements ActivityService {
         keptSubActivities.stream().collect(Collectors.toMap(Activity::getId, Function.identity()));
     var removedFileIds = new ArrayList<UUID>();
     var updatedTitles = new ArrayList<String>();
-    var subActivities = new ArrayList<Activity>();
+    var currentSubActivities = new ArrayList<Activity>();
+    var newSubActivities = new ArrayList<Activity>();
     for (var position = 0; position < subActivityDrafts.size(); position++) {
       var subActivityDraft = subActivityDrafts.get(position);
       var published = publishedById.get(subActivityDraft.getId());
       if (published == null) {
+        var newSubActivity = subActivityOf(subActivityDraft);
         updatedTitles.add(subActivityDraft.getTitle());
-        subActivities.add(subActivityOf(subActivityDraft));
+        currentSubActivities.add(newSubActivity);
+        newSubActivities.add(newSubActivity);
         continue;
       }
       removedFileIds.addAll(removedFileIdsOf(published, subActivityDraft));
@@ -379,11 +386,12 @@ public class ActivityServiceImpl implements ActivityService {
       if (moved || changed) {
         updatedTitles.add(published.getTitle());
       }
-      subActivities.add(published);
+      currentSubActivities.add(published);
     }
-    if (!subActivities.isEmpty()) {
-      activityRepository.saveAll(subActivities);
+    if (!currentSubActivities.isEmpty()) {
+      activityRepository.saveAll(currentSubActivities);
     }
+    declaredActivityService.createAllOfSubActivities(newSubActivities);
     return new SubActivitiesPublication(removedFileIds, updatedTitles);
   }
 
@@ -567,6 +575,7 @@ public class ActivityServiceImpl implements ActivityService {
             .distinct()
             .toList();
 
+    declaredActivityService.deleteAllOfSubActivities(subActivities);
     declaredActivityService.deleteAllOfActivity(activity);
     activityViewRepository.deleteAllByActivityId(activityId);
     subActivityIds.forEach(activityViewRepository::deleteAllByActivityId);
@@ -589,12 +598,6 @@ public class ActivityServiceImpl implements ActivityService {
     return orderedSubActivities.reversed();
   }
 
-  private static void requireMainActivity(ActivityNode activity) {
-    if (activity.isSubActivity()) {
-      throw new SubActivityOperationNotAllowedException();
-    }
-  }
-
   @Override
   public Activity getActivityById(UUID id) {
     return activityRepository.findById(id).orElseThrow(ActivityNotFoundException::new);
@@ -615,6 +618,18 @@ public class ActivityServiceImpl implements ActivityService {
                     .findById(mainActivityId)
                     .orElseThrow(ActivityNotFoundException::new))
         .orElse(activity);
+  }
+
+  @Override
+  public List<Activity> getSubActivitiesOf(UUID activityId) {
+    return activityRepository.findAllSubActivitiesOf(activityId);
+  }
+
+  @Override
+  public void requireMainActivity(ActivityNode activity) {
+    if (activity.isSubActivity()) {
+      throw new SubActivityOperationNotAllowedException();
+    }
   }
 
   @Override

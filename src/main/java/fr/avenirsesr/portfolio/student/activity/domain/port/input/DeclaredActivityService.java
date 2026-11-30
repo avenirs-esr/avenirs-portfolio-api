@@ -39,6 +39,8 @@ public interface DeclaredActivityService {
 
   Optional<DeclaredActivity> getByActivity(Activity activity);
 
+  DeclaredActivity getMainDeclaredActivityOf(DeclaredActivity declaredActivity);
+
   DeclaredActivity subscribe(UUID activityId, LocalDate startDate, LocalDate endDate);
 
   DeclaredActivity subscribe(
@@ -80,6 +82,8 @@ public interface DeclaredActivityService {
 
   DeclaredActivity fetchActivityAndCheckLoggedInStudentAuthorization(UUID declaredActivityId);
 
+  DeclaredActivity fetchOwnMainDeclaredActivity(UUID declaredActivityId);
+
   int countEnrolledStudents(Activity activity);
 
   int countUnsubscriptionsSince(Activity activity, Instant since);
@@ -95,4 +99,8 @@ public interface DeclaredActivityService {
   void delete(UUID declaredActivityId);
 
   void deleteAllOfActivity(Activity activity);
+
+  void createAllOfSubActivities(List<Activity> subActivities);
+
+  void deleteAllOfSubActivities(List<Activity> subActivities);
 }

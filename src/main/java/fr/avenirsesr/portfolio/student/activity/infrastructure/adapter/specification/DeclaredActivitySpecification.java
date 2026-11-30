@@ -41,6 +41,15 @@ public final class DeclaredActivitySpecification {
     return (root, query, cb) -> cb.equal(root.get("activity").get("id"), activityId);
   }
 
+  public static Specification<DeclaredActivityEntity> isMainActivity() {
+    return (root, query, cb) -> cb.isNull(root.get("activity").get("mainActivityId"));
+  }
+
+  public static Specification<DeclaredActivityEntity> hasMainActivityIdIn(
+      Collection<UUID> mainActivityIds) {
+    return (root, query, cb) -> root.get("activity").get("mainActivityId").in(mainActivityIds);
+  }
+
   public static Specification<DeclaredActivityEntity> search(String keyword) {
     return (root, query, criteriaBuilder) -> {
       if (keyword == null || keyword.trim().isEmpty()) {

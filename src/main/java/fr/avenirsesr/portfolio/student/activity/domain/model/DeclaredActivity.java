@@ -1,18 +1,19 @@
 package fr.avenirsesr.portfolio.student.activity.domain.model;
 
 import fr.avenirsesr.portfolio.common.data.domain.model.AvenirsBaseModel;
+import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
+import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityRequiredException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.Setter;
 
 @Getter
-@Setter
 public class DeclaredActivity extends AvenirsBaseModel {
   private final Student student;
   private final Activity activity;
@@ -93,6 +94,14 @@ public class DeclaredActivity extends AvenirsBaseModel {
         Instant.now());
   }
 
+  public static DeclaredActivity createSubDeclaredActivity(Student student, Activity subActivity) {
+    if (!subActivity.isSubActivity()) {
+      throw new SubActivityRequiredException();
+    }
+
+    return create(UUID.randomUUID(), student, subActivity, null, null, null, null, null);
+  }
+
   public static DeclaredActivity toDomain(
       UUID id,
       Student student,
@@ -145,11 +154,60 @@ public class DeclaredActivity extends AvenirsBaseModel {
     return Optional.ofNullable(assessment);
   }
 
+  public void unsubscribe(Instant unsubscribedAt) {
+    setUnsubscribedAt(unsubscribedAt);
+  }
+
+  public boolean isSubDeclaredActivity() {
+    return activity != null && activity.isSubActivity();
+  }
+
   public boolean isUnsubscribed() {
     return unsubscribedAt != null;
   }
 
-  public void unsubscribe(Instant unsubscribedAt) {
-    this.unsubscribedAt = unsubscribedAt;
+  public void setStartedAt(Instant startedAt) {
+    this.startedAt = requireUnchangedIfSubDeclaredActivity(this.startedAt, startedAt);
+  }
+
+  public void setReflection(String reflection) {
+    this.reflection = requireUnchangedIfSubDeclaredActivity(this.reflection, reflection);
+  }
+
+  public void setStartDate(LocalDate startDate) {
+    this.startDate = requireUnchangedIfSubDeclaredActivity(this.startDate, startDate);
+  }
+
+  public void setEndDate(LocalDate endDate) {
+    this.endDate = requireUnchangedIfSubDeclaredActivity(this.endDate, endDate);
+  }
+
+  public void setFinishedAt(Instant finishedAt) {
+    this.finishedAt = requireUnchangedIfSubDeclaredActivity(this.finishedAt, finishedAt);
+  }
+
+  public void setSubmittedAt(Instant submittedAt) {
+    this.submittedAt = requireUnchangedIfSubDeclaredActivity(this.submittedAt, submittedAt);
+  }
+
+  public void setValorized(boolean valorized) {
+    this.valorized = requireUnchangedIfSubDeclaredActivity(this.valorized, valorized);
+  }
+
+  public void setUnsubscribedAt(Instant unsubscribedAt) {
+    this.unsubscribedAt =
+        requireUnchangedIfSubDeclaredActivity(this.unsubscribedAt, unsubscribedAt);
+  }
+
+  public void setAssessment(DeclaredActivityAssessment assessment) {
+    this.assessment = requireUnchangedIfSubDeclaredActivity(this.assessment, assessment);
+  }
+
+  private <T> T requireUnchangedIfSubDeclaredActivity(T currentValue, T newValue) {
+    if (isSubDeclaredActivity() && !Objects.equals(currentValue, newValue)) {
+      throw new SubActivityOperationNotAllowedException();
+    }
+
+    return newValue;
   }
 }

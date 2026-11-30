@@ -14,6 +14,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewDat
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
@@ -66,6 +67,10 @@ public interface ActivityService {
   ActivityDraft getActivityDraftById(UUID id);
 
   Activity getMainActivityOf(Activity activity);
+
+  List<Activity> getSubActivitiesOf(UUID activityId);
+
+  void requireMainActivity(ActivityNode activity);
 
   List<SubActivityOverviewData> getSubActivityOverviews(UUID activityId);
 

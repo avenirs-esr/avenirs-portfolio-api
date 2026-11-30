@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.student.activity.domain.service;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyFinishedException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotFoundException;
@@ -124,6 +125,10 @@ public class DeclaredActivityAssociationStrategy implements AssociationStrategy 
         DeclaredActivity::getStudent,
         loggedInUserService.getLoggedInStudent(),
         DeclaredActivityNotFoundException::new);
+
+    if (declaredActivities.stream().anyMatch(DeclaredActivity::isSubDeclaredActivity)) {
+      throw new SubActivityOperationNotAllowedException();
+    }
 
     return declaredActivities;
   }

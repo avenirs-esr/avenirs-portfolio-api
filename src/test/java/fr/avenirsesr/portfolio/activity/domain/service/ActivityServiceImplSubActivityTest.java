@@ -960,6 +960,31 @@ class ActivityServiceImplSubActivityTest {
       assertTrue(subActivity.getAssessment().isEmpty());
       verify(activityAuthorizationService, never()).grantAllRights(any(), any());
     }
+
+    @Test
+    void thenTheDeclaredActivitiesOfTheSubActivityShouldBeCreatedOnceItIsSaved() {
+      BddLogger.given("a published main activity");
+      givenPublished(mainActivity);
+      when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+      BddLogger.when("creating a sub-activity right after it");
+      var subActivity =
+          activityService.createSubActivity(
+              UUID.randomUUID(),
+              mainActivity.getId(),
+              "First step",
+              "<p>Consigne</p>",
+              null,
+              null,
+              null,
+              TRACE_UNLIMITED_ITERATIONS,
+              List.of());
+
+      BddLogger.then("the declared activities of the sub-activity should be created after it");
+      var order = inOrder(activityRepository, declaredActivityService);
+      order.verify(activityRepository).save(subActivity);
+      order.verify(declaredActivityService).createAllOfSubActivities(List.of(subActivity));
+    }
   }
 
   @Nested
@@ -1647,6 +1672,31 @@ class ActivityServiceImplSubActivityTest {
 
       BddLogger.and("the file removed from the sub-activity should be deleted");
       verify(fileResourceService).delete(removedFileId);
+    }
+
+    @Test
+    void thenTheDeclaredActivitiesOfTheNewSubActivitiesShouldBeCreatedOnceTheyAreSaved() {
+      BddLogger.given("a published activity with a sub-activity, and a new one in its draft");
+      givenPublished(
+          ActivityFixture.create().withId(mainDraft.getId()).withAuthor(staff).toModel());
+      var publishedFirstSubActivity =
+          publishedSubActivityOf(firstSubActivityDraft, mainDraft.getId(), List.of());
+      when(activityRepository.findAllSubActivitiesOf(mainDraft.getId()))
+          .thenReturn(List.of(publishedFirstSubActivity));
+      givenSubActivityDrafts(firstSubActivityDraft, secondSubActivityDraft);
+
+      BddLogger.when("publishing the main draft");
+      activityService.publish(mainDraft.getId());
+
+      BddLogger.then("the declared activities of the new sub-activity only should be created");
+      @SuppressWarnings("unchecked")
+      ArgumentCaptor<List<Activity>> subActivities = ArgumentCaptor.forClass(List.class);
+      var order = inOrder(activityRepository, declaredActivityService);
+      order.verify(activityRepository).saveAll(any());
+      order.verify(declaredActivityService).createAllOfSubActivities(subActivities.capture());
+      assertEquals(
+          List.of(secondSubActivityDraft.getId()),
+          subActivities.getValue().stream().map(Activity::getId).toList());
     }
 
     @Test

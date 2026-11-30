@@ -48,6 +48,8 @@ public interface DeclaredActivityRepository extends GenericRepositoryPort<Declar
 
   Optional<DeclaredActivity> findByActivity(Student student, Activity activity);
 
+  Optional<DeclaredActivity> findByStudentIdAndActivityId(UUID studentId, UUID activityId);
+
   int countEnrolledByActivity(Activity activity);
 
   int countUnsubscribedByActivitySince(Activity activity, Instant since);
@@ -60,4 +62,9 @@ public interface DeclaredActivityRepository extends GenericRepositoryPort<Declar
   List<UUID> findEnrolledStudentIdsByActivity(Activity activity);
 
   List<DeclaredActivity> findAllByActivity(Activity activity, FetchGraph fetchGraph);
+
+  List<DeclaredActivity> findAllByActivityIds(List<UUID> activityIds, FetchGraph fetchGraph);
+
+  List<DeclaredActivity> findAllByStudentAndMainActivityIds(
+      Student student, List<UUID> mainActivityIds, FetchGraph fetchGraph);
 }

@@ -23,6 +23,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityAssessmen
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityNotFoundException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityUnpublishedException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
+import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityRequiredException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
@@ -35,7 +36,15 @@ import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAsse
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
-import fr.avenirsesr.portfolio.student.activity.domain.exception.*;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyExistException;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyFinishedException;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityDatesException;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityHasNotStartedException;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityLockedException;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotFoundException;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotUnsubscribedException;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityStartDateBeforeSubscriptionException;
+import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityUnsubscribedException;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivityAssessment;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
@@ -59,7 +68,11 @@ import fr.avenirsesr.portfolio.user.domain.model.Student;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
@@ -123,6 +136,19 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   }
 
   @Override
+  public DeclaredActivity getMainDeclaredActivityOf(DeclaredActivity declaredActivity) {
+    if (!declaredActivity.isSubDeclaredActivity()) {
+      return declaredActivity;
+    }
+
+    return declaredActivityRepository
+        .findByStudentIdAndActivityId(
+            declaredActivity.getStudent().getId(),
+            declaredActivity.getActivity().getMainActivityId().orElseThrow())
+        .orElseThrow(DeclaredActivityNotFoundException::new);
+  }
+
+  @Override
   public DeclaredActivity subscribe(UUID activityId, LocalDate startDate, LocalDate endDate) {
     return subscribe(UUID.randomUUID(), activityId, startDate, endDate);
   }
@@ -157,7 +183,23 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
     declaredActivity.setStartDate(startDate);
     declaredActivity.setEndDate(endDate);
 
-    return declaredActivityRepository.save(declaredActivity);
+    var savedDeclaredActivity = declaredActivityRepository.save(declaredActivity);
+    createMissingSubDeclaredActivitiesOf(declaredActivity);
+    return savedDeclaredActivity;
+  }
+
+  private void createMissingSubDeclaredActivitiesOf(DeclaredActivity mainDeclaredActivity) {
+    var mainActivityId = mainDeclaredActivity.getActivity().getId();
+    var subActivities = activityService.getSubActivitiesOf(mainActivityId);
+    if (subActivities.isEmpty()) {
+      return;
+    }
+
+    createMissingSubDeclaredActivities(
+        List.of(mainDeclaredActivity),
+        subActivities,
+        declaredActivityRepository.findAllByStudentAndMainActivityIds(
+            mainDeclaredActivity.getStudent(), List.of(mainActivityId), enrolledStudentGraph()));
   }
 
   @Override
@@ -198,15 +240,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public void finish(UUID declaredActivityId) {
-    Student student = loggedInUserService.getLoggedInStudent();
-    DeclaredActivity declaredActivity =
-        declaredActivityRepository
-            .findById(declaredActivityId)
-            .orElseThrow(DeclaredActivityNotFoundException::new);
-
-    if (!declaredActivity.getStudent().equals(student)) {
-      throw new UserNotAuthorizedException();
-    }
+    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);
 
     if (declaredActivity.isUnsubscribed()) {
       throw new DeclaredActivityUnsubscribedException();
@@ -227,8 +261,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public void submitForAssessment(UUID declaredActivityId) {
-    DeclaredActivity declaredActivity =
-        fetchActivityAndCheckLoggedInStudentAuthorization(declaredActivityId);
+    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);
 
     if (declaredActivity.isUnsubscribed()) {
       throw new DeclaredActivityUnsubscribedException();
@@ -261,14 +294,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public void updateReflection(UUID declaredActivityId, String reflection) {
-    Student student = loggedInUserService.getLoggedInStudent();
-    DeclaredActivity declaredActivity =
-        declaredActivityRepository
-            .findById(declaredActivityId)
-            .orElseThrow(DeclaredActivityNotFoundException::new);
-    if (!declaredActivity.getStudent().equals(student)) {
-      throw new UserNotAuthorizedException();
-    }
+    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);
     if (declaredActivity.isUnsubscribed()) {
       throw new DeclaredActivityUnsubscribedException();
     }
@@ -348,6 +374,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
             .findById(declaredActivityId)
             .orElseThrow(DeclaredActivityNotFoundException::new);
 
+    activityService.requireMainActivity(declaredActivity.getActivity());
     activityAuthorizationService.checkRight(
         staff, declaredActivity.getActivity().getId(), EActivityRight.EVALUATION);
 
@@ -431,8 +458,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public DeclaredActivityDetailsData getDeclaredActivityDetails(UUID declaredActivityId) {
-    DeclaredActivity declaredActivity =
-        fetchActivityAndCheckLoggedInStudentAuthorization(declaredActivityId);
+    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);
 
     consultSentAssessmentByStudent(declaredActivity);
 
@@ -451,12 +477,13 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public Activity getSubActivityDetails(UUID declaredActivityId, UUID subActivityId) {
-    var declaredActivity = fetchActivityAndCheckLoggedInStudentAuthorization(declaredActivityId);
+    var declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);
     var subActivity = activityService.getActivityById(subActivityId);
     var mainActivityId = declaredActivity.getActivity().getId();
     if (subActivity.getMainActivityId().filter(mainActivityId::equals).isEmpty()) {
       throw new ActivityNotFoundException();
     }
+
     return subActivity;
   }
 
@@ -477,6 +504,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
             .findById(declaredActivityId, graph)
             .orElseThrow(DeclaredActivityNotFoundException::new);
 
+    activityService.requireMainActivity(declaredActivity.getActivity());
     activityAuthorizationService.checkRight(
         staff, declaredActivity.getActivity().getId(), EActivityRight.EVALUATION);
 
@@ -547,20 +575,8 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   public void updateDeclaredActivity(
       UUID declaredActivityId, LocalDate startDate, LocalDate endDate, Boolean valorized) {
 
-    var student = loggedInUserService.getLoggedInStudent();
-    log.debug("Authenticated student id: {}", student.getId());
-
     log.debug("Fetching DeclaredActivity with id: {}", declaredActivityId);
-    var declaredActivity =
-        declaredActivityRepository
-            .findById(declaredActivityId)
-            .orElseThrow(
-                () ->
-                    new DeclaredActivityNotFoundException(
-                        "DeclaredActivity not found with id: " + declaredActivityId));
-    if (!declaredActivity.getStudent().equals(student)) {
-      throw new UserNotAuthorizedException();
-    }
+    var declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);
 
     if (declaredActivity.isUnsubscribed()) {
       throw new DeclaredActivityUnsubscribedException();
@@ -627,16 +643,27 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   }
 
   @Override
+  public DeclaredActivity fetchOwnMainDeclaredActivity(UUID declaredActivityId) {
+    var declaredActivity = fetchActivityAndCheckLoggedInStudentAuthorization(declaredActivityId);
+    activityService.requireMainActivity(declaredActivity.getActivity());
+    return declaredActivity;
+  }
+
+  @Override
   public boolean areDeclaredActivitiesUnlocked(List<UUID> declaredActivityIds) {
     if (declaredActivityIds.isEmpty()) {
       return true;
     }
 
-    var declaredActivities = findAllDeclaredActivitiesByIds(declaredActivityIds);
+    var mainDeclaredActivities =
+        findAllDeclaredActivitiesByIds(declaredActivityIds).stream()
+            .map(this::getMainDeclaredActivityOf)
+            .toList();
     var declaredActivityIdsWithFeedback =
-        findFeedbackPresenceByDeclaredActivityId(declaredActivityIds);
+        findFeedbackPresenceByDeclaredActivityId(
+            mainDeclaredActivities.stream().map(DeclaredActivity::getId).distinct().toList());
 
-    return declaredActivities.stream()
+    return mainDeclaredActivities.stream()
         .noneMatch(
             declaredActivity ->
                 isSubmittedOrFinished(
@@ -653,18 +680,23 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public EDeclaredActivityStatus getDeclaredActivityStatus(DeclaredActivity declaredActivity) {
+    var mainDeclaredActivity = getMainDeclaredActivityOf(declaredActivity);
     boolean hasActiveFeedback =
         feedbackRepository
-            .findDeclaredActivityIdsHavingActiveFeedbacks(List.of(declaredActivity.getId()))
-            .contains(declaredActivity.getId());
+            .findDeclaredActivityIdsHavingActiveFeedbacks(List.of(mainDeclaredActivity.getId()))
+            .contains(mainDeclaredActivity.getId());
 
-    return getDeclaredActivityStatus(declaredActivity, hasActiveFeedback);
+    return getDeclaredActivityStatus(mainDeclaredActivity, hasActiveFeedback);
   }
 
   @Override
   public Map<DeclaredActivity, EDeclaredActivityStatus> getDeclaredActivityStatus(
       List<DeclaredActivity> declaredActivities) {
-    var declaredActivityIds = declaredActivities.stream().map(DeclaredActivity::getId).toList();
+    var mainDeclaredActivities =
+        declaredActivities.stream()
+            .collect(Collectors.toMap(Function.identity(), this::getMainDeclaredActivityOf));
+    var declaredActivityIds =
+        mainDeclaredActivities.values().stream().map(DeclaredActivity::getId).distinct().toList();
 
     var idsWithFeedback =
         new HashSet<>(findFeedbackPresenceByDeclaredActivityId(declaredActivityIds));
@@ -673,9 +705,11 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
         .collect(
             Collectors.toMap(
                 Function.identity(),
-                declaredActivity ->
-                    getDeclaredActivityStatus(
-                        declaredActivity, idsWithFeedback.contains(declaredActivity.getId()))));
+                declaredActivity -> {
+                  var mainDeclaredActivity = mainDeclaredActivities.get(declaredActivity);
+                  var hasActiveFeedback = idsWithFeedback.contains(mainDeclaredActivity.getId());
+                  return getDeclaredActivityStatus(mainDeclaredActivity, hasActiveFeedback);
+                }));
   }
 
   private EDeclaredActivityStatus getDeclaredActivityStatus(
@@ -714,22 +748,26 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public int countEnrolledStudents(Activity activity) {
+    activityService.requireMainActivity(activity);
     return declaredActivityRepository.countEnrolledByActivity(activity);
   }
 
   @Override
   public int countUnsubscriptionsSince(Activity activity, Instant since) {
+    activityService.requireMainActivity(activity);
     return declaredActivityRepository.countUnsubscribedByActivitySince(activity, since);
   }
 
   @Override
   public List<DeclaredActivity> getEnrolledStudents(Activity activity) {
+    activityService.requireMainActivity(activity);
     return declaredActivityRepository.findAllEnrolledByActivity(activity, enrolledStudentGraph());
   }
 
   @Override
   public List<DeclaredActivity> getEnrolledStudentsNotViewedSince(
       Activity activity, Instant since) {
+    activityService.requireMainActivity(activity);
     return declaredActivityRepository.findAllEnrolledNotViewedSince(
         activity, since, enrolledStudentGraph());
   }
@@ -740,25 +778,32 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public List<UUID> getEnrolledStudentIds(Activity activity) {
+    activityService.requireMainActivity(activity);
     return declaredActivityRepository.findEnrolledStudentIdsByActivity(activity);
   }
 
   @Override
   public boolean isEnrolled(Activity activity, Student student) {
     return declaredActivityRepository
-        .findByActivity(student, activity)
+        .findByStudentIdAndActivityId(
+            student.getId(), activity.getMainActivityId().orElse(activity.getId()))
         .filter(declaredActivity -> !declaredActivity.isUnsubscribed())
         .isPresent();
   }
 
   @Override
   public void delete(UUID declaredActivityId) {
-    DeclaredActivity declaredActivity =
-        fetchActivityAndCheckLoggedInStudentAuthorization(declaredActivityId);
+    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);
 
     if (!declaredActivity.isUnsubscribed()) {
       throw new DeclaredActivityNotUnsubscribedException();
     }
+
+    deleteSubDeclaredActivities(
+        declaredActivityRepository.findAllByStudentAndMainActivityIds(
+            declaredActivity.getStudent(),
+            List.of(declaredActivity.getActivity().getId()),
+            enrolledStudentGraph()));
 
     var feedbackIds =
         feedbackRepository.findAllByDeclaredActivityId(declaredActivityId).stream()
@@ -809,6 +854,97 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
             + " and feedbacks",
         declaredActivities.size(),
         activity.getId());
+  }
+
+  @Override
+  public void createAllOfSubActivities(List<Activity> subActivities) {
+    if (subActivities.stream().anyMatch(subActivity -> !subActivity.isSubActivity())) {
+      throw new SubActivityRequiredException();
+    }
+
+    if (subActivities.isEmpty()) {
+      return;
+    }
+
+    var mainActivityIds =
+        subActivities.stream()
+            .map(subActivity -> subActivity.getMainActivityId().orElseThrow())
+            .distinct()
+            .toList();
+    var subActivityIds = subActivities.stream().map(Activity::getId).toList();
+
+    createMissingSubDeclaredActivities(
+        declaredActivityRepository.findAllByActivityIds(mainActivityIds, enrolledStudentGraph()),
+        subActivities,
+        declaredActivityRepository.findAllByActivityIds(subActivityIds, enrolledStudentGraph()));
+  }
+
+  private void createMissingSubDeclaredActivities(
+      List<DeclaredActivity> mainDeclaredActivities,
+      List<Activity> subActivities,
+      List<DeclaredActivity> existingSubDeclaredActivities) {
+    var existingKeys =
+        existingSubDeclaredActivities.stream()
+            .map(DeclaredActivityServiceImpl::keyOf)
+            .collect(Collectors.toSet());
+    var missingSubDeclaredActivities =
+        mainDeclaredActivities.stream()
+            .flatMap(
+                mainDeclaredActivity ->
+                    subActivities.stream()
+                        .filter(subActivity -> isSubActivityOf(subActivity, mainDeclaredActivity))
+                        .filter(
+                            subActivity ->
+                                !existingKeys.contains(
+                                    new StudentActivityKey(
+                                        mainDeclaredActivity.getStudent().getId(),
+                                        subActivity.getId())))
+                        .map(
+                            subActivity ->
+                                DeclaredActivity.createSubDeclaredActivity(
+                                    mainDeclaredActivity.getStudent(), subActivity)))
+            .toList();
+
+    if (!missingSubDeclaredActivities.isEmpty()) {
+      declaredActivityRepository.saveAll(missingSubDeclaredActivities);
+    }
+  }
+
+  private static boolean isSubActivityOf(
+      Activity subActivity, DeclaredActivity mainDeclaredActivity) {
+    return subActivity
+        .getMainActivityId()
+        .filter(mainDeclaredActivity.getActivity().getId()::equals)
+        .isPresent();
+  }
+
+  private static StudentActivityKey keyOf(DeclaredActivity declaredActivity) {
+    return new StudentActivityKey(
+        declaredActivity.getStudent().getId(), declaredActivity.getActivity().getId());
+  }
+
+  private record StudentActivityKey(UUID studentId, UUID activityId) {}
+
+  @Override
+  public void deleteAllOfSubActivities(List<Activity> subActivities) {
+    if (subActivities.stream().anyMatch(subActivity -> !subActivity.isSubActivity())) {
+      throw new SubActivityRequiredException();
+    }
+
+    deleteSubDeclaredActivities(
+        declaredActivityRepository.findAllByActivityIds(
+            subActivities.stream().map(Activity::getId).toList(), enrolledStudentGraph()));
+  }
+
+  private void deleteSubDeclaredActivities(List<DeclaredActivity> subDeclaredActivities) {
+    if (subDeclaredActivities.isEmpty()) {
+      return;
+    }
+
+    associationService.deleteAllOf(
+        subDeclaredActivities.stream().map(DeclaredActivity::getId).toList(),
+        DeclaredActivity.class);
+    declaredActivityRepository.removeAllFromDatabase(subDeclaredActivities);
   }
 
   private boolean isSubmittedOrFinished(
