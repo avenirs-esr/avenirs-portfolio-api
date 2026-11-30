@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 
-# ---- Build : compile le jar avec le wrapper Maven du repo
-FROM eclipse-temurin:25-jdk-alpine AS build
+# ---- Build : compile le jar avec le wrapper Maven du repo.
+# Le bytecode Java ne dépend pas de l'architecture : cette étape tourne une seule fois,
+# sur l'architecture de la machine de build, même pour une image multi-plateforme.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /src
 
 COPY .mvn .mvn
