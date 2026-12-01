@@ -64,7 +64,7 @@ public class DeclaredActivityDatabaseRepository
 <span class="fc" id="L64">    var specification =</span>
 <span class="fc" id="L65">        hasStudent(student)</span>
 <span class="fc" id="L66">            .and(DeclaredActivitySpecification.isMainActivity())</span>
-<span class="fc" id="L67">            .and(DeclaredActivitySpecification.search(keyword));</span>
+<span class="fc" id="L67">            .and(DeclaredActivitySpecification.searchIncludingSubActivities(keyword));</span>
 <span class="fc" id="L68">    return findAll(</span>
 <span class="fc" id="L69">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize()), fetchGraph);</span>
   }
