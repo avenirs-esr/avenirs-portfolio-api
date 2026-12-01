@@ -102,7 +102,7 @@ public class DeclaredActivityAssociationStrategy implements AssociationStrategy 
 <span class="fc" id="L102">        activity.getThematic().name(),</span>
         finished,
         false,
-<span class="fc" id="L105">        activity.getDescription(),</span>
+        null,
 <span class="fc" id="L106">        subDeclaredActivities.stream()</span>
 <span class="fc" id="L107">            .map(</span>
                 subDeclaredActivity -&gt;
@@ -110,111 +110,110 @@ public class DeclaredActivityAssociationStrategy implements AssociationStrategy 
 <span class="fc" id="L110">                        subDeclaredActivity.getId(),</span>
 <span class="fc" id="L111">                        subDeclaredActivity.getActivity().getTitle(),</span>
                         null,
-                        finished,
-<span class="fc" id="L114">                        subDeclaredActivity.getActivity().getDescription()))</span>
-<span class="fc" id="L115">            .toList());</span>
+                        finished))
+<span class="fc" id="L114">            .toList());</span>
   }
 
   @Override
   public AssociatedElementsData toAssociatedElements(
       List&lt;Association&gt; associations, Class&lt;?&gt; subjectClass, boolean isEditable) {
-<span class="fc" id="L121">    var declaredActivities =</span>
-<span class="fc" id="L122">        declaredActivityService.findAllDeclaredActivitiesByIds(</span>
-<span class="fc" id="L123">            associations.stream()</span>
-<span class="fc" id="L124">                .map(association -&gt; association.associatedIdOf(subjectClass))</span>
-<span class="fc" id="L125">                .toList());</span>
-<span class="fc" id="L126">    var mainDeclaredActivityById =</span>
-<span class="fc" id="L127">        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);</span>
-<span class="fc" id="L128">    var statuses =</span>
-<span class="fc" id="L129">        declaredActivityService.getDeclaredActivityStatus(</span>
-<span class="fc" id="L130">            declaredActivities.stream()</span>
-<span class="fc" id="L131">                .map(declaredActivity -&gt; mainOf(declaredActivity, mainDeclaredActivityById))</span>
-<span class="fc" id="L132">                .distinct()</span>
-<span class="fc" id="L133">                .toList());</span>
+<span class="fc" id="L120">    var declaredActivities =</span>
+<span class="fc" id="L121">        declaredActivityService.findAllDeclaredActivitiesByIds(</span>
+<span class="fc" id="L122">            associations.stream()</span>
+<span class="fc" id="L123">                .map(association -&gt; association.associatedIdOf(subjectClass))</span>
+<span class="fc" id="L124">                .toList());</span>
+<span class="fc" id="L125">    var mainDeclaredActivityById =</span>
+<span class="fc" id="L126">        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);</span>
+<span class="fc" id="L127">    var statuses =</span>
+<span class="fc" id="L128">        declaredActivityService.getDeclaredActivityStatus(</span>
+<span class="fc" id="L129">            declaredActivities.stream()</span>
+<span class="fc" id="L130">                .map(declaredActivity -&gt; mainOf(declaredActivity, mainDeclaredActivityById))</span>
+<span class="fc" id="L131">                .distinct()</span>
+<span class="fc" id="L132">                .toList());</span>
 
-<span class="fc" id="L135">    return AssociatedElementsData.ofDeclaredActivities(</span>
-<span class="fc" id="L136">        associations.stream()</span>
-<span class="fc" id="L137">            .map(</span>
+<span class="fc" id="L134">    return AssociatedElementsData.ofDeclaredActivities(</span>
+<span class="fc" id="L135">        associations.stream()</span>
+<span class="fc" id="L136">            .map(</span>
                 association -&gt; {
-<span class="fc" id="L139">                  var declaredActivity =</span>
-<span class="fc" id="L140">                      AssociationUtils.elementOf(</span>
+<span class="fc" id="L138">                  var declaredActivity =</span>
+<span class="fc" id="L139">                      AssociationUtils.elementOf(</span>
                           declaredActivities,
-<span class="fc" id="L142">                          association.associatedIdOf(subjectClass),</span>
+<span class="fc" id="L141">                          association.associatedIdOf(subjectClass),</span>
                           DeclaredActivityNotFoundException::new);
-<span class="fc" id="L144">                  return new AssociatedDeclaredActivity(</span>
-<span class="fc" id="L145">                      association.getId(),</span>
+<span class="fc" id="L143">                  return new AssociatedDeclaredActivity(</span>
+<span class="fc" id="L144">                      association.getId(),</span>
                       declaredActivity,
-<span class="fc" id="L147">                      mainOf(declaredActivity, mainDeclaredActivityById));</span>
+<span class="fc" id="L146">                      mainOf(declaredActivity, mainDeclaredActivityById));</span>
                 })
-<span class="fc" id="L149">            .filter(</span>
+<span class="fc" id="L148">            .filter(</span>
                 associated -&gt;
-<span class="fc bfc" id="L151" title="All 4 branches covered.">                    !isEditable || statuses.get(associated.mainDeclaredActivity()).isOngoing())</span>
-<span class="fc" id="L152">            .collect(</span>
-<span class="fc" id="L153">                Collectors.groupingBy(</span>
-<span class="fc" id="L154">                    associated -&gt; associated.mainDeclaredActivity().getId(),</span>
+<span class="fc bfc" id="L150" title="All 4 branches covered.">                    !isEditable || statuses.get(associated.mainDeclaredActivity()).isOngoing())</span>
+<span class="fc" id="L151">            .collect(</span>
+<span class="fc" id="L152">                Collectors.groupingBy(</span>
+<span class="fc" id="L153">                    associated -&gt; associated.mainDeclaredActivity().getId(),</span>
                     LinkedHashMap::new,
-<span class="fc" id="L156">                    Collectors.toList()))</span>
-<span class="fc" id="L157">            .values()</span>
-<span class="fc" id="L158">            .stream()</span>
-<span class="fc" id="L159">            .map(group -&gt; toAssociationData(group, statuses))</span>
-<span class="fc" id="L160">            .toList());</span>
+<span class="fc" id="L155">                    Collectors.toList()))</span>
+<span class="fc" id="L156">            .values()</span>
+<span class="fc" id="L157">            .stream()</span>
+<span class="fc" id="L158">            .map(group -&gt; toAssociationData(group, statuses))</span>
+<span class="fc" id="L159">            .toList());</span>
   }
 
   private DeclaredActivityAssociationData toAssociationData(
       List&lt;AssociatedDeclaredActivity&gt; group,
       Map&lt;DeclaredActivity, EDeclaredActivityStatus&gt; statuses) {
-<span class="fc" id="L166">    var mainDeclaredActivity = group.getFirst().mainDeclaredActivity();</span>
+<span class="fc" id="L165">    var mainDeclaredActivity = group.getFirst().mainDeclaredActivity();</span>
 
-<span class="fc" id="L168">    return new DeclaredActivityAssociationData(</span>
-<span class="fc" id="L169">        group.stream()</span>
-<span class="fc bfc" id="L170" title="All 2 branches covered.">            .filter(associated -&gt; !associated.declaredActivity().isSubDeclaredActivity())</span>
-<span class="fc" id="L171">            .map(AssociatedDeclaredActivity::associationId)</span>
-<span class="fc" id="L172">            .findFirst()</span>
-<span class="fc" id="L173">            .orElse(null),</span>
+<span class="fc" id="L167">    return new DeclaredActivityAssociationData(</span>
+<span class="fc" id="L168">        group.stream()</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">            .filter(associated -&gt; !associated.declaredActivity().isSubDeclaredActivity())</span>
+<span class="fc" id="L170">            .map(AssociatedDeclaredActivity::associationId)</span>
+<span class="fc" id="L171">            .findFirst()</span>
+<span class="fc" id="L172">            .orElse(null),</span>
         mainDeclaredActivity,
-<span class="fc" id="L175">        statuses.get(mainDeclaredActivity),</span>
-<span class="fc" id="L176">        group.stream()</span>
-<span class="fc" id="L177">            .filter(associated -&gt; associated.declaredActivity().isSubDeclaredActivity())</span>
-<span class="fc" id="L178">            .map(</span>
+<span class="fc" id="L174">        statuses.get(mainDeclaredActivity),</span>
+<span class="fc" id="L175">        group.stream()</span>
+<span class="fc" id="L176">            .filter(associated -&gt; associated.declaredActivity().isSubDeclaredActivity())</span>
+<span class="fc" id="L177">            .map(</span>
                 associated -&gt;
-<span class="fc" id="L180">                    new SubDeclaredActivityAssociationData(</span>
-<span class="fc" id="L181">                        associated.associationId(), associated.declaredActivity()))</span>
-<span class="fc" id="L182">            .toList());</span>
+<span class="fc" id="L179">                    new SubDeclaredActivityAssociationData(</span>
+<span class="fc" id="L180">                        associated.associationId(), associated.declaredActivity()))</span>
+<span class="fc" id="L181">            .toList());</span>
   }
 
   private List&lt;DeclaredActivity&gt; fetchAndCheckOwnership(List&lt;UUID&gt; elementIds) {
-<span class="fc" id="L186">    var declaredActivities = declaredActivityService.findAllDeclaredActivitiesByIds(elementIds);</span>
+<span class="fc" id="L185">    var declaredActivities = declaredActivityService.findAllDeclaredActivitiesByIds(elementIds);</span>
 
-<span class="fc" id="L188">    AssociationUtils.checkOwnership(</span>
+<span class="fc" id="L187">    AssociationUtils.checkOwnership(</span>
         elementIds,
         declaredActivities,
         DeclaredActivity::getStudent,
-<span class="fc" id="L192">        loggedInUserService.getLoggedInStudent(),</span>
+<span class="fc" id="L191">        loggedInUserService.getLoggedInStudent(),</span>
         DeclaredActivityNotFoundException::new);
 
-<span class="fc" id="L195">    return declaredActivities;</span>
+<span class="fc" id="L194">    return declaredActivities;</span>
   }
 
   private List&lt;DeclaredActivity&gt; mainDeclaredActivitiesOf(
       List&lt;DeclaredActivity&gt; declaredActivities) {
-<span class="fc" id="L200">    var mainDeclaredActivityById =</span>
-<span class="fc" id="L201">        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);</span>
+<span class="fc" id="L199">    var mainDeclaredActivityById =</span>
+<span class="fc" id="L200">        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);</span>
 
-<span class="fc" id="L203">    return declaredActivities.stream()</span>
-<span class="fc" id="L204">        .map(declaredActivity -&gt; mainOf(declaredActivity, mainDeclaredActivityById))</span>
-<span class="fc" id="L205">        .toList();</span>
+<span class="fc" id="L202">    return declaredActivities.stream()</span>
+<span class="fc" id="L203">        .map(declaredActivity -&gt; mainOf(declaredActivity, mainDeclaredActivityById))</span>
+<span class="fc" id="L204">        .toList();</span>
   }
 
   private static DeclaredActivity mainOf(
       DeclaredActivity declaredActivity, Map&lt;UUID, DeclaredActivity&gt; mainDeclaredActivityById) {
-<span class="fc" id="L210">    return mainDeclaredActivityById.getOrDefault(declaredActivity.getId(), declaredActivity);</span>
+<span class="fc" id="L209">    return mainDeclaredActivityById.getOrDefault(declaredActivity.getId(), declaredActivity);</span>
   }
 
   private int traceLimitOf(DeclaredActivity declaredActivity) {
-<span class="fc" id="L214">    return declaredActivity.getActivity().getTraceAllowedAssociations();</span>
+<span class="fc" id="L213">    return declaredActivity.getActivity().getTraceAllowedAssociations();</span>
   }
 
-<span class="fc" id="L217">  private record AssociatedDeclaredActivity(</span>
+<span class="fc" id="L216">  private record AssociatedDeclaredActivity(</span>
       UUID associationId,
       DeclaredActivity declaredActivity,
       DeclaredActivity mainDeclaredActivity) {}
