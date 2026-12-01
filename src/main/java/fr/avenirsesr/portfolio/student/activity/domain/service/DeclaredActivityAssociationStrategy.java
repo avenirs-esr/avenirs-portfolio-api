@@ -76,18 +76,40 @@ public class DeclaredActivityAssociationStrategy implements AssociationStrategy 
   public PagedResult<AssociationSearchResultData> search(
       String keyword, AssociationSearchFilter filter, PageCriteria pageCriteria) {
     var declaredActivities = declaredActivityService.searchDeclaredActivity(keyword, pageCriteria);
+    var subDeclaredActivitiesById =
+        declaredActivityService.getSubDeclaredActivitiesOf(declaredActivities.content());
 
     return new PagedResult<>(
         declaredActivities.content().stream()
             .map(
                 declaredActivity ->
-                    new AssociationSearchResultData(
-                        declaredActivity.getId(),
-                        declaredActivity.getActivity().getTitle(),
-                        declaredActivity.getActivity().getThematic().name(),
-                        declaredActivity.getFinishedAt().isPresent()))
+                    toSearchResult(
+                        declaredActivity, subDeclaredActivitiesById.get(declaredActivity.getId())))
             .toList(),
         declaredActivities.pageInfo());
+  }
+
+  private static AssociationSearchResultData toSearchResult(
+      DeclaredActivity declaredActivity, List<DeclaredActivity> subDeclaredActivities) {
+    var activity = declaredActivity.getActivity();
+    var finished = declaredActivity.getFinishedAt().isPresent();
+
+    return new AssociationSearchResultData(
+        declaredActivity.getId(),
+        activity.getTitle(),
+        activity.getThematic().name(),
+        finished,
+        false,
+        null,
+        subDeclaredActivities.stream()
+            .map(
+                subDeclaredActivity ->
+                    new AssociationSearchResultData(
+                        subDeclaredActivity.getId(),
+                        subDeclaredActivity.getActivity().getTitle(),
+                        null,
+                        finished))
+            .toList());
   }
 
   @Override

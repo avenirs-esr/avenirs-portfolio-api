@@ -43,6 +43,9 @@ public interface DeclaredActivityService {
   Map<UUID, DeclaredActivity> getMainDeclaredActivitiesOf(
       List<DeclaredActivity> declaredActivities);
 
+  Map<UUID, List<DeclaredActivity>> getSubDeclaredActivitiesOf(
+      List<DeclaredActivity> mainDeclaredActivities);
+
   DeclaredActivity subscribe(UUID activityId, LocalDate startDate, LocalDate endDate);
 
   DeclaredActivity subscribe(

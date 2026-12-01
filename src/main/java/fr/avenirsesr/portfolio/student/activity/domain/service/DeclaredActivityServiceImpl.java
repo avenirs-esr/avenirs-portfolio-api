@@ -26,6 +26,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperat
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityRequiredException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
@@ -183,6 +184,57 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   }
 
   private record StudentActivityKey(UUID studentId, UUID activityId) {}
+
+  @Override
+  public Map<UUID, List<DeclaredActivity>> getSubDeclaredActivitiesOf(
+      List<DeclaredActivity> mainDeclaredActivities) {
+    if (mainDeclaredActivities.isEmpty()) {
+      return Map.of();
+    }
+
+    var mainActivityIds =
+        mainDeclaredActivities.stream()
+            .map(mainDeclaredActivity -> mainDeclaredActivity.getActivity().getId())
+            .toList();
+    var subDeclaredActivitiesByMainActivityId =
+        declaredActivityRepository
+            .findAllByStudentAndMainActivityIds(
+                loggedInUserService.getLoggedInStudent(),
+                mainActivityIds,
+                FetchGraph.init().fetch("activity"))
+            .stream()
+            .collect(
+                Collectors.groupingBy(
+                    subDeclaredActivity ->
+                        subDeclaredActivity.getActivity().getMainActivityId().orElseThrow()));
+
+    return mainDeclaredActivities.stream()
+        .collect(
+            Collectors.toMap(
+                DeclaredActivity::getId,
+                mainDeclaredActivity ->
+                    orderedSubDeclaredActivities(
+                        mainDeclaredActivity.getActivity().getId(),
+                        subDeclaredActivitiesByMainActivityId.getOrDefault(
+                            mainDeclaredActivity.getActivity().getId(), List.of()))));
+  }
+
+  private static List<DeclaredActivity> orderedSubDeclaredActivities(
+      UUID mainActivityId, List<DeclaredActivity> subDeclaredActivities) {
+    var subDeclaredActivityByActivityId =
+        subDeclaredActivities.stream()
+            .collect(
+                Collectors.toMap(
+                    subDeclaredActivity -> subDeclaredActivity.getActivity().getId(),
+                    Function.identity()));
+
+    return ActivityNode.orderedFrom(
+            mainActivityId,
+            subDeclaredActivities.stream().map(DeclaredActivity::getActivity).toList())
+        .stream()
+        .map(subActivity -> subDeclaredActivityByActivityId.get(subActivity.getId()))
+        .toList();
+  }
 
   @Override
   public DeclaredActivity subscribe(UUID activityId, LocalDate startDate, LocalDate endDate) {

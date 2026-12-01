@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import fr.avenirsesr.portfolio.activity.infrastructure.fixture.ActivityFixture;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
@@ -50,6 +51,13 @@ class DeclaredActivityAssociationStrategyTest {
   @Mock private LoggedInUserService loggedInUserService;
 
   @InjectMocks private DeclaredActivityAssociationStrategy strategy;
+
+  private Activity subActivityOf(Activity mainActivity, String title, String description) {
+    var subActivity =
+        ActivityFixture.create().withTitle(title).withDescription(description).toModel();
+    subActivity.attachAsSubActivity(mainActivity.getId(), mainActivity.getId());
+    return subActivity;
+  }
 
   private DeclaredActivity declaredActivityOf(UUID id, Student student) {
     var declaredActivity = mock(DeclaredActivity.class);
@@ -305,6 +313,8 @@ class DeclaredActivityAssociationStrategyTest {
 
     when(declaredActivityService.searchDeclaredActivity("kw", pageCriteria))
         .thenReturn(new PagedResult<>(List.of(declaredActivity), new PageInfo(0, 10, 1)));
+    when(declaredActivityService.getSubDeclaredActivitiesOf(List.of(declaredActivity)))
+        .thenReturn(Map.of(declaredActivityId, List.of()));
 
     var result = strategy.search("kw", AssociationSearchFilter.NONE, pageCriteria);
 
@@ -312,6 +322,82 @@ class DeclaredActivityAssociationStrategyTest {
         .containsExactly(
             new AssociationSearchResultData(
                 declaredActivityId, "Activity", EActivityThematic.EXPERIENCES.name(), true));
+  }
+
+  @Test
+  void search_should_return_the_declared_activities_of_the_sub_activities_as_children() {
+    var student = StudentFixture.create().toModel();
+    var pageCriteria = new PageCriteria(0, 10);
+    var activity =
+        ActivityFixture.create()
+            .withTitle("Activity")
+            .withThematic(EActivityThematic.EXPERIENCES)
+            .withDescription("<p>Activity</p>")
+            .toModel();
+    var declaredActivity =
+        DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+    var firstSubDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(
+            student, subActivityOf(activity, "Sub-activity", "<p>Sub-activity</p>"));
+    var secondSubDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(
+            student, subActivityOf(activity, "Review", "<p>Review</p>"));
+
+    when(declaredActivityService.searchDeclaredActivity("sub-activity", pageCriteria))
+        .thenReturn(new PagedResult<>(List.of(declaredActivity), new PageInfo(0, 10, 1)));
+    when(declaredActivityService.getSubDeclaredActivitiesOf(List.of(declaredActivity)))
+        .thenReturn(
+            Map.of(
+                declaredActivity.getId(),
+                List.of(firstSubDeclaredActivity, secondSubDeclaredActivity)));
+
+    var result = strategy.search("sub-activity", AssociationSearchFilter.NONE, pageCriteria);
+
+    assertThat(result.content())
+        .containsExactly(
+            new AssociationSearchResultData(
+                declaredActivity.getId(),
+                "Activity",
+                EActivityThematic.EXPERIENCES.name(),
+                false,
+                false,
+                null,
+                List.of(
+                    new AssociationSearchResultData(
+                        firstSubDeclaredActivity.getId(), "Sub-activity", null, false),
+                    new AssociationSearchResultData(
+                        secondSubDeclaredActivity.getId(), "Review", null, false))));
+    assertThat(result.pageInfo()).isEqualTo(new PageInfo(0, 10, 1));
+  }
+
+  @Test
+  void search_should_disable_the_sub_activities_of_a_finished_declared_activity() {
+    var student = StudentFixture.create().toModel();
+    var pageCriteria = new PageCriteria(0, 10);
+    var activity = ActivityFixture.create().withThematic(EActivityThematic.EXPERIENCES).toModel();
+    var declaredActivity =
+        DeclaredActivity.create(
+            UUID.randomUUID(), student, activity, Instant.now(), null, null, null, Instant.now());
+    var subDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(
+            student, subActivityOf(activity, "Sub-activity", "<p>Sub-activity</p>"));
+
+    when(declaredActivityService.searchDeclaredActivity("kw", pageCriteria))
+        .thenReturn(new PagedResult<>(List.of(declaredActivity), new PageInfo(0, 10, 1)));
+    when(declaredActivityService.getSubDeclaredActivitiesOf(List.of(declaredActivity)))
+        .thenReturn(Map.of(declaredActivity.getId(), List.of(subDeclaredActivity)));
+
+    var result = strategy.search("kw", AssociationSearchFilter.NONE, pageCriteria);
+
+    assertThat(result.content())
+        .singleElement()
+        .satisfies(
+            data -> {
+              assertThat(data.disabled()).isTrue();
+              assertThat(data.children())
+                  .singleElement()
+                  .satisfies(child -> assertThat(child.disabled()).isTrue());
+            });
   }
 
   @Test

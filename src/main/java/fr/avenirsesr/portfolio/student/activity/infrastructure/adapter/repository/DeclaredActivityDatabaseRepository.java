@@ -64,7 +64,7 @@ public class DeclaredActivityDatabaseRepository
     var specification =
         hasStudent(student)
             .and(DeclaredActivitySpecification.isMainActivity())
-            .and(DeclaredActivitySpecification.search(keyword));
+            .and(DeclaredActivitySpecification.searchIncludingSubActivities(keyword));
     return findAll(
         specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize()), fetchGraph);
   }

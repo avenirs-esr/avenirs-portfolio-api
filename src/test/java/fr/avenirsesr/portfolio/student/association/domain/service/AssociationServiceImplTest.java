@@ -834,6 +834,103 @@ class AssociationServiceImplTest {
   }
 
   @Test
+  void searchForAssociation_should_flag_each_child_on_its_own() {
+    UUID traceId = UUID.randomUUID();
+    UUID parentId = UUID.randomUUID();
+    UUID associatedChildId = UUID.randomUUID();
+    UUID fullChildId = UUID.randomUUID();
+    UUID freeChildId = UUID.randomUUID();
+    var pageCriteria = new PageCriteria(0, 10);
+
+    when(associationRepository.findAllOf(
+            traceId, Trace.class, List.of(EAssociationType.DECLARED_ACTIVITY_TRACE)))
+        .thenReturn(
+            List.of(
+                association(parentId, traceId, EAssociationType.DECLARED_ACTIVITY_TRACE),
+                association(associatedChildId, traceId, EAssociationType.DECLARED_ACTIVITY_TRACE)));
+    when(declaredActivityStrategy.search("kw", AssociationSearchFilter.NONE, pageCriteria))
+        .thenReturn(
+            new PagedResult<>(
+                List.of(
+                    new AssociationSearchResultData(
+                        parentId,
+                        "Activity",
+                        "EXPERIENCES",
+                        false,
+                        false,
+                        null,
+                        List.of(
+                            new AssociationSearchResultData(
+                                associatedChildId, "Associated", null, false),
+                            new AssociationSearchResultData(fullChildId, "Full", null, false),
+                            new AssociationSearchResultData(freeChildId, "Free", null, false)))),
+                new PageInfo(0, 10, 1)));
+    when(declaredActivityStrategy.getAssociationLimits(
+            List.of(fullChildId, freeChildId), EAssociationType.DECLARED_ACTIVITY_TRACE))
+        .thenReturn(Map.of(fullChildId, 2, freeChildId, 3));
+    when(associationRepository.countAllOf(
+            anyList(), eq(DeclaredActivity.class), eq(EAssociationType.DECLARED_ACTIVITY_TRACE)))
+        .thenReturn(Map.of(fullChildId, 2L, freeChildId, 1L));
+
+    var result =
+        service.searchForAssociation(
+            traceId,
+            EAssociationContextType.TRACE,
+            EAssociationContextType.DECLARED_ACTIVITY,
+            "kw",
+            AssociationSearchFilter.NONE,
+            pageCriteria);
+
+    assertThat(result.content())
+        .containsExactly(
+            new AssociationSearchResultData(
+                parentId,
+                "Activity",
+                "EXPERIENCES",
+                true,
+                false,
+                null,
+                List.of(
+                    new AssociationSearchResultData(associatedChildId, "Associated", null, true),
+                    new AssociationSearchResultData(fullChildId, "Full", null, true, true, null),
+                    new AssociationSearchResultData(freeChildId, "Free", null, false))));
+  }
+
+  @Test
+  void searchForAssociation_should_keep_the_children_disabled_by_their_own_context() {
+    UUID traceId = UUID.randomUUID();
+    var pageCriteria = new PageCriteria(0, 10);
+    var finished =
+        new AssociationSearchResultData(
+            UUID.randomUUID(),
+            "Finished",
+            "EXPERIENCES",
+            true,
+            false,
+            null,
+            List.of(
+                new AssociationSearchResultData(UUID.randomUUID(), "Sub-activity", null, true)));
+
+    when(associationRepository.findAllOf(
+            traceId, Trace.class, List.of(EAssociationType.DECLARED_ACTIVITY_TRACE)))
+        .thenReturn(List.of());
+    when(declaredActivityStrategy.search("kw", AssociationSearchFilter.NONE, pageCriteria))
+        .thenReturn(new PagedResult<>(List.of(finished), new PageInfo(0, 10, 1)));
+
+    var result =
+        service.searchForAssociation(
+            traceId,
+            EAssociationContextType.TRACE,
+            EAssociationContextType.DECLARED_ACTIVITY,
+            "kw",
+            AssociationSearchFilter.NONE,
+            pageCriteria);
+
+    assertThat(result.content()).containsExactly(finished);
+    verify(declaredActivityStrategy, never()).getAssociationLimits(anyList(), any());
+  }
+
+  @Test
   void searchForAssociation_should_return_the_results_of_the_searched_context_for_a_new_element() {
     UUID skillProgressId = UUID.randomUUID();
     var pageCriteria = new PageCriteria(0, 10);
