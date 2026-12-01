@@ -2,8 +2,12 @@
 
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
+import java.util.List;
 import java.util.UUID;
 
-<span class="fc" id="L7">public record DeclaredActivityAssociationData(</span>
-    UUID associationId, DeclaredActivity declaredActivity, EDeclaredActivityStatus status) {}
+<span class="fc" id="L8">public record DeclaredActivityAssociationData(</span>
+    UUID associationId,
+    DeclaredActivity declaredActivity,
+    EDeclaredActivityStatus status,
+    List&lt;SubDeclaredActivityAssociationData&gt; subAssociations) {}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
