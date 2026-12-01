@@ -49,6 +49,7 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
   private static final String DECLARED_ACTIVITY_PATH = "/me/activity-progress/{declaredActivityId}";
   private static final String FEEDBACK_PATH =
       "/me/activity-progress/feedbacks/{declaredActivityId}";
+  private static final String ASSOCIATIONS_PATH = "/me/associations/{contextType}/{elementId}";
 
   private static final UUID MAIN_ACTIVITY_ID =
       UUID.fromString("b3e7a1c9-4f2d-4a8e-9c61-7d2e5f8a1b01");
@@ -1047,16 +1048,17 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
                   studentHeaders()));
 
       BddLogger.then("the content of the sub-activity should be returned");
-      assertThat(details.get("id").asText()).isEqualTo(subActivityId.toString());
-      assertThat(details.get("mainActivityId").asText()).isEqualTo(mainDraftId.toString());
-      assertThat(details.get("title").asText()).isEqualTo("Étape à consulter");
-      assertThat(details.get("description").asText()).contains("Consigne");
-      assertThat(details.get("recommendedCompletionContexts").asText()).isEqualTo("En groupe");
-      assertThat(details.get("startDate").asText()).isEqualTo("2027-03-01");
-      assertThat(details.get("endDate").asText()).isEqualTo("2027-03-31");
-      assertThat(textsOf(details.get("links"))).containsExactly("https://example.com/ressource");
-      assertThat(details.get("files")).hasSize(1);
-      assertThat(details.get("rights")).isEmpty();
+      var activity = details.get("activity");
+      assertThat(activity.get("id").asText()).isEqualTo(subActivityId.toString());
+      assertThat(activity.get("mainActivityId").asText()).isEqualTo(mainDraftId.toString());
+      assertThat(activity.get("title").asText()).isEqualTo("Étape à consulter");
+      assertThat(activity.get("description").asText()).contains("Consigne");
+      assertThat(activity.get("recommendedCompletionContexts").asText()).isEqualTo("En groupe");
+      assertThat(activity.get("startDate").asText()).isEqualTo("2027-03-01");
+      assertThat(activity.get("endDate").asText()).isEqualTo("2027-03-31");
+      assertThat(textsOf(activity.get("links"))).containsExactly("https://example.com/ressource");
+      assertThat(activity.get("files")).hasSize(1);
+      assertThat(activity.get("rights")).isEmpty();
     }
 
     @Test
@@ -1477,6 +1479,290 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
         var declaredActivityIds = declaredActivityIdsOf(activityId);
         assertThat(declaredActivityIds).hasSize(1);
         return declaredActivityIds.getFirst();
+      }
+    }
+
+    @Nested
+    class AndAStudentWhoReadOneOfItsSubActivities {
+
+      private UUID subActivityId;
+      private UUID declaredActivityId;
+      private UUID subDeclaredActivityId;
+
+      @BeforeEach
+      void publishSubscribeAndReadTheSubActivity() throws Exception {
+        BddLogger.and("published with 1 trace allowed, and a sub-activity allowing 2");
+        patchDraft(mainDraftId, Map.of("traceAllowedAssociations", 1)).expectStatus().isOk();
+        subActivityId = createPublishableSubActivity("Étape à documenter");
+        patchDraft(subActivityId, Map.of("traceAllowedAssociations", 2)).expectStatus().isOk();
+        publish(mainDraftId).expectStatus().isOk();
+
+        BddLogger.and("a student enrolled in it who read the sub-activity");
+        declaredActivityId = subscribe(mainDraftId);
+        subDeclaredActivityId = UUID.fromString(subActivityDetails().get("id").asText());
+      }
+
+      @Test
+      void thenTheDetailsOfTheSubActivityShouldExposeItsDeclaredActivity() throws Exception {
+        BddLogger.when("the student reads the sub-activity again");
+        var details = subActivityDetails();
+
+        BddLogger.then("the details should give its declared activity and its content");
+        assertThat(declaredActivityIdsOf(subActivityId)).containsExactly(subDeclaredActivityId);
+        assertThat(details.get("id").asText()).isEqualTo(subDeclaredActivityId.toString());
+        assertThat(details.get("activity").get("id").asText()).isEqualTo(subActivityId.toString());
+        assertThat(details.get("activity").get("title").asText()).isEqualTo("Étape à documenter");
+      }
+
+      @Test
+      void thenATraceAssociatedWithTheSubActivityShouldBeShownUnderItsMainActivity()
+          throws Exception {
+        BddLogger.when("the student associates a trace with the sub-activity");
+        var traceId = createTrace("Trace de l'étape");
+        associateTraces(subDeclaredActivityId, List.of(traceId)).expectStatus().isOk();
+
+        BddLogger.then("the sub-activity should list the trace");
+        assertThat(
+                associationsOf("DECLARED_ACTIVITY", subDeclaredActivityId, false)
+                    .get("traceAssociations")
+                    .get(0)
+                    .get("trace")
+                    .get("id")
+                    .asText())
+            .isEqualTo(traceId.toString());
+
+        BddLogger.and("the trace should list the sub-activity under its main activity");
+        var declaredActivityAssociations =
+            associationsOf("TRACE", traceId, false).get("declaredActivityAssociations");
+        assertThat(declaredActivityAssociations).hasSize(1);
+        var mainAssociation = declaredActivityAssociations.get(0);
+        assertThat(mainAssociation.get("associationId").isNull()).isTrue();
+        assertThat(mainAssociation.get("declaredActivity").get("id").asText())
+            .isEqualTo(declaredActivityId.toString());
+        assertThat(mainAssociation.get("subAssociations")).hasSize(1);
+        var subDeclaredActivity =
+            mainAssociation.get("subAssociations").get(0).get("subDeclaredActivity");
+        assertThat(subDeclaredActivity.get("id").asText())
+            .isEqualTo(subDeclaredActivityId.toString());
+        assertThat(subDeclaredActivity.get("activityId").asText())
+            .isEqualTo(subActivityId.toString());
+        assertThat(subDeclaredActivity.get("status").asText()).isEqualTo("SUBSCRIBED");
+      }
+
+      @Test
+      void thenTheTraceLimitOfTheSubActivityShouldNotDependOnTheMainOne() throws Exception {
+        BddLogger.then("the sub-activity should report its own limit of traces");
+        assertThat(traceLimitOf(subDeclaredActivityId).get("max").asInt()).isEqualTo(2);
+
+        BddLogger.when("two traces are associated with the sub-activity");
+        associateTraces(
+                subDeclaredActivityId, List.of(createTrace("Trace 1"), createTrace("Trace 2")))
+            .expectStatus()
+            .isOk();
+
+        BddLogger.then("a third one should be refused");
+        associateTraces(subDeclaredActivityId, List.of(createTrace("Trace 3")))
+            .expectStatus()
+            .isForbidden();
+
+        BddLogger.and("the main activity should still accept the trace it allows");
+        associateTraces(declaredActivityId, List.of(createTrace("Trace 4"))).expectStatus().isOk();
+        assertThat(traceLimitOf(declaredActivityId).get("remaining").asInt()).isZero();
+      }
+
+      @Test
+      void thenAssociatingWithTheSubActivityShouldBeRefusedOnceTheStudentLeftTheActivity()
+          throws Exception {
+        BddLogger.when("the student unsubscribes from the activity");
+        unsubscribe(mainDraftId);
+
+        BddLogger.then("associating a trace with the sub-activity should be rejected with 409");
+        associateTraces(subDeclaredActivityId, List.of(createTrace("Trace refusée")))
+            .expectStatus()
+            .isEqualTo(409)
+            .expectBody()
+            .jsonPath("$.code")
+            .isEqualTo("DECLARED_ACTIVITY_UNSUBSCRIBED");
+      }
+
+      @Test
+      void thenTheAssociationsOfTheSubActivityShouldFollowTheEndOfTheActivity() throws Exception {
+        BddLogger.given("a trace associated with the sub-activity");
+        var traceId = createTrace("Trace d'une activité terminée");
+        var associationId =
+            UUID.fromString(
+                readJson(
+                        associateTraces(subDeclaredActivityId, List.of(traceId))
+                            .expectStatus()
+                            .isOk()
+                            .expectBody(String.class)
+                            .returnResult()
+                            .getResponseBody())
+                    .get("traceAssociations")
+                    .get(0)
+                    .get("associationId")
+                    .asText());
+
+        BddLogger.when("the student finishes the activity");
+        finishTheDeclaredActivity();
+
+        BddLogger.then("dissociating the trace from the sub-activity should be refused");
+        unassociate(subDeclaredActivityId, List.of(associationId)).expectStatus().isEqualTo(409);
+
+        BddLogger.and("the trace should hide the sub-activity when only ongoing ones are asked");
+        assertThat(associationsOf("TRACE", traceId, true).get("declaredActivityAssociations"))
+            .isEmpty();
+        assertThat(
+                associationsOf("TRACE", traceId, false)
+                    .get("declaredActivityAssociations")
+                    .get(0)
+                    .get("subAssociations")
+                    .get(0)
+                    .get("subDeclaredActivity")
+                    .get("status")
+                    .asText())
+            .isEqualTo("COMPLETED");
+
+        BddLogger.and("the trace should be locked by the sub-activity, through its main activity");
+        var lockedDeclaredActivity = lockedDeclaredActivitiesOf(traceId).get(0);
+        assertThat(lockedDeclaredActivity.get("activityId").asText())
+            .isEqualTo(subDeclaredActivityId.toString());
+        assertThat(lockedDeclaredActivity.get("activityTitle").asText())
+            .isEqualTo("Étape à documenter");
+        assertThat(lockedDeclaredActivity.get("activityStatus").asText()).isEqualTo("COMPLETED");
+        assertThat(lockedDeclaredActivity.get("mainActivityId").asText())
+            .isEqualTo(declaredActivityId.toString());
+        assertThat(lockedDeclaredActivity.get("mainActivityTitle").asText())
+            .isEqualTo("Projet à publier");
+      }
+
+      @Test
+      void thenDeletingTheDeclaredActivityShouldRemoveTheAssociationsOfTheSubActivity()
+          throws Exception {
+        BddLogger.given("a trace associated with the sub-activity");
+        var traceId = createTrace("Trace d'une activité supprimée");
+        associateTraces(subDeclaredActivityId, List.of(traceId)).expectStatus().isOk();
+
+        BddLogger.when("the student unsubscribes and deletes its declared activity");
+        unsubscribe(mainDraftId);
+        webTestClient
+            .delete()
+            .uri(DECLARED_ACTIVITY_PATH, declaredActivityId)
+            .headers(studentHeaders())
+            .exchange()
+            .expectStatus()
+            .isNoContent();
+
+        BddLogger.then("the trace should remain, without any association with the activity");
+        assertThat(associationsOf("TRACE", traceId, false).get("declaredActivityAssociations"))
+            .isEmpty();
+      }
+
+      private JsonNode subActivityDetails() throws Exception {
+        return readJson(
+            get(
+                uri -> uri.path(SUB_ACTIVITY_DETAILS_PATH).build(declaredActivityId, subActivityId),
+                studentHeaders()));
+      }
+
+      private UUID createTrace(String title) throws Exception {
+        var body =
+            webTestClient
+                .post()
+                .uri("/me/traces")
+                .headers(studentHeaders())
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of("title", title, "language", "FRENCH", "authorType", "PERSONAL"))
+                .exchange()
+                .expectStatus()
+                .isCreated()
+                .expectBody(String.class)
+                .returnResult()
+                .getResponseBody();
+        return UUID.fromString(readJson(body).get("traceId").asText());
+      }
+
+      private WebTestClient.ResponseSpec associateTraces(UUID elementId, List<UUID> traceIds) {
+        return webTestClient
+            .post()
+            .uri(ASSOCIATIONS_PATH + "/TRACE", "DECLARED_ACTIVITY", elementId)
+            .headers(studentHeaders())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("idsToAssociate", traceIds))
+            .exchange();
+      }
+
+      private WebTestClient.ResponseSpec unassociate(UUID elementId, List<UUID> associationIds) {
+        return webTestClient
+            .method(HttpMethod.DELETE)
+            .uri(ASSOCIATIONS_PATH, "DECLARED_ACTIVITY", elementId)
+            .headers(studentHeaders())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("idsToDelete", associationIds))
+            .exchange();
+      }
+
+      private JsonNode associationsOf(String contextType, UUID elementId, boolean onlyNotCompleted)
+          throws Exception {
+        return readJson(
+            get(
+                uri ->
+                    uri.path(ASSOCIATIONS_PATH)
+                        .queryParam("onlyNotCompleted", onlyNotCompleted)
+                        .build(contextType, elementId),
+                studentHeaders()));
+      }
+
+      private JsonNode traceLimitOf(UUID elementId) throws Exception {
+        var limits =
+            readJson(
+                get(
+                    uri ->
+                        uri.path(ASSOCIATIONS_PATH + "/limits")
+                            .build("DECLARED_ACTIVITY", elementId),
+                    studentHeaders()));
+        for (var limit : limits) {
+          if ("TRACE".equals(limit.get("associatedContextType").asText())) {
+            return limit;
+          }
+        }
+        throw new AssertionError("No limit of traces for " + elementId);
+      }
+
+      private void finishTheDeclaredActivity() {
+        webTestClient
+            .put()
+            .uri(DECLARED_ACTIVITY_PATH + "/reflection", declaredActivityId)
+            .headers(studentHeaders())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("reflection", "Ma prise de recul"))
+            .exchange()
+            .expectStatus()
+            .isOk();
+        webTestClient
+            .put()
+            .uri("/me/activity-progress/finish/{declaredActivityId}", declaredActivityId)
+            .headers(studentHeaders())
+            .exchange()
+            .expectStatus()
+            .isNoContent();
+      }
+
+      private JsonNode lockedDeclaredActivitiesOf(UUID traceId) throws Exception {
+        var body =
+            webTestClient
+                .post()
+                .uri("/me/traces/locked-declared-activities")
+                .headers(studentHeaders())
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(List.of(traceId))
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody(String.class)
+                .returnResult()
+                .getResponseBody();
+        return readJson(body).get(0).get("lockedDeclaredActivities");
       }
     }
 

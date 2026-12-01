@@ -11,7 +11,6 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortField;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
 import fr.avenirsesr.portfolio.shared.application.adapter.dto.CreationResponse;
 import fr.avenirsesr.portfolio.shared.application.adapter.mapper.FileDTOMapper;
-import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityContentDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityContentDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityAssessmentDetailsDTO;
@@ -20,6 +19,7 @@ import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.Declared
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityPeriodDTO;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityUpdateRequest;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityViewDTO;
+import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.SubDeclaredActivityDetailsDTO;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.SubscribeDeclaredActivityRequest;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.UpdateReflectionRequest;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.mapper.DeclaredActivityAssessmentDetailsDTOMapper;
@@ -236,7 +236,7 @@ public class DeclaredActivityController {
 
   @PreAuthorize("hasAuthority('activity:read:contextual')")
   @GetMapping("/{declaredActivityId}/sub-activities/{subActivityId}")
-  public ResponseEntity<ActivityContentDTO> getSubActivityDetails(
+  public ResponseEntity<SubDeclaredActivityDetailsDTO> getSubActivityDetails(
       HttpServletRequest request,
       Principal principal,
       @Valid @PathVariable UUID declaredActivityId,
@@ -247,12 +247,14 @@ public class DeclaredActivityController {
         declaredActivityId,
         principal.getName());
     String baseUrl = extractOrigin(request);
-    var subActivity =
-        declaredActivityService.getSubActivityDetails(declaredActivityId, subActivityId);
+    var details = declaredActivityService.getSubActivityDetails(declaredActivityId, subActivityId);
+    var subActivity = details.subActivity();
+    var content =
+        activityContentDtoMapper.toDTO(
+            subActivity, fileDTOMapper.toFileDTOs(subActivity.getFiles(), baseUrl));
 
     return ResponseEntity.ok(
-        activityContentDtoMapper.toDTO(
-            subActivity, fileDTOMapper.toFileDTOs(subActivity.getFiles(), baseUrl)));
+        new SubDeclaredActivityDetailsDTO(details.subDeclaredActivityId(), content));
   }
 
   @PreAuthorize("hasAuthority('activity:read:contextual')")

@@ -3,12 +3,13 @@ package fr.avenirsesr.portfolio.student.activity.domain.service;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
-import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationData;
+import fr.avenirsesr.portfolio.student.activity.domain.data.SubDeclaredActivityAssociationData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyFinishedException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotFoundException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityUnsubscribedException;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
+import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
 import fr.avenirsesr.portfolio.student.association.domain.data.AssociatedElementsData;
 import fr.avenirsesr.portfolio.student.association.domain.data.AssociationSearchResultData;
@@ -18,6 +19,7 @@ import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationCont
 import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationType;
 import fr.avenirsesr.portfolio.student.association.domain.port.output.strategy.AssociationStrategy;
 import fr.avenirsesr.portfolio.student.association.domain.utils.AssociationUtils;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,16 +46,15 @@ public class DeclaredActivityAssociationStrategy implements AssociationStrategy 
   @Override
   public void checkLoggedInStudentCanAssociate(
       UUID elementId, EAssociationType associationType, int associationsToAdd) {
-    var declaredActivity = fetchAndCheckOwnership(List.of(elementId)).getFirst();
-
-    if (declaredActivity.isUnsubscribed()) {
+    if (mainDeclaredActivitiesOf(fetchAndCheckOwnership(List.of(elementId))).stream()
+        .anyMatch(DeclaredActivity::isUnsubscribed)) {
       throw new DeclaredActivityUnsubscribedException();
     }
   }
 
   @Override
   public void checkLoggedInStudentCanUnassociate(List<UUID> elementIds) {
-    if (fetchAndCheckOwnership(elementIds).stream()
+    if (mainDeclaredActivitiesOf(fetchAndCheckOwnership(elementIds)).stream()
         .anyMatch(declaredActivity -> declaredActivity.getFinishedAt().isPresent())) {
       throw new DeclaredActivityAlreadyFinishedException();
     }
@@ -92,13 +93,19 @@ public class DeclaredActivityAssociationStrategy implements AssociationStrategy 
   @Override
   public AssociatedElementsData toAssociatedElements(
       List<Association> associations, Class<?> subjectClass, boolean isEditable) {
-    var ids =
-        associations.stream().map(association -> association.associatedIdOf(subjectClass)).toList();
     var declaredActivities =
-        isEditable
-            ? declaredActivityService.findAllEditableByIds(ids)
-            : declaredActivityService.findAllDeclaredActivitiesByIds(ids);
-    var statuses = declaredActivityService.getDeclaredActivityStatus(declaredActivities);
+        declaredActivityService.findAllDeclaredActivitiesByIds(
+            associations.stream()
+                .map(association -> association.associatedIdOf(subjectClass))
+                .toList());
+    var mainDeclaredActivityById =
+        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);
+    var statuses =
+        declaredActivityService.getDeclaredActivityStatus(
+            declaredActivities.stream()
+                .map(declaredActivity -> mainOf(declaredActivity, mainDeclaredActivityById))
+                .distinct()
+                .toList());
 
     return AssociatedElementsData.ofDeclaredActivities(
         associations.stream()
@@ -109,10 +116,44 @@ public class DeclaredActivityAssociationStrategy implements AssociationStrategy 
                           declaredActivities,
                           association.associatedIdOf(subjectClass),
                           DeclaredActivityNotFoundException::new);
-
-                  return new DeclaredActivityAssociationData(
-                      association.getId(), declaredActivity, statuses.get(declaredActivity));
+                  return new AssociatedDeclaredActivity(
+                      association.getId(),
+                      declaredActivity,
+                      mainOf(declaredActivity, mainDeclaredActivityById));
                 })
+            .filter(
+                associated ->
+                    !isEditable || statuses.get(associated.mainDeclaredActivity()).isOngoing())
+            .collect(
+                Collectors.groupingBy(
+                    associated -> associated.mainDeclaredActivity().getId(),
+                    LinkedHashMap::new,
+                    Collectors.toList()))
+            .values()
+            .stream()
+            .map(group -> toAssociationData(group, statuses))
+            .toList());
+  }
+
+  private DeclaredActivityAssociationData toAssociationData(
+      List<AssociatedDeclaredActivity> group,
+      Map<DeclaredActivity, EDeclaredActivityStatus> statuses) {
+    var mainDeclaredActivity = group.getFirst().mainDeclaredActivity();
+
+    return new DeclaredActivityAssociationData(
+        group.stream()
+            .filter(associated -> !associated.declaredActivity().isSubDeclaredActivity())
+            .map(AssociatedDeclaredActivity::associationId)
+            .findFirst()
+            .orElse(null),
+        mainDeclaredActivity,
+        statuses.get(mainDeclaredActivity),
+        group.stream()
+            .filter(associated -> associated.declaredActivity().isSubDeclaredActivity())
+            .map(
+                associated ->
+                    new SubDeclaredActivityAssociationData(
+                        associated.associationId(), associated.declaredActivity()))
             .toList());
   }
 
@@ -126,14 +167,30 @@ public class DeclaredActivityAssociationStrategy implements AssociationStrategy 
         loggedInUserService.getLoggedInStudent(),
         DeclaredActivityNotFoundException::new);
 
-    if (declaredActivities.stream().anyMatch(DeclaredActivity::isSubDeclaredActivity)) {
-      throw new SubActivityOperationNotAllowedException();
-    }
-
     return declaredActivities;
+  }
+
+  private List<DeclaredActivity> mainDeclaredActivitiesOf(
+      List<DeclaredActivity> declaredActivities) {
+    var mainDeclaredActivityById =
+        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);
+
+    return declaredActivities.stream()
+        .map(declaredActivity -> mainOf(declaredActivity, mainDeclaredActivityById))
+        .toList();
+  }
+
+  private static DeclaredActivity mainOf(
+      DeclaredActivity declaredActivity, Map<UUID, DeclaredActivity> mainDeclaredActivityById) {
+    return mainDeclaredActivityById.getOrDefault(declaredActivity.getId(), declaredActivity);
   }
 
   private int traceLimitOf(DeclaredActivity declaredActivity) {
     return declaredActivity.getActivity().getTraceAllowedAssociations();
   }
+
+  private record AssociatedDeclaredActivity(
+      UUID associationId,
+      DeclaredActivity declaredActivity,
+      DeclaredActivity mainDeclaredActivity) {}
 }

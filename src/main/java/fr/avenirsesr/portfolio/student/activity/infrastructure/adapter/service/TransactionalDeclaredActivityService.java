@@ -8,6 +8,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssess
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssessmentDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityDetailsData;
+import fr.avenirsesr.portfolio.student.activity.domain.data.SubDeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAssessmentStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
@@ -60,8 +61,9 @@ public class TransactionalDeclaredActivityService implements DeclaredActivitySer
   }
 
   @Override
-  public DeclaredActivity getMainDeclaredActivityOf(DeclaredActivity declaredActivity) {
-    return delegate.getMainDeclaredActivityOf(declaredActivity);
+  public Map<UUID, DeclaredActivity> getMainDeclaredActivitiesOf(
+      List<DeclaredActivity> declaredActivities) {
+    return delegate.getMainDeclaredActivitiesOf(declaredActivities);
   }
 
   @Transactional
@@ -113,7 +115,8 @@ public class TransactionalDeclaredActivityService implements DeclaredActivitySer
 
   @Transactional
   @Override
-  public Activity getSubActivityDetails(UUID declaredActivityId, UUID subActivityId) {
+  public SubDeclaredActivityDetailsData getSubActivityDetails(
+      UUID declaredActivityId, UUID subActivityId) {
     return delegate.getSubActivityDetails(declaredActivityId, subActivityId);
   }
 
@@ -138,11 +141,6 @@ public class TransactionalDeclaredActivityService implements DeclaredActivitySer
   @Override
   public List<DeclaredActivity> findAllDeclaredActivitiesByIds(List<UUID> ids) {
     return delegate.findAllDeclaredActivitiesByIds(ids);
-  }
-
-  @Override
-  public List<DeclaredActivity> findAllEditableByIds(List<UUID> ids) {
-    return delegate.findAllEditableByIds(ids);
   }
 
   @Override

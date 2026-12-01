@@ -7,5 +7,9 @@ public enum EDeclaredActivityStatus {
   SUBMITTED_FOR_ASSESSMENT,
   CONSULTED,
   COMPLETED,
-  UNSUBSCRIBED
+  UNSUBSCRIBED;
+
+  public boolean isOngoing() {
+    return this != UNSUBSCRIBED && this != COMPLETED && this != SUBMITTED_FOR_ASSESSMENT;
+  }
 }
