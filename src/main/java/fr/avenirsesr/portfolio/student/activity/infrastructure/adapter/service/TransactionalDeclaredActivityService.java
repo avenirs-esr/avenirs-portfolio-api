@@ -66,6 +66,12 @@ public class TransactionalDeclaredActivityService implements DeclaredActivitySer
     return delegate.getMainDeclaredActivitiesOf(declaredActivities);
   }
 
+  @Override
+  public Map<UUID, List<DeclaredActivity>> getSubDeclaredActivitiesOf(
+      List<DeclaredActivity> mainDeclaredActivities) {
+    return delegate.getSubDeclaredActivitiesOf(mainDeclaredActivities);
+  }
+
   @Transactional
   @Override
   public DeclaredActivity subscribe(UUID activityId, LocalDate startDate, LocalDate endDate) {

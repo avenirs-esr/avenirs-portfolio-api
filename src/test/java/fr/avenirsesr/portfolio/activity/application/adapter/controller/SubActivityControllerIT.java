@@ -1714,6 +1714,77 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
             .isEmpty();
       }
 
+      @Test
+      void thenSearchingTheTitleOfTheSubActivityShouldFindTheActivityWithItsSubActivities()
+          throws Exception {
+        BddLogger.when(
+            "the student searches the activities to associate with the sub-activity title");
+        var results = searchDeclaredActivitiesFor(createTrace("Trace à associer"), "documenter");
+
+        BddLogger.then("the activity should be found with its sub-activity as a child");
+        var activity = resultOf(results, declaredActivityId);
+        assertThat(activity.get("title").asText()).isEqualTo("Projet à publier");
+        assertThat(activity.get("description").isNull()).isTrue();
+        assertThat(activity.get("children")).hasSize(1);
+        var child = activity.get("children").get(0);
+        assertThat(child.get("id").asText()).isEqualTo(subDeclaredActivityId.toString());
+        assertThat(child.get("title").asText()).isEqualTo("Étape à documenter");
+        assertThat(child.get("category").isNull()).isTrue();
+        assertThat(child.get("description").isNull()).isTrue();
+        assertThat(child.get("children")).isEmpty();
+        assertSearchFlags(child, false, false);
+      }
+
+      @Test
+      void thenTheSearchShouldFlagTheSubActivityOnItsOwn() throws Exception {
+        BddLogger.given("a trace associated with the main activity only");
+        var traceId = createTrace("Trace de l'activité");
+        associateTraces(declaredActivityId, List.of(traceId)).expectStatus().isOk();
+
+        BddLogger.when("the activities are searched for that trace");
+        var results = searchDeclaredActivitiesFor(traceId, "documenter");
+
+        BddLogger.then("the main activity should be disabled, not its sub-activity");
+        assertSearchFlags(resultOf(results, declaredActivityId), true, false);
+        assertSearchFlags(childOf(results), false, false);
+      }
+
+      @Test
+      void thenTheSearchShouldDisableTheSubActivityOnceAssociatedOrFull() throws Exception {
+        BddLogger.given("two traces associated with the sub-activity, which reaches its limit");
+        var associatedTraceId = createTrace("Trace de l'étape");
+        associateTraces(subDeclaredActivityId, List.of(associatedTraceId, createTrace("Trace 2")))
+            .expectStatus()
+            .isOk();
+
+        BddLogger.when("the activities are searched for one of them and for another trace");
+        var resultsForTheAssociatedTrace =
+            searchDeclaredActivitiesFor(associatedTraceId, "documenter");
+        var resultsForAnotherTrace =
+            searchDeclaredActivitiesFor(createTrace("Trace libre"), "documenter");
+
+        BddLogger.then("the sub-activity should be disabled, as associated then as full");
+        assertSearchFlags(childOf(resultsForTheAssociatedTrace), true, false);
+        assertSearchFlags(childOf(resultsForAnotherTrace), true, true);
+
+        BddLogger.and("the main activity should stay selectable for both traces");
+        assertSearchFlags(resultOf(resultsForTheAssociatedTrace, declaredActivityId), false, false);
+        assertSearchFlags(resultOf(resultsForAnotherTrace, declaredActivityId), false, false);
+      }
+
+      @Test
+      void thenTheSearchShouldDisableTheSubActivitiesOfAFinishedActivity() throws Exception {
+        BddLogger.given("the student finished the activity");
+        finishTheDeclaredActivity();
+
+        BddLogger.when("the activities are searched for a trace");
+        var results = searchDeclaredActivitiesFor(createTrace("Trace tardive"), "documenter");
+
+        BddLogger.then("the activity and its sub-activity should be disabled");
+        assertSearchFlags(resultOf(results, declaredActivityId), true, false);
+        assertSearchFlags(childOf(results), true, false);
+      }
+
       private JsonNode subActivityDetails() throws Exception {
         return readJson(
             get(
@@ -1841,6 +1912,35 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
                 .returnResult()
                 .getResponseBody();
         return readJson(body).get(0).get("lockedDeclaredActivities");
+      }
+
+      private JsonNode searchDeclaredActivitiesFor(UUID traceId, String keyword) throws Exception {
+        return readJson(
+                get(
+                    uri ->
+                        uri.path(ASSOCIATIONS_PATH + "/DECLARED_ACTIVITY/search")
+                            .queryParam("keyword", keyword)
+                            .build("TRACE", traceId),
+                    studentHeaders()))
+            .get("data");
+      }
+
+      private JsonNode resultOf(JsonNode results, UUID id) {
+        for (var result : results) {
+          if (id.toString().equals(result.get("id").asText())) {
+            return result;
+          }
+        }
+        throw new AssertionError("No search result for " + id);
+      }
+
+      private JsonNode childOf(JsonNode results) {
+        return resultOf(results, declaredActivityId).get("children").get(0);
+      }
+
+      private void assertSearchFlags(JsonNode result, boolean disabled, boolean limitReached) {
+        assertThat(result.get("disabled").asBoolean()).isEqualTo(disabled);
+        assertThat(result.get("limitReached").asBoolean()).isEqualTo(limitReached);
       }
     }
 

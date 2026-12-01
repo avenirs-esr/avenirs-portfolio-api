@@ -2136,6 +2136,80 @@ class DeclaredActivityServiceImplTest {
   }
 
   @Test
+  void
+      getSubDeclaredActivitiesOf_should_group_them_by_main_one_in_the_order_of_the_sub_activities() {
+    BddLogger.given(
+        "A student subscribed to an activity with two sub-activities and to one without");
+    Activity activity = ActivityFixture.create().toModel();
+    Activity otherActivity = ActivityFixture.create().toModel();
+    Activity firstSubActivity = subActivityOf(activity);
+    Activity secondSubActivity = ActivityFixture.create().toModel();
+    secondSubActivity.attachAsSubActivity(activity.getId(), firstSubActivity.getId());
+    DeclaredActivity declaredActivity =
+        DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+    DeclaredActivity otherDeclaredActivity =
+        DeclaredActivity.create(
+            UUID.randomUUID(), student, otherActivity, null, null, null, null, null);
+    DeclaredActivity firstSubDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(student, firstSubActivity);
+    DeclaredActivity secondSubDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(student, secondSubActivity);
+
+    when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+    when(declaredActivityRepository.findAllByStudentAndMainActivityIds(
+            eq(student),
+            eq(List.of(activity.getId(), otherActivity.getId())),
+            any(FetchGraph.class)))
+        .thenReturn(List.of(secondSubDeclaredActivity, firstSubDeclaredActivity));
+
+    BddLogger.when("The declared activities of their sub-activities are fetched");
+    var result =
+        service.getSubDeclaredActivitiesOf(List.of(declaredActivity, otherDeclaredActivity));
+
+    BddLogger.then("They are grouped by declared activity, in the order of the sub-activities");
+    assertThat(result)
+        .containsOnly(
+            entry(
+                declaredActivity.getId(),
+                List.of(firstSubDeclaredActivity, secondSubDeclaredActivity)),
+            entry(otherDeclaredActivity.getId(), List.of()));
+  }
+
+  @Test
+  void getSubDeclaredActivitiesOf_should_not_query_anything_without_declared_activity() {
+    BddLogger.given("No declared activity");
+
+    BddLogger.when("The declared activities of their sub-activities are fetched");
+    var result = service.getSubDeclaredActivitiesOf(List.of());
+
+    BddLogger.then("Nothing is returned, without any lookup");
+    assertThat(result).isEmpty();
+    verifyNoInteractions(declaredActivityRepository, loggedInUserService);
+  }
+
+  @Test
+  void
+      getSubDeclaredActivitiesOf_should_throw_IllegalStateException_when_a_declared_activity_is_given_twice() {
+    BddLogger.given("A declared activity given twice");
+    Activity activity = ActivityFixture.create().toModel();
+    DeclaredActivity declaredActivity =
+        DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+
+    when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+    when(declaredActivityRepository.findAllByStudentAndMainActivityIds(
+            eq(student), eq(List.of(activity.getId(), activity.getId())), any(FetchGraph.class)))
+        .thenReturn(List.of());
+
+    BddLogger.when("The declared activities of their sub-activities are fetched");
+
+    BddLogger.then("An IllegalStateException reveals the duplicate");
+    assertThatThrownBy(
+            () -> service.getSubDeclaredActivitiesOf(List.of(declaredActivity, declaredActivity)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining(declaredActivity.getId().toString());
+  }
+
+  @Test
   void updateReflection_should_throw_UserNotAuthorizedException_when_reflection_is_not_enabled() {
     BddLogger.given("A logged-in student and a declared activity where enableReflection is false");
 

@@ -23,6 +23,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -180,6 +181,7 @@ public class AssociationServiceImpl implements AssociationService {
     var searchResults = strategyOf(associatedContextType).search(keyword, filter, pageCriteria);
     var associableIds =
         searchResults.content().stream()
+            .flatMap(result -> Stream.concat(Stream.of(result), result.children().stream()))
             .filter(result -> !result.disabled() && !associatedIds.contains(result.id()))
             .map(AssociationSearchResultData::id)
             .toList();
@@ -187,21 +189,28 @@ public class AssociationServiceImpl implements AssociationService {
 
     return new PagedResult<>(
         searchResults.content().stream()
-            .map(
-                result -> {
-                  var limit = limits.get(result.id());
-                  var limitReached = limit != null && limit.remaining() == 0;
-
-                  return new AssociationSearchResultData(
-                      result.id(),
-                      result.title(),
-                      result.category(),
-                      result.disabled() || associatedIds.contains(result.id()) || limitReached,
-                      limitReached,
-                      result.description());
-                })
+            .map(result -> withAssociationState(result, associatedIds, limits))
             .toList(),
         searchResults.pageInfo());
+  }
+
+  private static AssociationSearchResultData withAssociationState(
+      AssociationSearchResultData result,
+      Set<UUID> associatedIds,
+      Map<UUID, AssociationLimitData> limits) {
+    var limit = limits.get(result.id());
+    var limitReached = limit != null && limit.remaining() == 0;
+
+    return new AssociationSearchResultData(
+        result.id(),
+        result.title(),
+        result.category(),
+        result.disabled() || associatedIds.contains(result.id()) || limitReached,
+        limitReached,
+        result.description(),
+        result.children().stream()
+            .map(child -> withAssociationState(child, associatedIds, limits))
+            .toList());
   }
 
   @Override
