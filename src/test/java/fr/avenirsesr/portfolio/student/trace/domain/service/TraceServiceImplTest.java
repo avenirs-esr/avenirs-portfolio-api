@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.student.trace.domain.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -801,10 +802,60 @@ class TraceServiceImplTest {
         assertEquals(
             EDeclaredActivityStatus.SUBMITTED_FOR_ASSESSMENT,
             firstResult.lockedDeclaredActivities().getFirst().activityStatus());
+        assertNull(firstResult.lockedDeclaredActivities().getFirst().mainActivityId());
+        assertNull(firstResult.lockedDeclaredActivities().getFirst().mainActivityTitle());
 
         assertEquals(secondTrace.getId(), secondResult.traceId());
         assertEquals(secondTrace.getTitle(), secondResult.traceTitle());
         assertTrue(secondResult.lockedDeclaredActivities().isEmpty());
+      }
+
+      @Test
+      void thenItShouldReturnTheMainActivityOfALockedSubActivity() {
+        BddLogger.then(
+            "the sub-activity should be locked with the status and title of its main one");
+
+        Trace trace = TraceFixture.create().withStudent(student).toModel();
+        UUID subDeclaredActivityId = UUID.randomUUID();
+        UUID mainDeclaredActivityId = UUID.randomUUID();
+
+        DeclaredActivity subDeclaredActivity =
+            mockDeclaredActivityWithTitle(subDeclaredActivityId, "Étape terminée");
+        when(subDeclaredActivity.isSubDeclaredActivity()).thenReturn(true);
+        DeclaredActivity mainDeclaredActivity =
+            mockDeclaredActivityWithTitle(mainDeclaredActivityId, "Activité terminée");
+
+        List<UUID> traceIds = List.of(trace.getId());
+
+        when(traceRepository.findAllById(traceIds)).thenReturn(List.of(trace));
+        when(associationService.getAllOf(
+                eq(traceIds),
+                eq(Trace.class),
+                eq(List.of(EAssociationType.DECLARED_ACTIVITY_TRACE))))
+            .thenReturn(
+                List.of(
+                    Association.create(
+                        subDeclaredActivityId,
+                        trace.getId(),
+                        EAssociationType.DECLARED_ACTIVITY_TRACE)));
+        when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(subDeclaredActivityId)))
+            .thenReturn(List.of(subDeclaredActivity));
+        when(declaredActivityService.getMainDeclaredActivitiesOf(List.of(subDeclaredActivity)))
+            .thenReturn(Map.of(subDeclaredActivityId, mainDeclaredActivity));
+        when(declaredActivityService.getDeclaredActivityStatus(List.of(mainDeclaredActivity)))
+            .thenReturn(Map.of(mainDeclaredActivity, EDeclaredActivityStatus.COMPLETED));
+
+        List<TraceLockedDeclaredActivitiesData> result =
+            traceService.getLockedDeclaredActivities(traceIds);
+
+        BddLogger.then("the step should be locked with the status and the title of its main one");
+
+        var lockedSubActivity = result.getFirst().lockedDeclaredActivities().getFirst();
+        assertEquals(subDeclaredActivityId, lockedSubActivity.activityId());
+        assertEquals("Étape terminée", lockedSubActivity.activityTitle());
+        assertEquals(EDeclaredActivityStatus.COMPLETED, lockedSubActivity.activityStatus());
+        assertEquals(mainDeclaredActivityId, lockedSubActivity.mainActivityId());
+        assertEquals("Activité terminée", lockedSubActivity.mainActivityTitle());
       }
 
       @Test

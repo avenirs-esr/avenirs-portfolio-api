@@ -8,4 +8,6 @@ public record TraceDeclaredActivityDTO(
     UUID activityId,
     String activityTitle,
     @Schema(ref = "#/components/schemas/EDeclaredActivityStatus")
-        EDeclaredActivityStatus activityStatus) {}
+        EDeclaredActivityStatus activityStatus,
+    UUID mainActivityId,
+    String mainActivityTitle) {}

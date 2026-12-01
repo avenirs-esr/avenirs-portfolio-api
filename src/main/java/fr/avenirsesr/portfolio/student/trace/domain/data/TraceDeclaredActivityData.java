@@ -4,4 +4,8 @@ import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActi
 import java.util.UUID;
 
 public record TraceDeclaredActivityData(
-    UUID activityId, String activityTitle, EDeclaredActivityStatus activityStatus) {}
+    UUID activityId,
+    String activityTitle,
+    EDeclaredActivityStatus activityStatus,
+    UUID mainActivityId,
+    String mainActivityTitle) {}

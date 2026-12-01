@@ -8,6 +8,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssess
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssessmentDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityDetailsData;
+import fr.avenirsesr.portfolio.student.activity.domain.data.SubDeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAssessmentStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
@@ -39,7 +40,8 @@ public interface DeclaredActivityService {
 
   Optional<DeclaredActivity> getByActivity(Activity activity);
 
-  DeclaredActivity getMainDeclaredActivityOf(DeclaredActivity declaredActivity);
+  Map<UUID, DeclaredActivity> getMainDeclaredActivitiesOf(
+      List<DeclaredActivity> declaredActivities);
 
   DeclaredActivity subscribe(UUID activityId, LocalDate startDate, LocalDate endDate);
 
@@ -58,7 +60,7 @@ public interface DeclaredActivityService {
 
   DeclaredActivityDetailsData getDeclaredActivityDetails(UUID declaredActivityId);
 
-  Activity getSubActivityDetails(UUID declaredActivityId, UUID subActivityId);
+  SubDeclaredActivityDetailsData getSubActivityDetails(UUID declaredActivityId, UUID subActivityId);
 
   DeclaredActivityAssessmentDetailsData getAssessmentDetails(UUID declaredActivityId);
 
@@ -68,8 +70,6 @@ public interface DeclaredActivityService {
   PagedResult<DeclaredActivity> searchDeclaredActivity(String keyword, PageCriteria pageCriteria);
 
   List<DeclaredActivity> findAllDeclaredActivitiesByIds(List<UUID> ids);
-
-  List<DeclaredActivity> findAllEditableByIds(List<UUID> ids);
 
   boolean areDeclaredActivitiesUnlocked(List<UUID> declaredActivityIds);
 

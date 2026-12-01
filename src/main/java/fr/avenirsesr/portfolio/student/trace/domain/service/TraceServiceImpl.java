@@ -8,7 +8,10 @@ import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValida
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.validateUrl;
 
 import fr.avenirsesr.portfolio.common.configuration.domain.model.TraceConfiguration;
-import fr.avenirsesr.portfolio.common.data.domain.model.*;
+import fr.avenirsesr.portfolio.common.data.domain.model.DateFilter;
+import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
+import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
+import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
@@ -22,7 +25,11 @@ import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackServic
 import fr.avenirsesr.portfolio.student.association.domain.model.Association;
 import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationType;
 import fr.avenirsesr.portfolio.student.association.domain.port.input.AssociationService;
-import fr.avenirsesr.portfolio.student.trace.domain.data.*;
+import fr.avenirsesr.portfolio.student.trace.domain.data.TraceDeclaredActivityData;
+import fr.avenirsesr.portfolio.student.trace.domain.data.TraceDetailData;
+import fr.avenirsesr.portfolio.student.trace.domain.data.TraceLockedDeclaredActivitiesData;
+import fr.avenirsesr.portfolio.student.trace.domain.data.TraceViewData;
+import fr.avenirsesr.portfolio.student.trace.domain.data.TracesSummaryData;
 import fr.avenirsesr.portfolio.student.trace.domain.exception.InvalidTraceTypeException;
 import fr.avenirsesr.portfolio.student.trace.domain.exception.TraceNotFoundException;
 import fr.avenirsesr.portfolio.student.trace.domain.filter.TraceFilter;
@@ -37,7 +44,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -364,16 +377,29 @@ public class TraceServiceImpl implements TraceService {
     List<DeclaredActivity> declaredActivities =
         declaredActivityService.findAllDeclaredActivitiesByIds(declaredActivityIds);
 
+    Map<UUID, DeclaredActivity> mainDeclaredActivityById =
+        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);
+
     Map<DeclaredActivity, EDeclaredActivityStatus> statuses =
-        declaredActivityService.getDeclaredActivityStatus(declaredActivities);
+        declaredActivityService.getDeclaredActivityStatus(
+            declaredActivities.stream()
+                .map(declaredActivity -> mainOf(declaredActivity, mainDeclaredActivityById))
+                .distinct()
+                .toList());
 
     Map<UUID, TraceDeclaredActivityData> lockedDeclaredActivityById =
-        statuses.entrySet().stream()
-            .filter(entry -> isLocked(entry.getValue()))
+        declaredActivities.stream()
+            .filter(
+                declaredActivity ->
+                    isLocked(statuses.get(mainOf(declaredActivity, mainDeclaredActivityById))))
             .collect(
                 Collectors.toMap(
-                    entry -> entry.getKey().getId(),
-                    entry -> toTraceDeclaredActivityData(entry.getKey(), entry.getValue())));
+                    DeclaredActivity::getId,
+                    declaredActivity ->
+                        toTraceDeclaredActivityData(
+                            declaredActivity,
+                            mainOf(declaredActivity, mainDeclaredActivityById),
+                            statuses)));
 
     return traces.stream()
         .map(
@@ -428,9 +454,22 @@ public class TraceServiceImpl implements TraceService {
   }
 
   private TraceDeclaredActivityData toTraceDeclaredActivityData(
-      DeclaredActivity declaredActivity, EDeclaredActivityStatus status) {
+      DeclaredActivity declaredActivity,
+      DeclaredActivity mainDeclaredActivity,
+      Map<DeclaredActivity, EDeclaredActivityStatus> statuses) {
+    var isSubDeclaredActivity = declaredActivity.isSubDeclaredActivity();
+
     return new TraceDeclaredActivityData(
-        declaredActivity.getId(), declaredActivity.getActivity().getTitle(), status);
+        declaredActivity.getId(),
+        declaredActivity.getActivity().getTitle(),
+        statuses.get(mainDeclaredActivity),
+        isSubDeclaredActivity ? mainDeclaredActivity.getId() : null,
+        isSubDeclaredActivity ? mainDeclaredActivity.getActivity().getTitle() : null);
+  }
+
+  private static DeclaredActivity mainOf(
+      DeclaredActivity declaredActivity, Map<UUID, DeclaredActivity> mainDeclaredActivityById) {
+    return mainDeclaredActivityById.getOrDefault(declaredActivity.getId(), declaredActivity);
   }
 
   @Override

@@ -83,15 +83,6 @@ public class DeclaredActivityDatabaseRepository
   }
 
   @Override
-  public List<DeclaredActivity> findAllEditableByIds(
-      List<UUID> activityIds, FetchGraph fetchGraph) {
-    var specification =
-        DeclaredActivitySpecification.isOngoing()
-            .and(DeclaredActivitySpecification.isMainActivity());
-    return findAllById(activityIds, specification, fetchGraph);
-  }
-
-  @Override
   public PagedResult<DeclaredActivity> findStudentActivitiesByProgressAndDate(
       Student student,
       String keyword,
@@ -219,6 +210,19 @@ public class DeclaredActivityDatabaseRepository
 
     return findAll(
         hasStudent(student).and(DeclaredActivitySpecification.hasMainActivityIdIn(mainActivityIds)),
+        fetchGraph);
+  }
+
+  @Override
+  public List<DeclaredActivity> findAllByStudentIdsAndActivityIds(
+      Collection<UUID> studentIds, Collection<UUID> activityIds, FetchGraph fetchGraph) {
+    if (studentIds.isEmpty() || activityIds.isEmpty()) {
+      return List.of();
+    }
+
+    return findAll(
+        DeclaredActivitySpecification.hasStudentIdIn(studentIds)
+            .and(DeclaredActivitySpecification.hasActivityIdIn(activityIds)),
         fetchGraph);
   }
 

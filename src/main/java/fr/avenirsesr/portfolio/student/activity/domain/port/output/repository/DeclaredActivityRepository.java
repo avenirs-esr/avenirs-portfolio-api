@@ -27,8 +27,6 @@ public interface DeclaredActivityRepository extends GenericRepositoryPort<Declar
   List<DeclaredActivity> findAllByActivityIdAndStudent(
       List<UUID> activityIds, Student student, FetchGraph fetchGraph);
 
-  List<DeclaredActivity> findAllEditableByIds(List<UUID> activityIds, FetchGraph fetchGraph);
-
   PagedResult<DeclaredActivity> findStudentActivitiesByProgressAndDate(
       Student student,
       String keyword,
@@ -67,4 +65,7 @@ public interface DeclaredActivityRepository extends GenericRepositoryPort<Declar
 
   List<DeclaredActivity> findAllByStudentAndMainActivityIds(
       Student student, List<UUID> mainActivityIds, FetchGraph fetchGraph);
+
+  List<DeclaredActivity> findAllByStudentIdsAndActivityIds(
+      Collection<UUID> studentIds, Collection<UUID> activityIds, FetchGraph fetchGraph);
 }

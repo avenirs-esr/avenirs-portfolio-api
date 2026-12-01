@@ -246,7 +246,8 @@ class AssociationServiceImplTest {
                     new DeclaredActivityAssociationData(
                         declaredActivityAssociation.getId(),
                         declaredActivity,
-                        EDeclaredActivityStatus.IN_PROGRESS))));
+                        EDeclaredActivityStatus.IN_PROGRESS,
+                        List.of()))));
     when(skillProgressStrategy.toAssociatedElements(
             List.of(skillProgressAssociation), Trace.class, false))
         .thenReturn(

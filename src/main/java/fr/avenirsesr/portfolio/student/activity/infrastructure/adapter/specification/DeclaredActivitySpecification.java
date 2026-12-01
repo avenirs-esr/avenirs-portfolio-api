@@ -31,6 +31,10 @@ public final class DeclaredActivitySpecification {
     return (root, query, cb) -> root.get("activity").get("id").in(activityIds);
   }
 
+  public static Specification<DeclaredActivityEntity> hasStudentIdIn(Collection<UUID> studentIds) {
+    return (root, query, cb) -> root.get("student").get("id").in(studentIds);
+  }
+
   public static Specification<DeclaredActivityEntity> hasActivityIdInAndStudent(
       Collection<UUID> activityIds, Student student) {
     return Specification.where(StudentSpecification.<DeclaredActivityEntity>hasStudent(student))
@@ -133,15 +137,6 @@ public final class DeclaredActivitySpecification {
 
   public static Specification<DeclaredActivityEntity> isSubmittedForAssessment() {
     return (root, query, cb) -> cb.isNotNull(root.get("submittedAt"));
-  }
-
-  public static Specification<DeclaredActivityEntity> isOngoing() {
-    return Specification.not(
-        hasStatusIn(
-            EnumSet.of(
-                EDeclaredActivityStatus.UNSUBSCRIBED,
-                EDeclaredActivityStatus.COMPLETED,
-                EDeclaredActivityStatus.SUBMITTED_FOR_ASSESSMENT)));
   }
 
   public static Specification<DeclaredActivityEntity> activityHasStaffRight(

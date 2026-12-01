@@ -1,6 +1,7 @@
 package fr.avenirsesr.portfolio.student.activity.domain.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -14,9 +15,9 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
-import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
+import fr.avenirsesr.portfolio.student.activity.domain.data.SubDeclaredActivityAssociationData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyFinishedException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotFoundException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityUnsubscribedException;
@@ -73,6 +74,11 @@ class DeclaredActivityAssociationStrategyTest {
     lenient().when(declaredActivity.isSubDeclaredActivity()).thenReturn(true);
 
     return declaredActivity;
+  }
+
+  private Association associationWith(DeclaredActivity declaredActivity, UUID traceId) {
+    return Association.create(
+        declaredActivity.getId(), traceId, EAssociationType.DECLARED_ACTIVITY_TRACE);
   }
 
   @Test
@@ -159,7 +165,7 @@ class DeclaredActivityAssociationStrategyTest {
   }
 
   @Test
-  void checkLoggedInStudentOwns_should_reject_the_declared_activity_of_a_sub_activity() {
+  void checkLoggedInStudentOwns_should_accept_the_declared_activity_of_a_sub_activity() {
     var student = StudentFixture.create().toModel();
     UUID declaredActivityId = UUID.randomUUID();
 
@@ -169,57 +175,72 @@ class DeclaredActivityAssociationStrategyTest {
         .thenReturn(List.of(declaredActivity));
     when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
 
-    assertThatThrownBy(() -> strategy.checkLoggedInStudentOwns(List.of(declaredActivityId)))
-        .isInstanceOf(SubActivityOperationNotAllowedException.class);
+    assertThatCode(() -> strategy.checkLoggedInStudentOwns(List.of(declaredActivityId)))
+        .doesNotThrowAnyException();
   }
 
   @Test
-  void checkLoggedInStudentOwns_should_check_the_ownership_before_the_sub_activity() {
-    UUID declaredActivityId = UUID.randomUUID();
-
-    var declaredActivity =
-        subDeclaredActivityOf(declaredActivityId, StudentFixture.create().toModel());
-
-    when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(declaredActivityId)))
-        .thenReturn(List.of(declaredActivity));
-    when(loggedInUserService.getLoggedInStudent()).thenReturn(StudentFixture.create().toModel());
-
-    assertThatThrownBy(() -> strategy.checkLoggedInStudentOwns(List.of(declaredActivityId)))
-        .isInstanceOf(UserNotAuthorizedException.class);
-  }
-
-  @Test
-  void checkLoggedInStudentCanAssociate_should_reject_the_declared_activity_of_a_sub_activity() {
+  void
+      checkLoggedInStudentCanAssociate_should_accept_the_sub_activity_of_an_ongoing_main_activity() {
     var student = StudentFixture.create().toModel();
     UUID declaredActivityId = UUID.randomUUID();
 
     var declaredActivity = subDeclaredActivityOf(declaredActivityId, student);
+    var mainDeclaredActivity = declaredActivityOf(UUID.randomUUID(), student);
 
     when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(declaredActivityId)))
         .thenReturn(List.of(declaredActivity));
     when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+    when(declaredActivityService.getMainDeclaredActivitiesOf(List.of(declaredActivity)))
+        .thenReturn(Map.of(declaredActivityId, mainDeclaredActivity));
+
+    assertThatCode(
+            () ->
+                strategy.checkLoggedInStudentCanAssociate(
+                    declaredActivityId, EAssociationType.DECLARED_ACTIVITY_TRACE, 1))
+        .doesNotThrowAnyException();
+  }
+
+  @Test
+  void checkLoggedInStudentCanAssociate_should_throw_when_the_student_left_the_main_activity() {
+    var student = StudentFixture.create().toModel();
+    UUID declaredActivityId = UUID.randomUUID();
+
+    var declaredActivity = subDeclaredActivityOf(declaredActivityId, student);
+    var mainDeclaredActivity = declaredActivityOf(UUID.randomUUID(), student);
+    when(mainDeclaredActivity.isUnsubscribed()).thenReturn(true);
+
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(declaredActivityId)))
+        .thenReturn(List.of(declaredActivity));
+    when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+    when(declaredActivityService.getMainDeclaredActivitiesOf(List.of(declaredActivity)))
+        .thenReturn(Map.of(declaredActivityId, mainDeclaredActivity));
 
     assertThatThrownBy(
             () ->
                 strategy.checkLoggedInStudentCanAssociate(
                     declaredActivityId, EAssociationType.DECLARED_ACTIVITY_TRACE, 1))
-        .isInstanceOf(SubActivityOperationNotAllowedException.class);
+        .isInstanceOf(DeclaredActivityUnsubscribedException.class);
   }
 
   @Test
-  void checkLoggedInStudentCanUnassociate_should_reject_the_declared_activity_of_a_sub_activity() {
+  void checkLoggedInStudentCanUnassociate_should_throw_when_the_main_activity_is_finished() {
     var student = StudentFixture.create().toModel();
     UUID declaredActivityId = UUID.randomUUID();
 
     var declaredActivity = subDeclaredActivityOf(declaredActivityId, student);
+    var mainDeclaredActivity = declaredActivityOf(UUID.randomUUID(), student);
+    when(mainDeclaredActivity.getFinishedAt()).thenReturn(Optional.of(Instant.now()));
 
     when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(declaredActivityId)))
         .thenReturn(List.of(declaredActivity));
     when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+    when(declaredActivityService.getMainDeclaredActivitiesOf(List.of(declaredActivity)))
+        .thenReturn(Map.of(declaredActivityId, mainDeclaredActivity));
 
     assertThatThrownBy(
             () -> strategy.checkLoggedInStudentCanUnassociate(List.of(declaredActivityId)))
-        .isInstanceOf(SubActivityOperationNotAllowedException.class);
+        .isInstanceOf(DeclaredActivityAlreadyFinishedException.class);
   }
 
   @Test
@@ -322,24 +343,137 @@ class DeclaredActivityAssociationStrategyTest {
   }
 
   @Test
-  void toAssociatedElements_should_fetch_only_the_not_completed_activities_when_asked() {
+  void toAssociatedElements_should_leave_out_the_declared_activities_not_ongoing_when_asked() {
     UUID traceId = UUID.randomUUID();
-    UUID declaredActivityId = UUID.randomUUID();
+    var ongoing = declaredActivityOf(UUID.randomUUID(), null);
+    var completed = declaredActivityOf(UUID.randomUUID(), null);
 
-    var declaredActivity = mock(DeclaredActivity.class);
-    when(declaredActivity.getId()).thenReturn(declaredActivityId);
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(
+            List.of(ongoing.getId(), completed.getId())))
+        .thenReturn(List.of(ongoing, completed));
+    when(declaredActivityService.getDeclaredActivityStatus(List.of(ongoing, completed)))
+        .thenReturn(
+            Map.of(
+                ongoing,
+                EDeclaredActivityStatus.IN_PROGRESS,
+                completed,
+                EDeclaredActivityStatus.COMPLETED));
 
-    var association =
-        Association.create(declaredActivityId, traceId, EAssociationType.DECLARED_ACTIVITY_TRACE);
+    var result =
+        strategy.toAssociatedElements(
+            List.of(associationWith(ongoing, traceId), associationWith(completed, traceId)),
+            Trace.class,
+            true);
 
-    when(declaredActivityService.findAllEditableByIds(List.of(declaredActivityId)))
-        .thenReturn(List.of(declaredActivity));
-    when(declaredActivityService.getDeclaredActivityStatus(List.of(declaredActivity)))
-        .thenReturn(Map.of(declaredActivity, EDeclaredActivityStatus.IN_PROGRESS));
+    assertThat(result.declaredActivityAssociations())
+        .singleElement()
+        .satisfies(data -> assertThat(data.declaredActivity()).isEqualTo(ongoing));
+  }
 
-    strategy.toAssociatedElements(List.of(association), Trace.class, true);
+  @Test
+  void toAssociatedElements_should_nest_the_sub_activities_under_their_main_activity() {
+    UUID traceId = UUID.randomUUID();
+    UUID subDeclaredActivityId = UUID.randomUUID();
+    var mainDeclaredActivity = declaredActivityOf(UUID.randomUUID(), null);
+    var otherDeclaredActivity = declaredActivityOf(UUID.randomUUID(), null);
+    var subDeclaredActivity = subDeclaredActivityOf(subDeclaredActivityId, null);
+    var otherAssociation = associationWith(otherDeclaredActivity, traceId);
+    var subAssociation = associationWith(subDeclaredActivity, traceId);
 
-    verify(declaredActivityService, never()).findAllDeclaredActivitiesByIds(any());
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(
+            List.of(subDeclaredActivityId, otherDeclaredActivity.getId())))
+        .thenReturn(List.of(subDeclaredActivity, otherDeclaredActivity));
+    when(declaredActivityService.getMainDeclaredActivitiesOf(
+            List.of(subDeclaredActivity, otherDeclaredActivity)))
+        .thenReturn(Map.of(subDeclaredActivityId, mainDeclaredActivity));
+    when(declaredActivityService.getDeclaredActivityStatus(
+            List.of(mainDeclaredActivity, otherDeclaredActivity)))
+        .thenReturn(
+            Map.of(
+                mainDeclaredActivity,
+                EDeclaredActivityStatus.IN_PROGRESS,
+                otherDeclaredActivity,
+                EDeclaredActivityStatus.COMPLETED));
+
+    var result =
+        strategy.toAssociatedElements(
+            List.of(subAssociation, otherAssociation), Trace.class, false);
+
+    assertThat(result.declaredActivityAssociations())
+        .satisfiesExactly(
+            data -> {
+              assertThat(data.associationId()).isNull();
+              assertThat(data.declaredActivity()).isEqualTo(mainDeclaredActivity);
+              assertThat(data.status()).isEqualTo(EDeclaredActivityStatus.IN_PROGRESS);
+              assertThat(data.subAssociations())
+                  .singleElement()
+                  .satisfies(
+                      association -> {
+                        assertThat(association.associationId()).isEqualTo(subAssociation.getId());
+                        assertThat(association.subDeclaredActivity())
+                            .isEqualTo(subDeclaredActivity);
+                      });
+            },
+            data -> {
+              assertThat(data.associationId()).isEqualTo(otherAssociation.getId());
+              assertThat(data.declaredActivity()).isEqualTo(otherDeclaredActivity);
+              assertThat(data.subAssociations()).isEmpty();
+            });
+  }
+
+  @Test
+  void
+      toAssociatedElements_should_attach_the_sub_activities_to_the_association_of_their_main_activity() {
+    UUID traceId = UUID.randomUUID();
+    UUID subDeclaredActivityId = UUID.randomUUID();
+    var mainDeclaredActivity = declaredActivityOf(UUID.randomUUID(), null);
+    var subDeclaredActivity = subDeclaredActivityOf(subDeclaredActivityId, null);
+    var mainAssociation = associationWith(mainDeclaredActivity, traceId);
+    var subAssociation = associationWith(subDeclaredActivity, traceId);
+
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(
+            List.of(mainDeclaredActivity.getId(), subDeclaredActivityId)))
+        .thenReturn(List.of(mainDeclaredActivity, subDeclaredActivity));
+    when(declaredActivityService.getMainDeclaredActivitiesOf(
+            List.of(mainDeclaredActivity, subDeclaredActivity)))
+        .thenReturn(Map.of(subDeclaredActivityId, mainDeclaredActivity));
+    when(declaredActivityService.getDeclaredActivityStatus(List.of(mainDeclaredActivity)))
+        .thenReturn(Map.of(mainDeclaredActivity, EDeclaredActivityStatus.IN_PROGRESS));
+
+    var result =
+        strategy.toAssociatedElements(List.of(mainAssociation, subAssociation), Trace.class, false);
+
+    assertThat(result.declaredActivityAssociations())
+        .singleElement()
+        .satisfies(
+            data -> {
+              assertThat(data.associationId()).isEqualTo(mainAssociation.getId());
+              assertThat(data.subAssociations())
+                  .extracting(SubDeclaredActivityAssociationData::associationId)
+                  .containsExactly(subAssociation.getId());
+            });
+  }
+
+  @Test
+  void
+      toAssociatedElements_should_leave_out_the_sub_activities_of_a_main_activity_not_ongoing_when_asked() {
+    UUID traceId = UUID.randomUUID();
+    UUID subDeclaredActivityId = UUID.randomUUID();
+    var mainDeclaredActivity = declaredActivityOf(UUID.randomUUID(), null);
+    var subDeclaredActivity = subDeclaredActivityOf(subDeclaredActivityId, null);
+
+    when(declaredActivityService.findAllDeclaredActivitiesByIds(List.of(subDeclaredActivityId)))
+        .thenReturn(List.of(subDeclaredActivity));
+    when(declaredActivityService.getMainDeclaredActivitiesOf(List.of(subDeclaredActivity)))
+        .thenReturn(Map.of(subDeclaredActivityId, mainDeclaredActivity));
+    when(declaredActivityService.getDeclaredActivityStatus(List.of(mainDeclaredActivity)))
+        .thenReturn(Map.of(mainDeclaredActivity, EDeclaredActivityStatus.COMPLETED));
+
+    var result =
+        strategy.toAssociatedElements(
+            List.of(associationWith(subDeclaredActivity, traceId)), Trace.class, true);
+
+    assertThat(result.declaredActivityAssociations()).isEmpty();
   }
 
   @Test

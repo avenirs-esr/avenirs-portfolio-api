@@ -3,8 +3,10 @@ package fr.avenirsesr.portfolio.student.activity.domain.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -76,6 +78,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -1781,23 +1784,32 @@ class DeclaredActivityServiceImplTest {
   }
 
   @Test
-  void getSubActivityDetails_should_return_the_sub_activity_of_the_declared_activity() {
-    BddLogger.given("A logged-in student and his declared activity on an activity with a step");
+  void getSubActivityDetails_should_return_the_sub_activity_and_its_declared_activity() {
+    BddLogger.given(
+        "A logged-in student and his declared activity on an activity with a sub-activity");
     Activity activity = ActivityFixture.create().toModel();
     Activity subActivity = subActivityOf(activity);
     DeclaredActivity declaredActivity =
         DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+    DeclaredActivity subDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(student, subActivity);
 
     when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
     when(declaredActivityRepository.findById(eq(declaredActivityId), any(FetchGraph.class)))
         .thenReturn(Optional.of(declaredActivity));
     when(activityService.getActivityById(subActivity.getId())).thenReturn(subActivity);
+    when(declaredActivityRepository.findByActivity(student, subActivity))
+        .thenReturn(Optional.of(subDeclaredActivity));
 
-    BddLogger.when("He requests the details of the step");
-    Activity result = service.getSubActivityDetails(declaredActivityId, subActivity.getId());
+    BddLogger.when("He requests the details of the sub-activity");
+    var result = service.getSubActivityDetails(declaredActivityId, subActivity.getId());
 
-    BddLogger.then("The step is returned");
-    assertThat(result).isSameAs(subActivity);
+    BddLogger.then(
+        "The sub-activity is returned with its declared activity, without creating anything");
+    assertThat(result.subActivity()).isSameAs(subActivity);
+    assertThat(result.subDeclaredActivityId()).isEqualTo(subDeclaredActivity.getId());
+    verify(declaredActivityRepository, never()).save(any());
+    verify(declaredActivityRepository, never()).saveAll(anyList());
   }
 
   @Test
@@ -1872,9 +1884,9 @@ class DeclaredActivityServiceImplTest {
   }
 
   @Test
-  void getSubActivityDetails_should_not_create_any_declared_activity() {
-    BddLogger.given(
-        "A logged-in student and his declared activity on an activity with a sub-activity");
+  void
+      getSubActivityDetails_should_throw_DeclaredActivityNotFoundException_without_its_declared_activity() {
+    BddLogger.given("A logged-in student whose sub-activity has no declared activity");
     Activity activity = ActivityFixture.create().toModel();
     Activity subActivity = subActivityOf(activity);
     DeclaredActivity declaredActivity =
@@ -1884,11 +1896,14 @@ class DeclaredActivityServiceImplTest {
     when(declaredActivityRepository.findById(eq(declaredActivityId), any(FetchGraph.class)))
         .thenReturn(Optional.of(declaredActivity));
     when(activityService.getActivityById(subActivity.getId())).thenReturn(subActivity);
+    when(declaredActivityRepository.findByActivity(student, subActivity))
+        .thenReturn(Optional.empty());
 
-    BddLogger.when("He reads the details of the sub-activity");
-    service.getSubActivityDetails(declaredActivityId, subActivity.getId());
+    BddLogger.when("He requests the details of the sub-activity");
 
-    BddLogger.then("Nothing is saved");
+    BddLogger.then("A DeclaredActivityNotFoundException is thrown and nothing is created");
+    assertThatThrownBy(() -> service.getSubActivityDetails(declaredActivityId, subActivity.getId()))
+        .isInstanceOf(DeclaredActivityNotFoundException.class);
     verify(declaredActivityRepository, never()).save(any());
     verify(declaredActivityRepository, never()).saveAll(anyList());
   }
@@ -1923,6 +1938,13 @@ class DeclaredActivityServiceImplTest {
     Activity subActivity = ActivityFixture.create().toModel();
     subActivity.attachAsSubActivity(mainActivity.getId(), mainActivity.getId());
     return subActivity;
+  }
+
+  private void stubMainDeclaredActivities(
+      Activity mainActivity, DeclaredActivity... mainDeclaredActivities) {
+    when(declaredActivityRepository.findAllByStudentIdsAndActivityIds(
+            eq(Set.of(student.getId())), eq(Set.of(mainActivity.getId())), any(FetchGraph.class)))
+        .thenReturn(List.of(mainDeclaredActivities));
   }
 
   @Test
@@ -2472,52 +2494,85 @@ class DeclaredActivityServiceImplTest {
   }
 
   @Test
-  void getMainDeclaredActivityOf_should_return_a_main_declared_activity_itself() {
+  void getMainDeclaredActivitiesOf_should_not_query_anything_without_sub_declared_activity() {
     BddLogger.given("The declared activity of a main activity");
     Activity activity = ActivityFixture.create().toModel();
     DeclaredActivity declaredActivity =
         DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
 
-    BddLogger.when("Its main declared activity is resolved");
-    DeclaredActivity result = service.getMainDeclaredActivityOf(declaredActivity);
+    BddLogger.when("The main declared activities are resolved");
+    var result = service.getMainDeclaredActivitiesOf(List.of(declaredActivity));
 
-    BddLogger.then("It is the declared activity itself, without any lookup");
-    assertThat(result).isSameAs(declaredActivity);
+    BddLogger.then("Nothing is returned, without any lookup");
+    assertThat(result).isEmpty();
     verifyNoInteractions(declaredActivityRepository);
   }
 
   @Test
-  void getMainDeclaredActivityOf_should_return_the_main_declared_activity_of_a_sub_one() {
+  void getMainDeclaredActivitiesOf_should_index_the_main_declared_activity_by_sub_one() {
     BddLogger.given("A student subscribed to an activity with a sub-activity");
     Activity activity = ActivityFixture.create().toModel();
     DeclaredActivity declaredActivity =
         DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
     DeclaredActivity subDeclaredActivity =
         DeclaredActivity.createSubDeclaredActivity(student, subActivityOf(activity));
-    when(declaredActivityRepository.findByStudentIdAndActivityId(student.getId(), activity.getId()))
-        .thenReturn(Optional.of(declaredActivity));
+    stubMainDeclaredActivities(activity, declaredActivity);
 
-    BddLogger.when("The main declared activity of the sub-activity is resolved");
-    DeclaredActivity result = service.getMainDeclaredActivityOf(subDeclaredActivity);
+    BddLogger.when("The main declared activities are resolved");
+    var result =
+        service.getMainDeclaredActivitiesOf(List.of(declaredActivity, subDeclaredActivity));
 
-    BddLogger.then("It is the declared activity of the main activity");
-    assertThat(result).isSameAs(declaredActivity);
+    BddLogger.then("Only the sub-activity is indexed, on its main declared activity");
+    assertThat(result).containsOnly(entry(subDeclaredActivity.getId(), declaredActivity));
   }
 
   @Test
-  void getMainDeclaredActivityOf_should_throw_DeclaredActivityNotFoundException_without_it() {
+  void getMainDeclaredActivitiesOf_should_pair_each_sub_activity_with_its_own_student() {
+    BddLogger.given("Two students subscribed to the same activity with a sub-activity");
+    Student otherStudent = StudentFixture.create().toModel();
+    Activity activity = ActivityFixture.create().toModel();
+    Activity subActivity = subActivityOf(activity);
+    DeclaredActivity declaredActivity =
+        DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+    DeclaredActivity otherDeclaredActivity =
+        DeclaredActivity.create(
+            UUID.randomUUID(), otherStudent, activity, null, null, null, null, null);
+    DeclaredActivity subDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(student, subActivity);
+    DeclaredActivity otherSubDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(otherStudent, subActivity);
+    when(declaredActivityRepository.findAllByStudentIdsAndActivityIds(
+            eq(Set.of(student.getId(), otherStudent.getId())),
+            eq(Set.of(activity.getId())),
+            any(FetchGraph.class)))
+        .thenReturn(List.of(otherDeclaredActivity, declaredActivity));
+
+    BddLogger.when("The main declared activities of both sub-activities are resolved");
+    var result =
+        service.getMainDeclaredActivitiesOf(List.of(subDeclaredActivity, otherSubDeclaredActivity));
+
+    BddLogger.then("Each sub-activity gets the declared activity of its own student, in one query");
+    assertThat(result)
+        .containsOnly(
+            entry(subDeclaredActivity.getId(), declaredActivity),
+            entry(otherSubDeclaredActivity.getId(), otherDeclaredActivity));
+    verify(declaredActivityRepository)
+        .findAllByStudentIdsAndActivityIds(anyCollection(), anyCollection(), any(FetchGraph.class));
+  }
+
+  @Test
+  void getMainDeclaredActivitiesOf_should_leave_out_a_sub_activity_whose_main_one_is_gone() {
     BddLogger.given("The declared activity of a sub-activity whose main declared activity is gone");
     Activity activity = ActivityFixture.create().toModel();
     DeclaredActivity subDeclaredActivity =
         DeclaredActivity.createSubDeclaredActivity(student, subActivityOf(activity));
-    when(declaredActivityRepository.findByStudentIdAndActivityId(student.getId(), activity.getId()))
-        .thenReturn(Optional.empty());
+    stubMainDeclaredActivities(activity);
 
     BddLogger.when("Its main declared activity is resolved");
+    var result = service.getMainDeclaredActivitiesOf(List.of(subDeclaredActivity));
 
-    BddLogger.then("A DeclaredActivityNotFoundException is thrown");
-    assertThatThrownBy(() -> service.getMainDeclaredActivityOf(subDeclaredActivity))
-        .isInstanceOf(DeclaredActivityNotFoundException.class);
+    BddLogger.then("It is left out, so that callers fall back on the sub-activity itself");
+    assertThat(result).isEmpty();
   }
 
   @Test
@@ -2529,8 +2584,7 @@ class DeclaredActivityServiceImplTest {
             UUID.randomUUID(), student, activity, Instant.now(), null, null, null, Instant.now());
     DeclaredActivity subDeclaredActivity =
         DeclaredActivity.createSubDeclaredActivity(student, subActivityOf(activity));
-    when(declaredActivityRepository.findByStudentIdAndActivityId(student.getId(), activity.getId()))
-        .thenReturn(Optional.of(declaredActivity));
+    stubMainDeclaredActivities(activity, declaredActivity);
     when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(
             List.of(declaredActivity.getId())))
         .thenReturn(List.of());
@@ -2555,9 +2609,7 @@ class DeclaredActivityServiceImplTest {
             UUID.randomUUID(), student, otherActivity, null, null, null, null, null);
     DeclaredActivity subDeclaredActivity =
         DeclaredActivity.createSubDeclaredActivity(student, subActivityOf(otherActivity));
-    when(declaredActivityRepository.findByStudentIdAndActivityId(
-            student.getId(), otherActivity.getId()))
-        .thenReturn(Optional.of(waitingForFeedback));
+    stubMainDeclaredActivities(otherActivity, waitingForFeedback);
     when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(anyList()))
         .thenReturn(List.of(waitingForFeedback.getId()));
 
@@ -2572,6 +2624,23 @@ class DeclaredActivityServiceImplTest {
   }
 
   @Test
+  void getDeclaredActivityStatus_should_accept_the_same_declared_activity_twice() {
+    BddLogger.given("A list holding the same declared activity twice");
+    Activity activity = ActivityFixture.create().toModel();
+    DeclaredActivity declaredActivity =
+        DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+    when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(
+            List.of(declaredActivity.getId())))
+        .thenReturn(List.of());
+
+    BddLogger.when("Their statuses are computed");
+    var statuses = service.getDeclaredActivityStatus(List.of(declaredActivity, declaredActivity));
+
+    BddLogger.then("The declared activity gets its status once");
+    assertThat(statuses).containsOnly(entry(declaredActivity, EDeclaredActivityStatus.SUBSCRIBED));
+  }
+
+  @Test
   void
       areDeclaredActivitiesUnlocked_should_lock_the_sub_activity_of_a_finished_declared_activity() {
     BddLogger.given("A sub-activity of a declared activity the student finished");
@@ -2583,8 +2652,7 @@ class DeclaredActivityServiceImplTest {
         DeclaredActivity.createSubDeclaredActivity(student, subActivityOf(activity));
     when(declaredActivityRepository.findAllById(List.of(subDeclaredActivity.getId())))
         .thenReturn(List.of(subDeclaredActivity));
-    when(declaredActivityRepository.findByStudentIdAndActivityId(student.getId(), activity.getId()))
-        .thenReturn(Optional.of(declaredActivity));
+    stubMainDeclaredActivities(activity, declaredActivity);
     when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(
             List.of(declaredActivity.getId())))
         .thenReturn(List.of());
@@ -2840,7 +2908,7 @@ class DeclaredActivityServiceImplTest {
             eq(List.of(subActivity.getId())), any(FetchGraph.class)))
         .thenReturn(List.of());
 
-    BddLogger.when("The declared activities of the sub-activities are deleted");
+    BddLogger.when("The declared activities of the sub-activity are deleted");
     service.deleteAllOfSubActivities(List.of(subActivity));
 
     BddLogger.then("Nothing is deleted");
