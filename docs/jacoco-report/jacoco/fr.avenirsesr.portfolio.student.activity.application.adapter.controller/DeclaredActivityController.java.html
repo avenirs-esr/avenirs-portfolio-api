@@ -11,6 +11,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortField;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
 import fr.avenirsesr.portfolio.shared.application.adapter.dto.CreationResponse;
 import fr.avenirsesr.portfolio.shared.application.adapter.mapper.FileDTOMapper;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityContentDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityContentDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityAssessmentDetailsDTO;
@@ -19,7 +20,6 @@ import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.Declared
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityPeriodDTO;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityUpdateRequest;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityViewDTO;
-import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.SubDeclaredActivityDetailsDTO;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.SubscribeDeclaredActivityRequest;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.UpdateReflectionRequest;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.mapper.DeclaredActivityAssessmentDetailsDTOMapper;
@@ -236,7 +236,7 @@ public class DeclaredActivityController {
 
   @PreAuthorize(&quot;hasAuthority('activity:read:contextual')&quot;)
   @GetMapping(&quot;/{declaredActivityId}/sub-activities/{subActivityId}&quot;)
-  public ResponseEntity&lt;SubDeclaredActivityDetailsDTO&gt; getSubActivityDetails(
+  public ResponseEntity&lt;ActivityContentDTO&gt; getSubActivityDetails(
       HttpServletRequest request,
       Principal principal,
       @Valid @PathVariable UUID declaredActivityId,
@@ -247,14 +247,12 @@ public class DeclaredActivityController {
         declaredActivityId,
 <span class="fc" id="L248">        principal.getName());</span>
 <span class="fc" id="L249">    String baseUrl = extractOrigin(request);</span>
-<span class="fc" id="L250">    var details = declaredActivityService.getSubActivityDetails(declaredActivityId, subActivityId);</span>
-<span class="fc" id="L251">    var subActivity = details.subActivity();</span>
-<span class="fc" id="L252">    var content =</span>
-<span class="fc" id="L253">        activityContentDtoMapper.toDTO(</span>
-<span class="fc" id="L254">            subActivity, fileDTOMapper.toFileDTOs(subActivity.getFiles(), baseUrl));</span>
+<span class="fc" id="L250">    var subActivity =</span>
+<span class="fc" id="L251">        declaredActivityService.getSubActivityDetails(declaredActivityId, subActivityId);</span>
 
-<span class="fc" id="L256">    return ResponseEntity.ok(</span>
-<span class="fc" id="L257">        new SubDeclaredActivityDetailsDTO(details.subDeclaredActivityId(), content));</span>
+<span class="fc" id="L253">    return ResponseEntity.ok(</span>
+<span class="fc" id="L254">        activityContentDtoMapper.toDTO(</span>
+<span class="fc" id="L255">            subActivity, fileDTOMapper.toFileDTOs(subActivity.getFiles(), baseUrl)));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:read:contextual')&quot;)
@@ -263,19 +261,19 @@ public class DeclaredActivityController {
       HttpServletRequest request,
       Principal principal,
       @Valid @PathVariable UUID declaredActivityId) {
-<span class="fc" id="L266">    log.debug(</span>
+<span class="fc" id="L264">    log.debug(</span>
         &quot;Received request to get the assessment details of declared activity [{}] for staff [{}]&quot;,
         declaredActivityId,
-<span class="fc" id="L269">        principal.getName());</span>
-<span class="fc" id="L270">    String baseUrl = extractOrigin(request);</span>
-<span class="fc" id="L271">    var details = declaredActivityService.getAssessmentDetails(declaredActivityId);</span>
-<span class="fc" id="L272">    var activity = details.declaredActivity().getActivity();</span>
+<span class="fc" id="L267">        principal.getName());</span>
+<span class="fc" id="L268">    String baseUrl = extractOrigin(request);</span>
+<span class="fc" id="L269">    var details = declaredActivityService.getAssessmentDetails(declaredActivityId);</span>
+<span class="fc" id="L270">    var activity = details.declaredActivity().getActivity();</span>
 
-<span class="fc" id="L274">    return ResponseEntity.ok(</span>
-<span class="fc" id="L275">        declaredActivityAssessmentDetailsDTOMapper.toDTO(</span>
+<span class="fc" id="L272">    return ResponseEntity.ok(</span>
+<span class="fc" id="L273">        declaredActivityAssessmentDetailsDTOMapper.toDTO(</span>
             details,
-<span class="fc" id="L277">            activityContentDtoMapper.toDTO(</span>
-<span class="fc" id="L278">                activity, fileDTOMapper.toFileDTOs(activity.getFiles(), baseUrl))));</span>
+<span class="fc" id="L275">            activityContentDtoMapper.toDTO(</span>
+<span class="fc" id="L276">                activity, fileDTOMapper.toFileDTOs(activity.getFiles(), baseUrl))));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('declared-activity:update:own')&quot;)
@@ -283,12 +281,12 @@ public class DeclaredActivityController {
   public ResponseEntity&lt;String&gt; updateDeclaredActivity(
       @Valid @RequestBody DeclaredActivityUpdateRequest declaredActivityUpdateRequest,
       @PathVariable UUID declaredActivityId) {
-<span class="fc" id="L286">    var optionalPeriod = Optional.ofNullable(declaredActivityUpdateRequest.period());</span>
-<span class="fc" id="L287">    LocalDate startDate = optionalPeriod.map(DeclaredActivityPeriodDTO::startDate).orElse(null);</span>
-<span class="fc" id="L288">    LocalDate endDate = optionalPeriod.map(DeclaredActivityPeriodDTO::endDate).orElse(null);</span>
-<span class="pc" id="L289">    declaredActivityService.updateDeclaredActivity(</span>
-<span class="fc" id="L290">        declaredActivityId, startDate, endDate, declaredActivityUpdateRequest.valorized());</span>
-<span class="nc" id="L291">    return ResponseEntity.ok(&quot;Declared activity successfully updated&quot;);</span>
+<span class="fc" id="L284">    var optionalPeriod = Optional.ofNullable(declaredActivityUpdateRequest.period());</span>
+<span class="fc" id="L285">    LocalDate startDate = optionalPeriod.map(DeclaredActivityPeriodDTO::startDate).orElse(null);</span>
+<span class="fc" id="L286">    LocalDate endDate = optionalPeriod.map(DeclaredActivityPeriodDTO::endDate).orElse(null);</span>
+<span class="pc" id="L287">    declaredActivityService.updateDeclaredActivity(</span>
+<span class="fc" id="L288">        declaredActivityId, startDate, endDate, declaredActivityUpdateRequest.valorized());</span>
+<span class="nc" id="L289">    return ResponseEntity.ok(&quot;Declared activity successfully updated&quot;);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
