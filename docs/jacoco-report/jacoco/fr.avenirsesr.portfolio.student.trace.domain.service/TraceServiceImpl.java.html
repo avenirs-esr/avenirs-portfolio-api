@@ -12,12 +12,15 @@ import fr.avenirsesr.portfolio.common.data.domain.model.DateFilter;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
@@ -55,7 +58,7 @@ import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-<span class="fc" id="L58">@Slf4j</span>
+<span class="fc" id="L61">@Slf4j</span>
 @AllArgsConstructor
 public class TraceServiceImpl implements TraceService {
   private final TraceRepository traceRepository;
@@ -66,21 +69,22 @@ public class TraceServiceImpl implements TraceService {
   private final AssociationService associationService;
   private final FeedbackService feedbackService;
   private final FileResourceService fileResourceService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Override
   public Trace getTraceById(UUID id) {
-<span class="nc" id="L72">    return traceRepository.findById(id).orElseThrow(TraceNotFoundException::new);</span>
+<span class="nc" id="L76">    return traceRepository.findById(id).orElseThrow(TraceNotFoundException::new);</span>
   }
 
   @Override
   public List&lt;Trace&gt; findAllTracesById(List&lt;UUID&gt; ids) {
-<span class="fc" id="L77">    return traceRepository.findAllById(ids);</span>
+<span class="fc" id="L81">    return traceRepository.findAllById(ids);</span>
   }
 
   @Override
   public List&lt;Trace&gt; lastTracesOf() {
-<span class="fc" id="L82">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L83">    return traceRepository.findLastsOf(loggedInStudent, MAX_TRACES_OVERVIEW);</span>
+<span class="fc" id="L86">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L87">    return traceRepository.findLastsOf(loggedInStudent, MAX_TRACES_OVERVIEW);</span>
   }
 
   @Override
@@ -90,150 +94,150 @@ public class TraceServiceImpl implements TraceService {
       DateFilter dateFilter,
       PageCriteria pageCriteria,
       SortCriteria sortCriteria) {
-<span class="fc" id="L93">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L94">    var config = traceConfigurationClient.getTraceConfiguration();</span>
+<span class="fc" id="L97">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L98">    var config = traceConfigurationClient.getTraceConfiguration();</span>
 
-<span class="fc" id="L96">    PagedResult&lt;Trace&gt; pagedResult =</span>
-<span class="fc" id="L97">        traceRepository.findAll(</span>
+<span class="fc" id="L100">    PagedResult&lt;Trace&gt; pagedResult =</span>
+<span class="fc" id="L101">        traceRepository.findAll(</span>
             loggedInStudent, keyword, filter, dateFilter, pageCriteria, sortCriteria);
 
-<span class="fc" id="L100">    List&lt;Trace&gt; traces = pagedResult.content();</span>
+<span class="fc" id="L104">    List&lt;Trace&gt; traces = pagedResult.content();</span>
 
-<span class="fc" id="L102">    Map&lt;Trace, Boolean&gt; traceAssociated = traceRepository.isAssociated(traces);</span>
+<span class="fc" id="L106">    Map&lt;Trace, Boolean&gt; traceAssociated = traceRepository.isAssociated(traces);</span>
 
-<span class="fc" id="L104">    return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L105">        traces.stream()</span>
-<span class="fc" id="L106">            .map(</span>
+<span class="fc" id="L108">    return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L109">        traces.stream()</span>
+<span class="fc" id="L110">            .map(</span>
                 trace -&gt; {
-<span class="fc" id="L108">                  boolean isAssociated = traceAssociated.getOrDefault(trace, false);</span>
+<span class="fc" id="L112">                  boolean isAssociated = traceAssociated.getOrDefault(trace, false);</span>
 
-<span class="fc" id="L110">                  return new TraceViewData(</span>
-<span class="fc" id="L111">                      trace.getId(),</span>
-<span class="fc" id="L112">                      trace.getTitle(),</span>
+<span class="fc" id="L114">                  return new TraceViewData(</span>
+<span class="fc" id="L115">                      trace.getId(),</span>
+<span class="fc" id="L116">                      trace.getTitle(),</span>
                       isAssociated,
-<span class="fc" id="L114">                      trace.isValorized(),</span>
-<span class="fc" id="L115">                      trace.getCreatedAt(),</span>
-<span class="fc" id="L116">                      trace.getUpdatedAt(),</span>
-<span class="fc bfc" id="L117" title="All 2 branches covered.">                      isAssociated</span>
-<span class="fc" id="L118">                          ? Optional.empty()</span>
-<span class="fc" id="L119">                          : Optional.of(computeDeletionDateForUnassociatedTrace(trace, config)),</span>
-<span class="fc" id="L120">                      trace.getAttachment(),</span>
-<span class="fc" id="L121">                      trace.getLink(),</span>
-<span class="fc" id="L122">                      trace.getAuthorType(),</span>
-<span class="fc" id="L123">                      trace.getPersonalNote().orElse(null),</span>
-<span class="fc" id="L124">                      trace.getAiUseJustification().orElse(null));</span>
+<span class="fc" id="L118">                      trace.isValorized(),</span>
+<span class="fc" id="L119">                      trace.getCreatedAt(),</span>
+<span class="fc" id="L120">                      trace.getUpdatedAt(),</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">                      isAssociated</span>
+<span class="fc" id="L122">                          ? Optional.empty()</span>
+<span class="fc" id="L123">                          : Optional.of(computeDeletionDateForUnassociatedTrace(trace, config)),</span>
+<span class="fc" id="L124">                      trace.getAttachment(),</span>
+<span class="fc" id="L125">                      trace.getLink(),</span>
+<span class="fc" id="L126">                      trace.getAuthorType(),</span>
+<span class="fc" id="L127">                      trace.getPersonalNote().orElse(null),</span>
+<span class="fc" id="L128">                      trace.getAiUseJustification().orElse(null));</span>
                 })
-<span class="fc" id="L126">            .toList(),</span>
-<span class="fc" id="L127">        pagedResult.pageInfo());</span>
+<span class="fc" id="L130">            .toList(),</span>
+<span class="fc" id="L131">        pagedResult.pageInfo());</span>
   }
 
   private LocalDate computeDeletionDateForUnassociatedTrace(
       Trace unassociatedTrace, TraceConfiguration configuration) {
-<span class="fc" id="L132">    return unassociatedTrace</span>
-<span class="fc" id="L133">        .getCreatedAt()</span>
-<span class="fc" id="L134">        .plus(Duration.ofDays(configuration.maxRemainingDays()))</span>
-<span class="fc" id="L135">        .atZone(ZoneId.systemDefault())</span>
-<span class="fc" id="L136">        .toLocalDate();</span>
+<span class="fc" id="L136">    return unassociatedTrace</span>
+<span class="fc" id="L137">        .getCreatedAt()</span>
+<span class="fc" id="L138">        .plus(Duration.ofDays(configuration.maxRemainingDays()))</span>
+<span class="fc" id="L139">        .atZone(ZoneId.systemDefault())</span>
+<span class="fc" id="L140">        .toLocalDate();</span>
   }
 
   @Override
   public void deleteAllByIds(List&lt;UUID&gt; traceIds) {
-<span class="fc" id="L141">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L145">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
 
-<span class="fc" id="L143">    var traces = traceRepository.findAllById(traceIds);</span>
+<span class="fc" id="L147">    var traces = traceRepository.findAllById(traceIds);</span>
 
-<span class="fc bfc" id="L145" title="All 2 branches covered.">    if (traces.size() != traceIds.stream().distinct().count()) {</span>
-<span class="fc" id="L146">      throw new TraceNotFoundException();</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">    if (traces.size() != traceIds.stream().distinct().count()) {</span>
+<span class="fc" id="L150">      throw new TraceNotFoundException();</span>
     }
 
-<span class="fc" id="L149">    traces.forEach(trace -&gt; checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace));</span>
+<span class="fc" id="L153">    traces.forEach(trace -&gt; checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace));</span>
 
-<span class="fc" id="L151">    var traceIdsToDelete = traces.stream().map(Trace::getId).toList();</span>
+<span class="fc" id="L155">    var traceIdsToDelete = traces.stream().map(Trace::getId).toList();</span>
 
-<span class="fc" id="L153">    var declaredActivityIds =</span>
-<span class="fc" id="L154">        getAssociatedDeclaredActivityIdsByTraceId(traceIdsToDelete).values().stream()</span>
-<span class="fc" id="L155">            .flatMap(Collection::stream)</span>
-<span class="fc" id="L156">            .distinct()</span>
-<span class="fc" id="L157">            .toList();</span>
+<span class="fc" id="L157">    var declaredActivityIds =</span>
+<span class="fc" id="L158">        getAssociatedDeclaredActivityIdsByTraceId(traceIdsToDelete).values().stream()</span>
+<span class="fc" id="L159">            .flatMap(Collection::stream)</span>
+<span class="fc" id="L160">            .distinct()</span>
+<span class="fc" id="L161">            .toList();</span>
 
-<span class="fc" id="L159">    Set&lt;UUID&gt; fileIdsUsedByTraces =</span>
-<span class="fc" id="L160">        traces.stream()</span>
-<span class="fc" id="L161">            .map(Trace::getAttachment)</span>
-<span class="fc" id="L162">            .flatMap(Optional::stream)</span>
-<span class="fc" id="L163">            .map(File::getId)</span>
-<span class="fc" id="L164">            .collect(Collectors.toSet());</span>
+<span class="fc" id="L163">    Set&lt;UUID&gt; fileIdsUsedByTraces =</span>
+<span class="fc" id="L164">        traces.stream()</span>
+<span class="fc" id="L165">            .map(Trace::getAttachment)</span>
+<span class="fc" id="L166">            .flatMap(Optional::stream)</span>
+<span class="fc" id="L167">            .map(File::getId)</span>
+<span class="fc" id="L168">            .collect(Collectors.toSet());</span>
 
-<span class="fc" id="L166">    Set&lt;UUID&gt; protectedFileIds =</span>
-<span class="fc" id="L167">        feedbackService.findAttachmentIdsUsedByTraceSnapshots(</span>
+<span class="fc" id="L170">    Set&lt;UUID&gt; protectedFileIds =</span>
+<span class="fc" id="L171">        feedbackService.findAttachmentIdsUsedByTraceSnapshots(</span>
             declaredActivityIds, traceIdsToDelete);
 
-<span class="fc" id="L170">    List&lt;UUID&gt; fileIdsToDelete =</span>
-<span class="fc bfc" id="L171" title="All 2 branches covered.">        fileIdsUsedByTraces.stream().filter(fileId -&gt; !protectedFileIds.contains(fileId)).toList();</span>
+<span class="fc" id="L174">    List&lt;UUID&gt; fileIdsToDelete =</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        fileIdsUsedByTraces.stream().filter(fileId -&gt; !protectedFileIds.contains(fileId)).toList();</span>
 
-<span class="fc" id="L173">    associationService.deleteAllOf(traceIdsToDelete, Trace.class);</span>
+<span class="fc" id="L177">    associationService.deleteAllOf(traceIdsToDelete, Trace.class);</span>
 
-<span class="fc" id="L175">    traceRepository.removeAllFromDatabase(traces);</span>
+<span class="fc" id="L179">    traceRepository.removeAllFromDatabase(traces);</span>
 
-<span class="fc" id="L177">    deleteAllFilesByIds(fileIdsToDelete);</span>
+<span class="fc" id="L181">    deleteAllFilesByIds(fileIdsToDelete);</span>
 
-<span class="fc" id="L179">    log.info(&quot;Deleted traces {}&quot;, traceIds);</span>
-<span class="fc" id="L180">  }</span>
+<span class="fc" id="L183">    log.info(&quot;Deleted traces {}&quot;, traceIds);</span>
+<span class="fc" id="L184">  }</span>
 
   @Override
   public TracesSummaryData getTracesSummary() {
-<span class="fc" id="L184">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L185">    List&lt;Trace&gt; associatedTraces = traceRepository.findAll(loggedInStudent, true);</span>
-<span class="fc" id="L186">    List&lt;Trace&gt; unassociatedTraces = traceRepository.findAll(loggedInStudent, false);</span>
-<span class="fc" id="L187">    TraceConfiguration traceConfiguration = traceConfigurationClient.getTraceConfiguration();</span>
+<span class="fc" id="L188">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L189">    List&lt;Trace&gt; associatedTraces = traceRepository.findAll(loggedInStudent, true);</span>
+<span class="fc" id="L190">    List&lt;Trace&gt; unassociatedTraces = traceRepository.findAll(loggedInStudent, false);</span>
+<span class="fc" id="L191">    TraceConfiguration traceConfiguration = traceConfigurationClient.getTraceConfiguration();</span>
 
-<span class="fc" id="L189">    int criticalCount =</span>
-<span class="fc" id="L190">        unassociatedTraces.stream()</span>
-<span class="fc" id="L191">            .filter(</span>
+<span class="fc" id="L193">    int criticalCount =</span>
+<span class="fc" id="L194">        unassociatedTraces.stream()</span>
+<span class="fc" id="L195">            .filter(</span>
                 t -&gt;
-<span class="fc" id="L193">                    Duration.between(t.getCreatedAt(), Instant.now())</span>
-<span class="fc" id="L194">                        .minus(Duration.ofDays(traceConfiguration.maxRemainingDays()))</span>
-<span class="fc" id="L195">                        .plus(Duration.ofDays(traceConfiguration.maxRemainingDaysBeforeCritical()))</span>
-<span class="fc" id="L196">                        .isPositive())</span>
-<span class="fc" id="L197">            .toList()</span>
-<span class="fc" id="L198">            .size();</span>
+<span class="fc" id="L197">                    Duration.between(t.getCreatedAt(), Instant.now())</span>
+<span class="fc" id="L198">                        .minus(Duration.ofDays(traceConfiguration.maxRemainingDays()))</span>
+<span class="fc" id="L199">                        .plus(Duration.ofDays(traceConfiguration.maxRemainingDaysBeforeCritical()))</span>
+<span class="fc" id="L200">                        .isPositive())</span>
+<span class="fc" id="L201">            .toList()</span>
+<span class="fc" id="L202">            .size();</span>
 
-<span class="fc" id="L200">    int warningCount =</span>
-<span class="fc" id="L201">        unassociatedTraces.stream()</span>
-<span class="fc" id="L202">            .filter(</span>
+<span class="fc" id="L204">    int warningCount =</span>
+<span class="fc" id="L205">        unassociatedTraces.stream()</span>
+<span class="fc" id="L206">            .filter(</span>
                 t -&gt;
-<span class="fc" id="L204">                    Duration.between(t.getCreatedAt(), Instant.now())</span>
-<span class="fc" id="L205">                        .minus(Duration.ofDays(traceConfiguration.maxRemainingDays()))</span>
-<span class="fc" id="L206">                        .plus(Duration.ofDays(traceConfiguration.maxRemainingDaysBeforeWarning()))</span>
-<span class="fc" id="L207">                        .isPositive())</span>
-<span class="fc" id="L208">            .toList()</span>
-<span class="fc" id="L209">            .size();</span>
+<span class="fc" id="L208">                    Duration.between(t.getCreatedAt(), Instant.now())</span>
+<span class="fc" id="L209">                        .minus(Duration.ofDays(traceConfiguration.maxRemainingDays()))</span>
+<span class="fc" id="L210">                        .plus(Duration.ofDays(traceConfiguration.maxRemainingDaysBeforeWarning()))</span>
+<span class="fc" id="L211">                        .isPositive())</span>
+<span class="fc" id="L212">            .toList()</span>
+<span class="fc" id="L213">            .size();</span>
 
-<span class="fc" id="L211">    return new TracesSummaryData(</span>
-<span class="fc" id="L212">        associatedTraces.size(), unassociatedTraces.size(), warningCount, criticalCount);</span>
+<span class="fc" id="L215">    return new TracesSummaryData(</span>
+<span class="fc" id="L216">        associatedTraces.size(), unassociatedTraces.size(), warningCount, criticalCount);</span>
   }
 
   @Override
   public TraceDetailData getTraceDetail(UUID id) {
-<span class="fc" id="L217">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L218">    Trace trace = traceRepository.findById(id).orElseThrow(TraceNotFoundException::new);</span>
-<span class="fc" id="L219">    checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace);</span>
-<span class="fc" id="L220">    var isTraceAssociated = traceRepository.isAssociated(List.of(trace)).get(trace);</span>
-<span class="fc" id="L221">    return buildTraceDetailData(trace, isTraceAssociated);</span>
+<span class="fc" id="L221">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L222">    Trace trace = traceRepository.findById(id).orElseThrow(TraceNotFoundException::new);</span>
+<span class="fc" id="L223">    checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace);</span>
+<span class="fc" id="L224">    var isTraceAssociated = traceRepository.isAssociated(List.of(trace)).get(trace);</span>
+<span class="fc" id="L225">    return buildTraceDetailData(trace, isTraceAssociated);</span>
   }
 
   private TraceDetailData buildTraceDetailData(Trace trace, boolean isAssociated) {
-<span class="fc" id="L225">    return new TraceDetailData(</span>
-<span class="fc" id="L226">        trace.getId(),</span>
-<span class="fc" id="L227">        trace.getTitle(),</span>
+<span class="fc" id="L229">    return new TraceDetailData(</span>
+<span class="fc" id="L230">        trace.getId(),</span>
+<span class="fc" id="L231">        trace.getTitle(),</span>
         isAssociated,
-<span class="fc" id="L229">        trace.getAuthorType(),</span>
-<span class="fc" id="L230">        trace.getAiUseJustification().orElse(null),</span>
-<span class="fc" id="L231">        trace.getPersonalNote().orElse(null),</span>
-<span class="fc" id="L232">        trace.getLink(),</span>
-<span class="fc" id="L233">        trace.getAttachment(),</span>
-<span class="fc" id="L234">        trace.isValorized(),</span>
-<span class="fc" id="L235">        trace.getCreatedAt(),</span>
-<span class="fc" id="L236">        trace.getUpdatedAt());</span>
+<span class="fc" id="L233">        trace.getAuthorType(),</span>
+<span class="fc" id="L234">        trace.getAiUseJustification().orElse(null),</span>
+<span class="fc" id="L235">        trace.getPersonalNote().orElse(null),</span>
+<span class="fc" id="L236">        trace.getLink(),</span>
+<span class="fc" id="L237">        trace.getAttachment(),</span>
+<span class="fc" id="L238">        trace.isValorized(),</span>
+<span class="fc" id="L239">        trace.getCreatedAt(),</span>
+<span class="fc" id="L240">        trace.getUpdatedAt());</span>
   }
 
   @Override
@@ -247,9 +251,9 @@ public class TraceServiceImpl implements TraceService {
       String aiJustification,
       String link,
       boolean valorized) {
-<span class="fc" id="L250">    return createTrace(</span>
+<span class="fc" id="L254">    return createTrace(</span>
         traceId,
-<span class="fc" id="L252">        studentService.getStudentById(studentId),</span>
+<span class="fc" id="L256">        studentService.getStudentById(studentId),</span>
         title,
         language,
         authorType,
@@ -267,17 +271,25 @@ public class TraceServiceImpl implements TraceService {
       String personalNote,
       String aiJustification,
       String link) {
-<span class="fc" id="L270">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L271">    return createTrace(</span>
-<span class="fc" id="L272">        UUID.randomUUID(),</span>
-        loggedInStudent,
-        title,
-        language,
-        authorType,
-        personalNote,
-        aiJustification,
-        link,
-        false);
+<span class="fc" id="L274">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L275">    Trace trace =</span>
+<span class="fc" id="L276">        createTrace(</span>
+<span class="fc" id="L277">            UUID.randomUUID(),</span>
+            loggedInStudent,
+            title,
+            language,
+            authorType,
+            personalNote,
+            aiJustification,
+            link,
+            false);
+<span class="fc" id="L286">    statisticEventEmitter.emit(</span>
+        EStatisticEventType.TRACE_CREATED,
+<span class="fc" id="L288">        loggedInStudent.getUser(),</span>
+        EUserCategory.STUDENT,
+        &quot;TRACE&quot;,
+<span class="fc" id="L291">        trace.getId());</span>
+<span class="fc" id="L292">    return trace;</span>
   }
 
   private Trace createTrace(
@@ -290,11 +302,11 @@ public class TraceServiceImpl implements TraceService {
       String aiJustification,
       String link,
       boolean valorized) {
-<span class="fc" id="L293">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
-<span class="fc" id="L294">    validateOptionalTextMaxLength(&quot;link&quot;, link, LINK_LENGTH);</span>
-<span class="fc" id="L295">    validateUrl(link);</span>
-<span class="fc" id="L296">    var trace =</span>
-<span class="fc" id="L297">        Trace.create(</span>
+<span class="fc" id="L305">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
+<span class="fc" id="L306">    validateOptionalTextMaxLength(&quot;link&quot;, link, LINK_LENGTH);</span>
+<span class="fc" id="L307">    validateUrl(link);</span>
+<span class="fc" id="L308">    var trace =</span>
+<span class="fc" id="L309">        Trace.create(</span>
             traceId,
             student,
             title,
@@ -304,9 +316,9 @@ public class TraceServiceImpl implements TraceService {
             personalNote,
             link,
             null);
-<span class="fc" id="L307">    trace.setValorized(valorized);</span>
+<span class="fc" id="L319">    trace.setValorized(valorized);</span>
 
-<span class="fc" id="L309">    return traceRepository.save(trace);</span>
+<span class="fc" id="L321">    return traceRepository.save(trace);</span>
   }
 
   @Override
@@ -319,136 +331,136 @@ public class TraceServiceImpl implements TraceService {
       String aiJustification,
       String link,
       boolean valorized) {
-<span class="fc" id="L322">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L323">    var trace = traceRepository.findById(traceId).orElseThrow(TraceNotFoundException::new);</span>
-<span class="fc" id="L324">    checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace);</span>
+<span class="fc" id="L334">    Student loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L335">    var trace = traceRepository.findById(traceId).orElseThrow(TraceNotFoundException::new);</span>
+<span class="fc" id="L336">    checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace);</span>
 
-<span class="fc" id="L326">    trace.setTitle(title);</span>
-<span class="fc" id="L327">    trace.setLanguage(language);</span>
-<span class="fc" id="L328">    trace.setAuthorType(authorType);</span>
-<span class="fc" id="L329">    trace.setPersonalNote(personalNote);</span>
-<span class="fc" id="L330">    trace.setAiUseJustification(aiJustification);</span>
-<span class="fc" id="L331">    trace.setValorized(valorized);</span>
+<span class="fc" id="L338">    trace.setTitle(title);</span>
+<span class="fc" id="L339">    trace.setLanguage(language);</span>
+<span class="fc" id="L340">    trace.setAuthorType(authorType);</span>
+<span class="fc" id="L341">    trace.setPersonalNote(personalNote);</span>
+<span class="fc" id="L342">    trace.setAiUseJustification(aiJustification);</span>
+<span class="fc" id="L343">    trace.setValorized(valorized);</span>
 
-<span class="fc bfc" id="L333" title="All 2 branches covered.">    if (link != null) {</span>
-<span class="fc" id="L334">      validateOptionalTextMaxLength(&quot;link&quot;, link, LINK_LENGTH);</span>
-<span class="fc" id="L335">      validateUrl(link);</span>
-<span class="fc" id="L336">      trace.setLink(link);</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">    if (link != null) {</span>
+<span class="fc" id="L346">      validateOptionalTextMaxLength(&quot;link&quot;, link, LINK_LENGTH);</span>
+<span class="fc" id="L347">      validateUrl(link);</span>
+<span class="fc" id="L348">      trace.setLink(link);</span>
     }
 
-<span class="fc" id="L339">    var savedTrace = traceRepository.save(trace);</span>
-<span class="fc" id="L340">    var isTraceAssociated = traceRepository.isAssociated(List.of(savedTrace)).get(savedTrace);</span>
-<span class="fc" id="L341">    return buildTraceDetailData(savedTrace, isTraceAssociated);</span>
+<span class="fc" id="L351">    var savedTrace = traceRepository.save(trace);</span>
+<span class="fc" id="L352">    var isTraceAssociated = traceRepository.isAssociated(List.of(savedTrace)).get(savedTrace);</span>
+<span class="fc" id="L353">    return buildTraceDetailData(savedTrace, isTraceAssociated);</span>
   }
 
   @Override
   public List&lt;TraceLockedDeclaredActivitiesData&gt; getLockedDeclaredActivities(List&lt;UUID&gt; traceIds) {
-<span class="fc bfc" id="L346" title="All 2 branches covered.">    if (traceIds.isEmpty()) {</span>
-<span class="fc" id="L347">      return List.of();</span>
+<span class="fc bfc" id="L358" title="All 2 branches covered.">    if (traceIds.isEmpty()) {</span>
+<span class="fc" id="L359">      return List.of();</span>
     }
 
-<span class="fc" id="L350">    List&lt;Trace&gt; traces = traceRepository.findAllById(traceIds);</span>
+<span class="fc" id="L362">    List&lt;Trace&gt; traces = traceRepository.findAllById(traceIds);</span>
 
-<span class="fc bfc" id="L352" title="All 2 branches covered.">    if (traces.size() != traceIds.size()) {</span>
-<span class="fc" id="L353">      throw new TraceNotFoundException();</span>
+<span class="fc bfc" id="L364" title="All 2 branches covered.">    if (traces.size() != traceIds.size()) {</span>
+<span class="fc" id="L365">      throw new TraceNotFoundException();</span>
     }
 
-<span class="fc" id="L356">    traces.forEach(</span>
+<span class="fc" id="L368">    traces.forEach(</span>
         trace -&gt;
-<span class="fc" id="L358">            checkIfStudentIsAuthorizedOnTrace(loggedInUserService.getLoggedInStudent(), trace));</span>
+<span class="fc" id="L370">            checkIfStudentIsAuthorizedOnTrace(loggedInUserService.getLoggedInStudent(), trace));</span>
 
-<span class="fc" id="L360">    Map&lt;UUID, List&lt;UUID&gt;&gt; associatedDeclaredActivityIdsByTraceId =</span>
-<span class="fc" id="L361">        getAssociatedDeclaredActivityIdsByTraceId(traceIds);</span>
+<span class="fc" id="L372">    Map&lt;UUID, List&lt;UUID&gt;&gt; associatedDeclaredActivityIdsByTraceId =</span>
+<span class="fc" id="L373">        getAssociatedDeclaredActivityIdsByTraceId(traceIds);</span>
 
-<span class="fc" id="L363">    List&lt;UUID&gt; declaredActivityIds =</span>
-<span class="fc" id="L364">        associatedDeclaredActivityIdsByTraceId.values().stream()</span>
-<span class="fc" id="L365">            .flatMap(List::stream)</span>
-<span class="fc" id="L366">            .distinct()</span>
-<span class="fc" id="L367">            .toList();</span>
+<span class="fc" id="L375">    List&lt;UUID&gt; declaredActivityIds =</span>
+<span class="fc" id="L376">        associatedDeclaredActivityIdsByTraceId.values().stream()</span>
+<span class="fc" id="L377">            .flatMap(List::stream)</span>
+<span class="fc" id="L378">            .distinct()</span>
+<span class="fc" id="L379">            .toList();</span>
 
-<span class="fc bfc" id="L369" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
-<span class="fc" id="L370">      return traces.stream()</span>
-<span class="fc" id="L371">          .map(</span>
+<span class="fc bfc" id="L381" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
+<span class="fc" id="L382">      return traces.stream()</span>
+<span class="fc" id="L383">          .map(</span>
               trace -&gt;
-<span class="fc" id="L373">                  new TraceLockedDeclaredActivitiesData(trace.getId(), trace.getTitle(), List.of()))</span>
-<span class="fc" id="L374">          .toList();</span>
+<span class="fc" id="L385">                  new TraceLockedDeclaredActivitiesData(trace.getId(), trace.getTitle(), List.of()))</span>
+<span class="fc" id="L386">          .toList();</span>
     }
 
-<span class="fc" id="L377">    List&lt;DeclaredActivity&gt; declaredActivities =</span>
-<span class="fc" id="L378">        declaredActivityService.findAllDeclaredActivitiesByIds(declaredActivityIds);</span>
+<span class="fc" id="L389">    List&lt;DeclaredActivity&gt; declaredActivities =</span>
+<span class="fc" id="L390">        declaredActivityService.findAllDeclaredActivitiesByIds(declaredActivityIds);</span>
 
-<span class="fc" id="L380">    Map&lt;UUID, DeclaredActivity&gt; mainDeclaredActivityById =</span>
-<span class="fc" id="L381">        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);</span>
+<span class="fc" id="L392">    Map&lt;UUID, DeclaredActivity&gt; mainDeclaredActivityById =</span>
+<span class="fc" id="L393">        declaredActivityService.getMainDeclaredActivitiesOf(declaredActivities);</span>
 
-<span class="fc" id="L383">    Map&lt;DeclaredActivity, EDeclaredActivityStatus&gt; statuses =</span>
-<span class="fc" id="L384">        declaredActivityService.getDeclaredActivityStatus(</span>
-<span class="fc" id="L385">            declaredActivities.stream()</span>
-<span class="fc" id="L386">                .map(declaredActivity -&gt; mainOf(declaredActivity, mainDeclaredActivityById))</span>
-<span class="fc" id="L387">                .distinct()</span>
-<span class="fc" id="L388">                .toList());</span>
+<span class="fc" id="L395">    Map&lt;DeclaredActivity, EDeclaredActivityStatus&gt; statuses =</span>
+<span class="fc" id="L396">        declaredActivityService.getDeclaredActivityStatus(</span>
+<span class="fc" id="L397">            declaredActivities.stream()</span>
+<span class="fc" id="L398">                .map(declaredActivity -&gt; mainOf(declaredActivity, mainDeclaredActivityById))</span>
+<span class="fc" id="L399">                .distinct()</span>
+<span class="fc" id="L400">                .toList());</span>
 
-<span class="fc" id="L390">    Map&lt;UUID, TraceDeclaredActivityData&gt; lockedDeclaredActivityById =</span>
-<span class="fc" id="L391">        declaredActivities.stream()</span>
-<span class="fc" id="L392">            .filter(</span>
+<span class="fc" id="L402">    Map&lt;UUID, TraceDeclaredActivityData&gt; lockedDeclaredActivityById =</span>
+<span class="fc" id="L403">        declaredActivities.stream()</span>
+<span class="fc" id="L404">            .filter(</span>
                 declaredActivity -&gt;
-<span class="fc" id="L394">                    isLocked(statuses.get(mainOf(declaredActivity, mainDeclaredActivityById))))</span>
-<span class="fc" id="L395">            .collect(</span>
-<span class="fc" id="L396">                Collectors.toMap(</span>
+<span class="fc" id="L406">                    isLocked(statuses.get(mainOf(declaredActivity, mainDeclaredActivityById))))</span>
+<span class="fc" id="L407">            .collect(</span>
+<span class="fc" id="L408">                Collectors.toMap(</span>
                     DeclaredActivity::getId,
                     declaredActivity -&gt;
-<span class="fc" id="L399">                        toTraceDeclaredActivityData(</span>
+<span class="fc" id="L411">                        toTraceDeclaredActivityData(</span>
                             declaredActivity,
-<span class="fc" id="L401">                            mainOf(declaredActivity, mainDeclaredActivityById),</span>
+<span class="fc" id="L413">                            mainOf(declaredActivity, mainDeclaredActivityById),</span>
                             statuses)));
 
-<span class="fc" id="L404">    return traces.stream()</span>
-<span class="fc" id="L405">        .map(</span>
+<span class="fc" id="L416">    return traces.stream()</span>
+<span class="fc" id="L417">        .map(</span>
             trace -&gt; {
-<span class="fc" id="L407">              List&lt;TraceDeclaredActivityData&gt; lockedActivities =</span>
+<span class="fc" id="L419">              List&lt;TraceDeclaredActivityData&gt; lockedActivities =</span>
                   associatedDeclaredActivityIdsByTraceId
-<span class="fc" id="L409">                      .getOrDefault(trace.getId(), List.of())</span>
-<span class="fc" id="L410">                      .stream()</span>
-<span class="fc" id="L411">                      .map(lockedDeclaredActivityById::get)</span>
-<span class="fc" id="L412">                      .filter(Objects::nonNull)</span>
-<span class="fc" id="L413">                      .toList();</span>
+<span class="fc" id="L421">                      .getOrDefault(trace.getId(), List.of())</span>
+<span class="fc" id="L422">                      .stream()</span>
+<span class="fc" id="L423">                      .map(lockedDeclaredActivityById::get)</span>
+<span class="fc" id="L424">                      .filter(Objects::nonNull)</span>
+<span class="fc" id="L425">                      .toList();</span>
 
-<span class="fc" id="L415">              return new TraceLockedDeclaredActivitiesData(</span>
-<span class="fc" id="L416">                  trace.getId(), trace.getTitle(), lockedActivities);</span>
+<span class="fc" id="L427">              return new TraceLockedDeclaredActivitiesData(</span>
+<span class="fc" id="L428">                  trace.getId(), trace.getTitle(), lockedActivities);</span>
             })
-<span class="fc" id="L418">        .toList();</span>
+<span class="fc" id="L430">        .toList();</span>
   }
 
   private void checkIfStudentIsAuthorizedOnTrace(Student student, Trace trace) {
-<span class="fc bfc" id="L422" title="All 2 branches covered.">    if (!trace.getStudent().equals(student)) {</span>
-<span class="fc" id="L423">      throw new TraceNotFoundException(&quot;%s does not own this %s&quot;.formatted(student, trace));</span>
+<span class="fc bfc" id="L434" title="All 2 branches covered.">    if (!trace.getStudent().equals(student)) {</span>
+<span class="fc" id="L435">      throw new TraceNotFoundException(&quot;%s does not own this %s&quot;.formatted(student, trace));</span>
     }
-<span class="fc" id="L425">  }</span>
+<span class="fc" id="L437">  }</span>
 
   private Map&lt;UUID, List&lt;UUID&gt;&gt; getAssociatedDeclaredActivityIdsByTraceId(List&lt;UUID&gt; traceIds) {
-<span class="pc bpc" id="L428" title="1 of 2 branches missed.">    if (traceIds.isEmpty()) {</span>
-<span class="nc" id="L429">      return Map.of();</span>
+<span class="pc bpc" id="L440" title="1 of 2 branches missed.">    if (traceIds.isEmpty()) {</span>
+<span class="nc" id="L441">      return Map.of();</span>
     }
 
-<span class="fc" id="L432">    return associationService</span>
-<span class="fc" id="L433">        .getAllOf(traceIds, Trace.class, List.of(EAssociationType.DECLARED_ACTIVITY_TRACE))</span>
-<span class="fc" id="L434">        .stream()</span>
-<span class="fc" id="L435">        .collect(</span>
-<span class="fc" id="L436">            Collectors.groupingBy(</span>
-<span class="fc" id="L437">                Association::getId2, Collectors.mapping(Association::getId1, Collectors.toList())));</span>
+<span class="fc" id="L444">    return associationService</span>
+<span class="fc" id="L445">        .getAllOf(traceIds, Trace.class, List.of(EAssociationType.DECLARED_ACTIVITY_TRACE))</span>
+<span class="fc" id="L446">        .stream()</span>
+<span class="fc" id="L447">        .collect(</span>
+<span class="fc" id="L448">            Collectors.groupingBy(</span>
+<span class="fc" id="L449">                Association::getId2, Collectors.mapping(Association::getId1, Collectors.toList())));</span>
   }
 
   private void deleteAllFilesByIds(List&lt;UUID&gt; fileIds) {
-<span class="pc bpc" id="L441" title="1 of 4 branches missed.">    if (fileIds == null || fileIds.isEmpty()) {</span>
-<span class="fc" id="L442">      return;</span>
+<span class="pc bpc" id="L453" title="1 of 4 branches missed.">    if (fileIds == null || fileIds.isEmpty()) {</span>
+<span class="fc" id="L454">      return;</span>
     }
 
-<span class="fc" id="L445">    fileIds.forEach(fileResourceService::delete);</span>
+<span class="fc" id="L457">    fileIds.forEach(fileResourceService::delete);</span>
 
-<span class="fc" id="L447">    log.info(&quot;Deleted files {}&quot;, fileIds);</span>
-<span class="fc" id="L448">  }</span>
+<span class="fc" id="L459">    log.info(&quot;Deleted files {}&quot;, fileIds);</span>
+<span class="fc" id="L460">  }</span>
 
   private boolean isLocked(EDeclaredActivityStatus status) {
-<span class="pc bpc" id="L451" title="1 of 6 branches missed.">    return status == EDeclaredActivityStatus.SUBMITTED_FOR_FEEDBACK</span>
+<span class="pc bpc" id="L463" title="1 of 6 branches missed.">    return status == EDeclaredActivityStatus.SUBMITTED_FOR_FEEDBACK</span>
         || status == EDeclaredActivityStatus.SUBMITTED_FOR_ASSESSMENT
         || status == EDeclaredActivityStatus.COMPLETED;
   }
@@ -457,47 +469,47 @@ public class TraceServiceImpl implements TraceService {
       DeclaredActivity declaredActivity,
       DeclaredActivity mainDeclaredActivity,
       Map&lt;DeclaredActivity, EDeclaredActivityStatus&gt; statuses) {
-<span class="fc" id="L460">    var isSubDeclaredActivity = declaredActivity.isSubDeclaredActivity();</span>
+<span class="fc" id="L472">    var isSubDeclaredActivity = declaredActivity.isSubDeclaredActivity();</span>
 
-<span class="fc" id="L462">    return new TraceDeclaredActivityData(</span>
-<span class="fc" id="L463">        declaredActivity.getId(),</span>
-<span class="fc" id="L464">        declaredActivity.getActivity().getTitle(),</span>
-<span class="fc" id="L465">        statuses.get(mainDeclaredActivity),</span>
-<span class="fc bfc" id="L466" title="All 2 branches covered.">        isSubDeclaredActivity ? mainDeclaredActivity.getId() : null,</span>
-<span class="fc bfc" id="L467" title="All 2 branches covered.">        isSubDeclaredActivity ? mainDeclaredActivity.getActivity().getTitle() : null);</span>
+<span class="fc" id="L474">    return new TraceDeclaredActivityData(</span>
+<span class="fc" id="L475">        declaredActivity.getId(),</span>
+<span class="fc" id="L476">        declaredActivity.getActivity().getTitle(),</span>
+<span class="fc" id="L477">        statuses.get(mainDeclaredActivity),</span>
+<span class="fc bfc" id="L478" title="All 2 branches covered.">        isSubDeclaredActivity ? mainDeclaredActivity.getId() : null,</span>
+<span class="fc bfc" id="L479" title="All 2 branches covered.">        isSubDeclaredActivity ? mainDeclaredActivity.getActivity().getTitle() : null);</span>
   }
 
   private static DeclaredActivity mainOf(
       DeclaredActivity declaredActivity, Map&lt;UUID, DeclaredActivity&gt; mainDeclaredActivityById) {
-<span class="fc" id="L472">    return mainDeclaredActivityById.getOrDefault(declaredActivity.getId(), declaredActivity);</span>
+<span class="fc" id="L484">    return mainDeclaredActivityById.getOrDefault(declaredActivity.getId(), declaredActivity);</span>
   }
 
   @Override
   public File uploadAttachment(
       UUID traceId, String fileName, String mimeType, long size, FileContent content) {
-<span class="fc" id="L478">    var loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L479">    var trace = traceRepository.findById(traceId).orElseThrow(TraceNotFoundException::new);</span>
-<span class="fc" id="L480">    checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace);</span>
-<span class="pc bpc" id="L481" title="1 of 2 branches missed.">    if (trace.getLink().isPresent()) {</span>
-<span class="nc" id="L482">      throw new InvalidTraceTypeException();</span>
+<span class="fc" id="L490">    var loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L491">    var trace = traceRepository.findById(traceId).orElseThrow(TraceNotFoundException::new);</span>
+<span class="fc" id="L492">    checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace);</span>
+<span class="pc bpc" id="L493" title="1 of 2 branches missed.">    if (trace.getLink().isPresent()) {</span>
+<span class="nc" id="L494">      throw new InvalidTraceTypeException();</span>
     }
 
-<span class="fc" id="L485">    var file = fileResourceService.upload(fileName, mimeType, size, content, true);</span>
-<span class="fc" id="L486">    trace.setAttachment(file);</span>
-<span class="fc" id="L487">    traceRepository.save(trace);</span>
-<span class="fc" id="L488">    return file;</span>
+<span class="fc" id="L497">    var file = fileResourceService.upload(fileName, mimeType, size, content, true);</span>
+<span class="fc" id="L498">    trace.setAttachment(file);</span>
+<span class="fc" id="L499">    traceRepository.save(trace);</span>
+<span class="fc" id="L500">    return file;</span>
   }
 
   @Override
   public FileDownload downloadAttachment(UUID traceId) {
-<span class="nc" id="L493">    var loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
-<span class="nc" id="L494">    var trace = traceRepository.findById(traceId).orElseThrow(TraceNotFoundException::new);</span>
-<span class="nc" id="L495">    checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace);</span>
-<span class="nc bnc" id="L496" title="All 2 branches missed.">    if (trace.getLink().isPresent()) {</span>
-<span class="nc" id="L497">      throw new InvalidTraceTypeException();</span>
+<span class="nc" id="L505">    var loggedInStudent = loggedInUserService.getLoggedInStudent();</span>
+<span class="nc" id="L506">    var trace = traceRepository.findById(traceId).orElseThrow(TraceNotFoundException::new);</span>
+<span class="nc" id="L507">    checkIfStudentIsAuthorizedOnTrace(loggedInStudent, trace);</span>
+<span class="nc bnc" id="L508" title="All 2 branches missed.">    if (trace.getLink().isPresent()) {</span>
+<span class="nc" id="L509">      throw new InvalidTraceTypeException();</span>
     }
-<span class="nc" id="L499">    var attachment = trace.getAttachment().orElseThrow(InvalidTraceTypeException::new);</span>
-<span class="nc" id="L500">    return fileResourceService.download(attachment.getId());</span>
+<span class="nc" id="L511">    var attachment = trace.getAttachment().orElseThrow(InvalidTraceTypeException::new);</span>
+<span class="nc" id="L512">    return fileResourceService.download(attachment.getId());</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

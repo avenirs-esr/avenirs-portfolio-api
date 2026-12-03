@@ -5,7 +5,6 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.model.ActivityAuthorizationEntity;
-import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.model.ActivityEntity;
 import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.model.ActivityViewEntity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAssessmentStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
@@ -29,212 +28,192 @@ public final class DeclaredActivitySpecification {
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasActivityIdIn(
       Collection&lt;UUID&gt; activityIds) {
-<span class="fc" id="L32">    return (root, query, cb) -&gt; root.get(&quot;activity&quot;).get(&quot;id&quot;).in(activityIds);</span>
+<span class="fc" id="L31">    return (root, query, cb) -&gt; root.get(&quot;activity&quot;).get(&quot;id&quot;).in(activityIds);</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasStudentIdIn(Collection&lt;UUID&gt; studentIds) {
-<span class="fc" id="L36">    return (root, query, cb) -&gt; root.get(&quot;student&quot;).get(&quot;id&quot;).in(studentIds);</span>
+<span class="fc" id="L35">    return (root, query, cb) -&gt; root.get(&quot;student&quot;).get(&quot;id&quot;).in(studentIds);</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasActivityIdInAndStudent(
       Collection&lt;UUID&gt; activityIds, Student student) {
-<span class="fc" id="L41">    return Specification.where(StudentSpecification.&lt;DeclaredActivityEntity&gt;hasStudent(student))</span>
-<span class="fc" id="L42">        .and(hasActivityIdIn(activityIds));</span>
+<span class="fc" id="L40">    return Specification.where(StudentSpecification.&lt;DeclaredActivityEntity&gt;hasStudent(student))</span>
+<span class="fc" id="L41">        .and(hasActivityIdIn(activityIds));</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasActivityId(UUID activityId) {
-<span class="fc" id="L46">    return (root, query, cb) -&gt; cb.equal(root.get(&quot;activity&quot;).get(&quot;id&quot;), activityId);</span>
+<span class="fc" id="L45">    return (root, query, cb) -&gt; cb.equal(root.get(&quot;activity&quot;).get(&quot;id&quot;), activityId);</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; isMainActivity() {
-<span class="fc" id="L50">    return (root, query, cb) -&gt; cb.isNull(root.get(&quot;activity&quot;).get(&quot;mainActivityId&quot;));</span>
+<span class="fc" id="L49">    return (root, query, cb) -&gt; cb.isNull(root.get(&quot;activity&quot;).get(&quot;mainActivityId&quot;));</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasMainActivityIdIn(
       Collection&lt;UUID&gt; mainActivityIds) {
-<span class="fc" id="L55">    return (root, query, cb) -&gt; root.get(&quot;activity&quot;).get(&quot;mainActivityId&quot;).in(mainActivityIds);</span>
+<span class="fc" id="L54">    return (root, query, cb) -&gt; root.get(&quot;activity&quot;).get(&quot;mainActivityId&quot;).in(mainActivityIds);</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; search(String keyword) {
-<span class="fc" id="L59">    return (root, query, criteriaBuilder) -&gt; {</span>
-<span class="pc bpc" id="L60" title="1 of 4 branches missed.">      if (keyword == null || keyword.trim().isEmpty()) {</span>
-<span class="fc" id="L61">        return criteriaBuilder.conjunction();</span>
+<span class="fc" id="L58">    return (root, query, criteriaBuilder) -&gt; {</span>
+<span class="fc bfc" id="L59" title="All 4 branches covered.">      if (keyword == null || keyword.trim().isEmpty()) {</span>
+<span class="fc" id="L60">        return criteriaBuilder.conjunction();</span>
       }
-<span class="fc" id="L63">      return criteriaBuilder.like(</span>
-<span class="fc" id="L64">          criteriaBuilder.lower(root.get(&quot;activity&quot;).get(&quot;title&quot;)),</span>
-<span class="fc" id="L65">          &quot;%&quot; + keyword.toLowerCase() + &quot;%&quot;);</span>
-    };
-  }
-
-  public static Specification&lt;DeclaredActivityEntity&gt; searchIncludingSubActivities(String keyword) {
-<span class="fc" id="L70">    return (root, query, cb) -&gt; {</span>
-<span class="fc bfc" id="L71" title="All 4 branches covered.">      if (keyword == null || keyword.trim().isEmpty()) {</span>
-<span class="fc" id="L72">        return cb.conjunction();</span>
-      }
-
-<span class="fc" id="L75">      var pattern = &quot;%&quot; + keyword.toLowerCase() + &quot;%&quot;;</span>
-<span class="fc" id="L76">      var subActivities = query.subquery(Integer.class);</span>
-<span class="fc" id="L77">      var subActivity = subActivities.from(ActivityEntity.class);</span>
-<span class="fc" id="L78">      subActivities</span>
-<span class="fc" id="L79">          .select(cb.literal(1))</span>
-<span class="fc" id="L80">          .where(</span>
-<span class="fc" id="L81">              cb.equal(subActivity.get(&quot;mainActivityId&quot;), root.get(&quot;activity&quot;).get(&quot;id&quot;)),</span>
-<span class="fc" id="L82">              cb.like(cb.lower(subActivity.get(&quot;title&quot;)), pattern));</span>
-
-<span class="fc" id="L84">      return cb.or(</span>
-<span class="fc" id="L85">          cb.like(cb.lower(root.get(&quot;activity&quot;).get(&quot;title&quot;)), pattern), cb.exists(subActivities));</span>
+<span class="fc" id="L62">      return criteriaBuilder.like(</span>
+<span class="fc" id="L63">          criteriaBuilder.lower(root.get(&quot;activity&quot;).get(&quot;title&quot;)),</span>
+<span class="fc" id="L64">          &quot;%&quot; + keyword.toLowerCase() + &quot;%&quot;);</span>
     };
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; has(String field, List&lt;?&gt; values) {
-<span class="fc" id="L90">    return (root, query, criteriaBuilder) -&gt; {</span>
-<span class="pc bpc" id="L91" title="1 of 4 branches missed.">      if (values == null || values.isEmpty()) {</span>
-<span class="fc" id="L92">        return criteriaBuilder.conjunction();</span>
+<span class="fc" id="L69">    return (root, query, criteriaBuilder) -&gt; {</span>
+<span class="pc bpc" id="L70" title="1 of 4 branches missed.">      if (values == null || values.isEmpty()) {</span>
+<span class="fc" id="L71">        return criteriaBuilder.conjunction();</span>
       }
-<span class="fc" id="L94">      var activity = root.join(&quot;activity&quot;);</span>
-<span class="fc" id="L95">      return activity.get(field).in(values);</span>
+<span class="fc" id="L73">      var activity = root.join(&quot;activity&quot;);</span>
+<span class="fc" id="L74">      return activity.get(field).in(values);</span>
     };
   }
 
   public static Sort toSort(SortCriteria... sortCriterias) {
-<span class="pc bpc" id="L100" title="2 of 4 branches missed.">    if (sortCriterias == null || sortCriterias.length == 0) {</span>
-<span class="nc" id="L101">      return Sort.unsorted();</span>
+<span class="pc bpc" id="L79" title="2 of 4 branches missed.">    if (sortCriterias == null || sortCriterias.length == 0) {</span>
+<span class="nc" id="L80">      return Sort.unsorted();</span>
     }
-<span class="fc" id="L103">    return Arrays.stream(sortCriterias)</span>
-<span class="fc" id="L104">        .filter(Objects::nonNull)</span>
-<span class="fc" id="L105">        .map(</span>
+<span class="fc" id="L82">    return Arrays.stream(sortCriterias)</span>
+<span class="fc" id="L83">        .filter(Objects::nonNull)</span>
+<span class="fc" id="L84">        .map(</span>
             sortCriteria -&gt; {
               Sort.Direction direction =
-<span class="fc bfc" id="L108" title="All 2 branches covered.">                  sortCriteria.order() == ESortOrder.ASC ? Sort.Direction.ASC : Sort.Direction.DESC;</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">                  sortCriteria.order() == ESortOrder.ASC ? Sort.Direction.ASC : Sort.Direction.DESC;</span>
 
-<span class="fc" id="L110">              String sortField =</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">                  switch (sortCriteria.field()) {</span>
-<span class="fc" id="L112">                    case NAME -&gt; &quot;activity.title&quot;;</span>
-<span class="fc" id="L113">                    case DATE -&gt; &quot;updatedAt&quot;;</span>
+<span class="fc" id="L89">              String sortField =</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">                  switch (sortCriteria.field()) {</span>
+<span class="fc" id="L91">                    case NAME -&gt; &quot;activity.title&quot;;</span>
+<span class="fc" id="L92">                    case DATE -&gt; &quot;updatedAt&quot;;</span>
                   };
-<span class="fc" id="L115">              return Sort.by(direction, sortField);</span>
+<span class="fc" id="L94">              return Sort.by(direction, sortField);</span>
             })
-<span class="fc" id="L117">        .reduce(Sort.unsorted(), Sort::and);</span>
+<span class="fc" id="L96">        .reduce(Sort.unsorted(), Sort::and);</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; isNotCompleted() {
-<span class="nc" id="L121">    return (root, query, cb) -&gt; cb.isNull(root.get(&quot;finishedAt&quot;));</span>
+<span class="nc" id="L100">    return (root, query, cb) -&gt; cb.isNull(root.get(&quot;finishedAt&quot;));</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; isCompleted() {
-<span class="nc" id="L125">    return (root, query, cb) -&gt; cb.isNotNull(root.get(&quot;finishedAt&quot;));</span>
+<span class="nc" id="L104">    return (root, query, cb) -&gt; cb.isNotNull(root.get(&quot;finishedAt&quot;));</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; isNotUnsubscribed() {
-<span class="fc" id="L129">    return (root, query, cb) -&gt; cb.isNull(root.get(&quot;unsubscribedAt&quot;));</span>
+<span class="fc" id="L108">    return (root, query, cb) -&gt; cb.isNull(root.get(&quot;unsubscribedAt&quot;));</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasNotBeenViewedSince(Instant since) {
-<span class="fc" id="L133">    return (root, query, cb) -&gt; {</span>
-<span class="fc" id="L134">      var recentViews = query.subquery(UUID.class);</span>
-<span class="fc" id="L135">      var view = recentViews.from(ActivityViewEntity.class);</span>
-<span class="fc" id="L136">      recentViews</span>
-<span class="fc" id="L137">          .select(view.get(&quot;id&quot;))</span>
-<span class="fc" id="L138">          .where(</span>
-<span class="fc" id="L139">              cb.equal(view.get(&quot;activityId&quot;), root.get(&quot;activity&quot;).get(&quot;id&quot;)),</span>
-<span class="fc" id="L140">              cb.equal(view.get(&quot;studentId&quot;), root.get(&quot;student&quot;).get(&quot;id&quot;)),</span>
-<span class="fc" id="L141">              cb.greaterThanOrEqualTo(view.&lt;Instant&gt;get(&quot;lastViewedAt&quot;), since));</span>
-<span class="fc" id="L142">      return cb.not(cb.exists(recentViews));</span>
+<span class="fc" id="L112">    return (root, query, cb) -&gt; {</span>
+<span class="fc" id="L113">      var recentViews = query.subquery(UUID.class);</span>
+<span class="fc" id="L114">      var view = recentViews.from(ActivityViewEntity.class);</span>
+<span class="fc" id="L115">      recentViews</span>
+<span class="fc" id="L116">          .select(view.get(&quot;id&quot;))</span>
+<span class="fc" id="L117">          .where(</span>
+<span class="fc" id="L118">              cb.equal(view.get(&quot;activityId&quot;), root.get(&quot;activity&quot;).get(&quot;id&quot;)),</span>
+<span class="fc" id="L119">              cb.equal(view.get(&quot;studentId&quot;), root.get(&quot;student&quot;).get(&quot;id&quot;)),</span>
+<span class="fc" id="L120">              cb.greaterThanOrEqualTo(view.&lt;Instant&gt;get(&quot;lastViewedAt&quot;), since));</span>
+<span class="fc" id="L121">      return cb.not(cb.exists(recentViews));</span>
     };
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasStatusIn(
       Collection&lt;EDeclaredActivityStatus&gt; statuses) {
-<span class="fc" id="L148">    return (root, query, cb) -&gt; {</span>
-<span class="pc bpc" id="L149" title="1 of 4 branches missed.">      if (statuses == null || statuses.isEmpty()) {</span>
-<span class="fc" id="L150">        return cb.conjunction();</span>
+<span class="fc" id="L127">    return (root, query, cb) -&gt; {</span>
+<span class="pc bpc" id="L128" title="1 of 4 branches missed.">      if (statuses == null || statuses.isEmpty()) {</span>
+<span class="fc" id="L129">        return cb.conjunction();</span>
       }
-<span class="fc" id="L152">      return cb.or(</span>
-<span class="fc" id="L153">          statuses.stream()</span>
-<span class="fc" id="L154">              .map(status -&gt; statusPredicate(status, root, query, cb))</span>
-<span class="fc" id="L155">              .toArray(Predicate[]::new));</span>
+<span class="fc" id="L131">      return cb.or(</span>
+<span class="fc" id="L132">          statuses.stream()</span>
+<span class="fc" id="L133">              .map(status -&gt; statusPredicate(status, root, query, cb))</span>
+<span class="fc" id="L134">              .toArray(Predicate[]::new));</span>
     };
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; isSubmittedForAssessment() {
-<span class="fc" id="L160">    return (root, query, cb) -&gt; cb.isNotNull(root.get(&quot;submittedAt&quot;));</span>
+<span class="fc" id="L139">    return (root, query, cb) -&gt; cb.isNotNull(root.get(&quot;submittedAt&quot;));</span>
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; activityHasStaffRight(
       UUID staffId, EActivityRight right) {
-<span class="fc" id="L165">    return (root, query, cb) -&gt; {</span>
-<span class="fc" id="L166">      var authorizations = query.subquery(Integer.class);</span>
-<span class="fc" id="L167">      var authorization = authorizations.from(ActivityAuthorizationEntity.class);</span>
-<span class="fc" id="L168">      authorizations</span>
-<span class="fc" id="L169">          .select(cb.literal(1))</span>
-<span class="fc" id="L170">          .where(</span>
-<span class="fc" id="L171">              cb.equal(authorization.get(&quot;activityId&quot;), root.get(&quot;activity&quot;).get(&quot;id&quot;)),</span>
-<span class="fc" id="L172">              cb.equal(authorization.get(&quot;staff&quot;).get(&quot;id&quot;), staffId),</span>
-<span class="fc" id="L173">              cb.isMember(right, authorization.&lt;Set&lt;EActivityRight&gt;&gt;get(&quot;rights&quot;)));</span>
-<span class="fc" id="L174">      return cb.exists(authorizations);</span>
+<span class="fc" id="L144">    return (root, query, cb) -&gt; {</span>
+<span class="fc" id="L145">      var authorizations = query.subquery(Integer.class);</span>
+<span class="fc" id="L146">      var authorization = authorizations.from(ActivityAuthorizationEntity.class);</span>
+<span class="fc" id="L147">      authorizations</span>
+<span class="fc" id="L148">          .select(cb.literal(1))</span>
+<span class="fc" id="L149">          .where(</span>
+<span class="fc" id="L150">              cb.equal(authorization.get(&quot;activityId&quot;), root.get(&quot;activity&quot;).get(&quot;id&quot;)),</span>
+<span class="fc" id="L151">              cb.equal(authorization.get(&quot;staff&quot;).get(&quot;id&quot;), staffId),</span>
+<span class="fc" id="L152">              cb.isMember(right, authorization.&lt;Set&lt;EActivityRight&gt;&gt;get(&quot;rights&quot;)));</span>
+<span class="fc" id="L153">      return cb.exists(authorizations);</span>
     };
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasAssessmentStatusIn(
       Collection&lt;EActivityAssessmentStatus&gt; statuses) {
-<span class="fc" id="L180">    return (root, query, cb) -&gt; {</span>
-<span class="pc bpc" id="L181" title="1 of 4 branches missed.">      if (statuses == null || statuses.isEmpty()) {</span>
-<span class="fc" id="L182">        return cb.conjunction();</span>
+<span class="fc" id="L159">    return (root, query, cb) -&gt; {</span>
+<span class="pc bpc" id="L160" title="1 of 4 branches missed.">      if (statuses == null || statuses.isEmpty()) {</span>
+<span class="fc" id="L161">        return cb.conjunction();</span>
       }
-<span class="fc" id="L184">      return cb.or(</span>
-<span class="fc" id="L185">          statuses.stream()</span>
-<span class="fc" id="L186">              .map(status -&gt; assessmentStatusPredicate(status, root, cb))</span>
-<span class="fc" id="L187">              .toArray(Predicate[]::new));</span>
+<span class="fc" id="L163">      return cb.or(</span>
+<span class="fc" id="L164">          statuses.stream()</span>
+<span class="fc" id="L165">              .map(status -&gt; assessmentStatusPredicate(status, root, cb))</span>
+<span class="fc" id="L166">              .toArray(Predicate[]::new));</span>
     };
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; hasAssessmentTypeIn(
       Collection&lt;EActivityAssessmentType&gt; types) {
-<span class="fc" id="L193">    return (root, query, cb) -&gt; {</span>
-<span class="pc bpc" id="L194" title="1 of 4 branches missed.">      if (types == null || types.isEmpty()) {</span>
-<span class="fc" id="L195">        return cb.conjunction();</span>
+<span class="fc" id="L172">    return (root, query, cb) -&gt; {</span>
+<span class="pc bpc" id="L173" title="1 of 4 branches missed.">      if (types == null || types.isEmpty()) {</span>
+<span class="fc" id="L174">        return cb.conjunction();</span>
       }
-<span class="fc" id="L197">      return cb.or(</span>
-<span class="fc" id="L198">          types.stream()</span>
-<span class="fc" id="L199">              .map(type -&gt; assessmentTypePredicate(type, root, cb))</span>
-<span class="fc" id="L200">              .toArray(Predicate[]::new));</span>
+<span class="fc" id="L176">      return cb.or(</span>
+<span class="fc" id="L177">          types.stream()</span>
+<span class="fc" id="L178">              .map(type -&gt; assessmentTypePredicate(type, root, cb))</span>
+<span class="fc" id="L179">              .toArray(Predicate[]::new));</span>
     };
   }
 
   private static Predicate isActive(Root&lt;DeclaredActivityEntity&gt; root, CriteriaBuilder cb) {
-<span class="fc" id="L205">    return cb.and(cb.isNull(root.get(&quot;unsubscribedAt&quot;)), cb.isNull(root.get(&quot;finishedAt&quot;)));</span>
+<span class="fc" id="L184">    return cb.and(cb.isNull(root.get(&quot;unsubscribedAt&quot;)), cb.isNull(root.get(&quot;finishedAt&quot;)));</span>
   }
 
   private static Predicate isStarted(Root&lt;DeclaredActivityEntity&gt; root, CriteriaBuilder cb) {
-<span class="fc" id="L209">    var startedAt = root.&lt;Instant&gt;get(&quot;startedAt&quot;);</span>
-<span class="fc" id="L210">    return cb.and(cb.isNotNull(startedAt), cb.lessThan(startedAt, Instant.now()));</span>
+<span class="fc" id="L188">    var startedAt = root.&lt;Instant&gt;get(&quot;startedAt&quot;);</span>
+<span class="fc" id="L189">    return cb.and(cb.isNotNull(startedAt), cb.lessThan(startedAt, Instant.now()));</span>
   }
 
   private static Predicate hasActiveFeedback(
       Root&lt;DeclaredActivityEntity&gt; root, CriteriaQuery&lt;?&gt; query, CriteriaBuilder cb) {
-<span class="fc" id="L215">    var feedbacks = query.subquery(Integer.class);</span>
-<span class="fc" id="L216">    var feedback = feedbacks.from(FeedbackEntity.class);</span>
-<span class="fc" id="L217">    feedbacks</span>
-<span class="fc" id="L218">        .select(cb.literal(1))</span>
-<span class="fc" id="L219">        .where(</span>
-<span class="fc" id="L220">            cb.equal(feedback.get(&quot;declaredActivity&quot;).get(&quot;id&quot;), root.get(&quot;id&quot;)),</span>
-<span class="fc" id="L221">            feedback.get(&quot;status&quot;).in(List.of(EFeedbackStatus.NEW, EFeedbackStatus.IN_PROCESS)));</span>
-<span class="fc" id="L222">    return cb.exists(feedbacks);</span>
+<span class="fc" id="L194">    var feedbacks = query.subquery(Integer.class);</span>
+<span class="fc" id="L195">    var feedback = feedbacks.from(FeedbackEntity.class);</span>
+<span class="fc" id="L196">    feedbacks</span>
+<span class="fc" id="L197">        .select(cb.literal(1))</span>
+<span class="fc" id="L198">        .where(</span>
+<span class="fc" id="L199">            cb.equal(feedback.get(&quot;declaredActivity&quot;).get(&quot;id&quot;), root.get(&quot;id&quot;)),</span>
+<span class="fc" id="L200">            feedback.get(&quot;status&quot;).in(List.of(EFeedbackStatus.NEW, EFeedbackStatus.IN_PROCESS)));</span>
+<span class="fc" id="L201">    return cb.exists(feedbacks);</span>
   }
 
   private static Predicate isSubmittedForAssessment(
       Root&lt;DeclaredActivityEntity&gt; root, CriteriaBuilder cb) {
-<span class="fc" id="L227">    return cb.isNotNull(root.get(&quot;submittedAt&quot;));</span>
+<span class="fc" id="L206">    return cb.isNotNull(root.get(&quot;submittedAt&quot;));</span>
   }
 
   private static Predicate isSubmittedForFeedback(
       Root&lt;DeclaredActivityEntity&gt; root, CriteriaQuery&lt;?&gt; query, CriteriaBuilder cb) {
-<span class="fc" id="L232">    return cb.and(cb.not(isSubmittedForAssessment(root, cb)), hasActiveFeedback(root, query, cb));</span>
+<span class="fc" id="L211">    return cb.and(cb.not(isSubmittedForAssessment(root, cb)), hasActiveFeedback(root, query, cb));</span>
   }
 
   private static Predicate isSubmitted(
       Root&lt;DeclaredActivityEntity&gt; root, CriteriaQuery&lt;?&gt; query, CriteriaBuilder cb) {
-<span class="fc" id="L237">    return cb.or(isSubmittedForAssessment(root, cb), hasActiveFeedback(root, query, cb));</span>
+<span class="fc" id="L216">    return cb.or(isSubmittedForAssessment(root, cb), hasActiveFeedback(root, query, cb));</span>
   }
 
   /** Mirrors DeclaredActivityServiceImpl#getDeclaredActivityStatus. */
@@ -243,52 +222,52 @@ public final class DeclaredActivitySpecification {
       Root&lt;DeclaredActivityEntity&gt; root,
       CriteriaQuery&lt;?&gt; query,
       CriteriaBuilder cb) {
-<span class="pc bpc" id="L246" title="1 of 7 branches missed.">    return switch (status) {</span>
-<span class="fc" id="L247">      case UNSUBSCRIBED -&gt; cb.isNotNull(root.get(&quot;unsubscribedAt&quot;));</span>
+<span class="pc bpc" id="L225" title="1 of 7 branches missed.">    return switch (status) {</span>
+<span class="fc" id="L226">      case UNSUBSCRIBED -&gt; cb.isNotNull(root.get(&quot;unsubscribedAt&quot;));</span>
       case COMPLETED -&gt;
-<span class="fc" id="L249">          cb.and(cb.isNull(root.get(&quot;unsubscribedAt&quot;)), cb.isNotNull(root.get(&quot;finishedAt&quot;)));</span>
+<span class="fc" id="L228">          cb.and(cb.isNull(root.get(&quot;unsubscribedAt&quot;)), cb.isNotNull(root.get(&quot;finishedAt&quot;)));</span>
       case SUBMITTED_FOR_ASSESSMENT -&gt;
-<span class="fc" id="L251">          cb.and(isActive(root, cb), isSubmittedForAssessment(root, cb));</span>
+<span class="fc" id="L230">          cb.and(isActive(root, cb), isSubmittedForAssessment(root, cb));</span>
       case SUBMITTED_FOR_FEEDBACK -&gt;
-<span class="fc" id="L253">          cb.and(isActive(root, cb), isSubmittedForFeedback(root, query, cb));</span>
+<span class="fc" id="L232">          cb.and(isActive(root, cb), isSubmittedForFeedback(root, query, cb));</span>
       case IN_PROGRESS -&gt;
-<span class="fc" id="L255">          cb.and(isActive(root, cb), isStarted(root, cb), cb.not(isSubmitted(root, query, cb)));</span>
+<span class="fc" id="L234">          cb.and(isActive(root, cb), isStarted(root, cb), cb.not(isSubmitted(root, query, cb)));</span>
       case SUBSCRIBED -&gt;
-<span class="fc" id="L257">          cb.and(</span>
-<span class="fc" id="L258">              isActive(root, cb),</span>
-<span class="fc" id="L259">              cb.not(isStarted(root, cb)),</span>
-<span class="fc" id="L260">              cb.not(isSubmitted(root, query, cb)));</span>
-<span class="nc" id="L261">      case CONSULTED -&gt; cb.disjunction();</span>
+<span class="fc" id="L236">          cb.and(</span>
+<span class="fc" id="L237">              isActive(root, cb),</span>
+<span class="fc" id="L238">              cb.not(isStarted(root, cb)),</span>
+<span class="fc" id="L239">              cb.not(isSubmitted(root, query, cb)));</span>
+<span class="nc" id="L240">      case CONSULTED -&gt; cb.disjunction();</span>
     };
   }
 
   private static Predicate assessmentStatusPredicate(
       EActivityAssessmentStatus status, Root&lt;DeclaredActivityEntity&gt; root, CriteriaBuilder cb) {
-<span class="fc" id="L267">    var assessedAt = root.get(&quot;assessment&quot;).get(&quot;assessedAt&quot;);</span>
-<span class="fc" id="L268">    var staffOpenedAt = root.get(&quot;assessment&quot;).get(&quot;staffOpenedAt&quot;);</span>
-<span class="fc bfc" id="L269" title="All 3 branches covered.">    return switch (status) {</span>
-<span class="fc" id="L270">      case NEW -&gt; cb.and(cb.isNull(assessedAt), cb.isNull(staffOpenedAt));</span>
-<span class="fc" id="L271">      case OPENED -&gt; cb.and(cb.isNull(assessedAt), cb.isNotNull(staffOpenedAt));</span>
-<span class="fc" id="L272">      case SENT -&gt; cb.isNotNull(assessedAt);</span>
+<span class="fc" id="L246">    var assessedAt = root.get(&quot;assessment&quot;).get(&quot;assessedAt&quot;);</span>
+<span class="fc" id="L247">    var staffOpenedAt = root.get(&quot;assessment&quot;).get(&quot;staffOpenedAt&quot;);</span>
+<span class="fc bfc" id="L248" title="All 3 branches covered.">    return switch (status) {</span>
+<span class="fc" id="L249">      case NEW -&gt; cb.and(cb.isNull(assessedAt), cb.isNull(staffOpenedAt));</span>
+<span class="fc" id="L250">      case OPENED -&gt; cb.and(cb.isNull(assessedAt), cb.isNotNull(staffOpenedAt));</span>
+<span class="fc" id="L251">      case SENT -&gt; cb.isNotNull(assessedAt);</span>
     };
   }
 
   private static Predicate assessmentTypePredicate(
       EActivityAssessmentType type, Root&lt;DeclaredActivityEntity&gt; root, CriteriaBuilder cb) {
-<span class="fc" id="L278">    var assessment = root.get(&quot;activity&quot;).get(&quot;assessment&quot;);</span>
-<span class="fc bfc" id="L279" title="All 3 branches covered.">    return switch (type) {</span>
-<span class="fc" id="L280">      case COMMENT -&gt; cb.isTrue(assessment.get(&quot;comment&quot;));</span>
-<span class="fc" id="L281">      case GRADE -&gt; cb.isNotNull(assessment.get(&quot;grade&quot;));</span>
-<span class="fc" id="L282">      case VALIDATION -&gt; cb.isTrue(assessment.get(&quot;validation&quot;));</span>
+<span class="fc" id="L257">    var assessment = root.get(&quot;activity&quot;).get(&quot;assessment&quot;);</span>
+<span class="fc bfc" id="L258" title="All 3 branches covered.">    return switch (type) {</span>
+<span class="fc" id="L259">      case COMMENT -&gt; cb.isTrue(assessment.get(&quot;comment&quot;));</span>
+<span class="fc" id="L260">      case GRADE -&gt; cb.isNotNull(assessment.get(&quot;grade&quot;));</span>
+<span class="fc" id="L261">      case VALIDATION -&gt; cb.isTrue(assessment.get(&quot;validation&quot;));</span>
     };
   }
 
   public static Specification&lt;DeclaredActivityEntity&gt; isValorized(Boolean isValorized) {
-<span class="fc" id="L287">    return (root, query, criteriaBuilder) -&gt; {</span>
-<span class="fc bfc" id="L288" title="All 2 branches covered.">      if (isValorized == null) {</span>
-<span class="fc" id="L289">        return criteriaBuilder.conjunction();</span>
+<span class="fc" id="L266">    return (root, query, criteriaBuilder) -&gt; {</span>
+<span class="fc bfc" id="L267" title="All 2 branches covered.">      if (isValorized == null) {</span>
+<span class="fc" id="L268">        return criteriaBuilder.conjunction();</span>
       }
-<span class="fc" id="L291">      return criteriaBuilder.equal(root.get(&quot;valorized&quot;), isValorized);</span>
+<span class="fc" id="L270">      return criteriaBuilder.equal(root.get(&quot;valorized&quot;), isValorized);</span>
     };
   }
 }
