@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import fr.avenirsesr.portfolio.activity.infrastructure.fixture.ActivityFixture;
 import fr.avenirsesr.portfolio.common.data.domain.model.User;
@@ -19,10 +20,12 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AskForFeedbackNotification;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
@@ -94,6 +97,7 @@ class FeedbackServiceImplTest {
   @Mock private TraceService traceService;
   @Mock private SkillProgressService skillProgressService;
   @Mock private LoggedInUserService loggedInUserService;
+  @Mock private StatisticEventEmitter statisticEventEmitter;
   @Mock private NotificationService notificationService;
   @Mock private FileResourceService fileResourceService;
   @Mock private ActivityAuthorizationService activityAuthorizationService;
@@ -146,6 +150,13 @@ class FeedbackServiceImplTest {
       Feedback captured = feedbackCaptor.getValue();
       assertThat(captured.getReflexion()).isEmpty();
       assertThat(captured.getAssociations()).isEqualTo(FeedbackAssociations.empty());
+      verify(statisticEventEmitter)
+          .emit(
+              eq(EStatisticEventType.FEEDBACK_REQUESTED),
+              any(),
+              eq(EUserCategory.STUDENT),
+              eq("FEEDBACK"),
+              eq(captured.getId()));
     }
 
     @Test
@@ -204,6 +215,7 @@ class FeedbackServiceImplTest {
       assertThatThrownBy(() -> service.createFeedback(declaredActivityId))
           .isInstanceOf(DeclaredActivityUnsubscribedException.class);
       verify(feedbackRepository, never()).save(any());
+      verifyNoInteractions(statisticEventEmitter);
     }
 
     @Test
@@ -565,6 +577,7 @@ class FeedbackServiceImplTest {
       verify(feedbackRepository).save(feedbackCaptor.capture());
       Feedback saved = feedbackCaptor.getValue();
       assertThat(saved.getId()).isEqualTo(existingFeedbackId);
+      verifyNoInteractions(statisticEventEmitter);
       assertThat(saved.getReflexion()).contains(updatedReflexion);
       assertThat(saved.getStatus()).isEqualTo(EFeedbackStatus.NEW);
       assertThat(saved.getAssociations())
@@ -1378,6 +1391,13 @@ class FeedbackServiceImplTest {
       Feedback saved = feedbackCaptor.getValue();
       assertThat(saved.getStatus()).isEqualTo(EFeedbackStatus.SUBMITTED);
       assertThat(saved.getId()).isEqualTo(feedbackId);
+      verify(statisticEventEmitter)
+          .emit(
+              eq(EStatisticEventType.FEEDBACK_SUBMITTED),
+              any(),
+              eq(EUserCategory.STAFF),
+              eq("FEEDBACK"),
+              eq(feedbackId));
     }
 
     @Test

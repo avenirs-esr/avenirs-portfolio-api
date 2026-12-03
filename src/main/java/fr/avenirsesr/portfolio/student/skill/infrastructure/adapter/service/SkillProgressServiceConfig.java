@@ -1,6 +1,7 @@
 package fr.avenirsesr.portfolio.student.skill.infrastructure.adapter.service;
 
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.skill.domain.port.input.SkillService;
 import fr.avenirsesr.portfolio.student.association.domain.port.input.AssociationService;
 import fr.avenirsesr.portfolio.student.association.domain.port.output.strategy.AssociationStrategy;
@@ -21,11 +22,16 @@ public class SkillProgressServiceConfig {
   private final SkillProgressDatabaseRepository skillProgressRepository;
   private final LoggedInUserService loggedInUserService;
   private final AssociationService associationService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Bean
   public SkillProgressService skillProgressService() {
     return new SkillProgressServiceImpl(
-        skillService, skillProgressRepository, loggedInUserService, associationService);
+        skillService,
+        skillProgressRepository,
+        loggedInUserService,
+        associationService,
+        statisticEventEmitter);
   }
 
   @Bean

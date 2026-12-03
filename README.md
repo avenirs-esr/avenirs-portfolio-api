@@ -155,6 +155,28 @@ local)
 
 ---
 
+## 📈 Événements statistiques émis
+
+Les événements partent vers le service statistics via le `StatisticEventPublisher` de
+`avenirs-portfolio-common`, après le commit de la transaction et sans jamais bloquer le parcours.
+L'établissement et la formation de l'acteur sont lus dans le back-office par le common, dans le
+thread d'envoi (`GET /back-office/access/{eppn}/statistic-scope`), et envoyés en metadata quand ils
+sont uniques.
+
+| Événement              | Déclencheur                                                  | Objet                    |
+|------------------------|--------------------------------------------------------------|--------------------------|
+| `ACTIVITY_PUBLISHED`   | Première publication d'une activité principale               | `ACTIVITY` / activité    |
+| `TRACE_CREATED`        | Création d'une trace par l'étudiant connecté                 | `TRACE` / trace          |
+| `SKILL_ADDED`          | Ajout d'une compétence                                       | `SKILL` / compétence     |
+| `FEEDBACK_REQUESTED`   | Nouvelle demande de feedback (pas la mise à jour d'une `NEW`) | `FEEDBACK` / feedback    |
+| `FEEDBACK_SUBMITTED`   | Envoi d'un feedback par le staff                             | `FEEDBACK` / feedback    |
+| `ASSESSMENT_SUBMITTED` | Premier envoi d'une évaluation (pas ses modifications)       | `DECLARED_ACTIVITY` / id |
+
+Configuration : propriétés `avenirs.statistics.*` (voir le README de la lib common), désactivées
+par `avenirs.statistics.enabled=false` dans le profil de test.
+
+---
+
 ## 🔍 Surveillance et santé
 
 Le projet inclut **Spring Boot Actuator**. Pour accéder aux endpoints:

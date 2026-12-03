@@ -10,8 +10,11 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortField;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.skill.domain.exception.SkillNotAssessableException;
 import fr.avenirsesr.portfolio.skill.domain.model.Skill;
 import fr.avenirsesr.portfolio.skill.domain.port.input.SkillService;
@@ -44,6 +47,7 @@ public class SkillProgressServiceImpl implements SkillProgressService {
   private final SkillProgressRepository skillProgressRepository;
   private final LoggedInUserService loggedInUserService;
   private final AssociationService associationService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Override
   public PagedResult<SkillProgressData> getSkillProgresses(
@@ -91,7 +95,14 @@ public class SkillProgressServiceImpl implements SkillProgressService {
       throw new DuplicateSkillProgressException();
     }
 
-    return toData(skillProgressRepository.save(skillProgress), skill);
+    SkillProgress savedSkillProgress = skillProgressRepository.save(skillProgress);
+    statisticEventEmitter.emit(
+        EStatisticEventType.SKILL_ADDED,
+        student.getUser(),
+        EUserCategory.STUDENT,
+        "SKILL",
+        skillId);
+    return toData(savedSkillProgress, skill);
   }
 
   @Override

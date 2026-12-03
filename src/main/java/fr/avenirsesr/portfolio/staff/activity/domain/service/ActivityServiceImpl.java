@@ -23,6 +23,7 @@ import static fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivit
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.FieldValidationException;
 import fr.avenirsesr.portfolio.common.error.domain.exception.SubActivityNotPublishableException;
 import fr.avenirsesr.portfolio.common.error.domain.exception.UserNotFoundException;
@@ -35,11 +36,13 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.file.domain.mapper.FileDataMapper;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.ActivityUpdatedNotification;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.parameters.ActivityModifiedParameters;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
@@ -134,6 +137,7 @@ public class ActivityServiceImpl implements ActivityService {
   private final AccessClient accessClient;
   private final UserPrincipalRepository userPrincipalRepository;
   private final ActivityAuthorizationService activityAuthorizationService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Override
   public Activity create(
@@ -326,6 +330,14 @@ public class ActivityServiceImpl implements ActivityService {
     removeSubActivityDrafts(subActivityDrafts);
     activityDraftRepository.removeFromDatabase(draft);
     removedFileIds.forEach(fileResourceService::delete);
+    if (publishedActivity.isEmpty()) {
+      statisticEventEmitter.emit(
+          EStatisticEventType.ACTIVITY_PUBLISHED,
+          staff.getUser(),
+          EUserCategory.STAFF,
+          "ACTIVITY",
+          savedActivity.getId());
+    }
     return savedActivity;
   }
 

@@ -2,6 +2,7 @@ package fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.service;
 
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackService;
 import fr.avenirsesr.portfolio.student.association.domain.port.input.AssociationService;
@@ -27,6 +28,7 @@ public class TraceServiceConfig {
   private final AssociationService associationService;
   private final FeedbackService feedbackService;
   private final FileResourceService fileResourceService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Bean
   public TraceService traceService() {
@@ -38,7 +40,8 @@ public class TraceServiceConfig {
         loggedInUserService,
         associationService,
         feedbackService,
-        fileResourceService);
+        fileResourceService,
+        statisticEventEmitter);
   }
 
   @Bean

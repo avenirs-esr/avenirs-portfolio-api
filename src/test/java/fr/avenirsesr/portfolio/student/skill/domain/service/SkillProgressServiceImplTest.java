@@ -6,7 +6,10 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
@@ -14,12 +17,15 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortField;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.FieldValidationException;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.common.skill.domain.model.enums.ESkillKind;
 import fr.avenirsesr.portfolio.common.skill.domain.model.enums.ESkillReferentialType;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.skill.domain.data.SkillPathSegment;
 import fr.avenirsesr.portfolio.skill.domain.exception.SkillNotAssessableException;
 import fr.avenirsesr.portfolio.skill.domain.exception.SkillNotFoundException;
@@ -56,6 +62,7 @@ public class SkillProgressServiceImplTest {
   @Mock private SkillService skillService;
   @Mock private SkillProgressRepository skillProgressRepository;
   @Mock private LoggedInUserService loggedInUserService;
+  @Mock private StatisticEventEmitter statisticEventEmitter;
   @Mock private AssociationService associationService;
   @InjectMocks private SkillProgressServiceImpl skillProgressService;
   private static final String CHARSET =
@@ -261,6 +268,13 @@ public class SkillProgressServiceImplTest {
         verify(skillService).getWithAncestorsById(skill.getId());
         verify(skillProgressRepository).skillProgressAlreadyExists(any());
         verify(skillProgressRepository).save(any(SkillProgress.class));
+        verify(statisticEventEmitter)
+            .emit(
+                eq(EStatisticEventType.SKILL_ADDED),
+                any(),
+                eq(EUserCategory.STUDENT),
+                eq("SKILL"),
+                eq(skill.getId()));
       }
 
       @Test
@@ -283,6 +297,7 @@ public class SkillProgressServiceImplTest {
 
         verify(skillProgressRepository).skillProgressAlreadyExists(any());
         verify(skillProgressRepository, never()).save(any());
+        verifyNoInteractions(statisticEventEmitter);
       }
 
       @Test

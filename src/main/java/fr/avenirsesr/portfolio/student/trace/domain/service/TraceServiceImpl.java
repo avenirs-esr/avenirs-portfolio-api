@@ -12,12 +12,15 @@ import fr.avenirsesr.portfolio.common.data.domain.model.DateFilter;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
@@ -66,6 +69,7 @@ public class TraceServiceImpl implements TraceService {
   private final AssociationService associationService;
   private final FeedbackService feedbackService;
   private final FileResourceService fileResourceService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Override
   public Trace getTraceById(UUID id) {
@@ -268,16 +272,24 @@ public class TraceServiceImpl implements TraceService {
       String aiJustification,
       String link) {
     Student loggedInStudent = loggedInUserService.getLoggedInStudent();
-    return createTrace(
-        UUID.randomUUID(),
-        loggedInStudent,
-        title,
-        language,
-        authorType,
-        personalNote,
-        aiJustification,
-        link,
-        false);
+    Trace trace =
+        createTrace(
+            UUID.randomUUID(),
+            loggedInStudent,
+            title,
+            language,
+            authorType,
+            personalNote,
+            aiJustification,
+            link,
+            false);
+    statisticEventEmitter.emit(
+        EStatisticEventType.TRACE_CREATED,
+        loggedInStudent.getUser(),
+        EUserCategory.STUDENT,
+        "TRACE",
+        trace.getId());
+    return trace;
   }
 
   private Trace createTrace(

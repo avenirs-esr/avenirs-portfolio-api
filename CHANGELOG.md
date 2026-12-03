@@ -6,6 +6,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/) standard.
 
 ---
 
+## [1.4.18] - 2026-12-02
+
+- **Statistic events**
+    - Publishing an activity, creating a trace, adding a skill, requesting a feedback, sending a
+      feedback and sending the first assessment are sent to the statistics service, with the
+      institution and the program of the actor resolved by the back office.
+- **Update process**
+    - New properties `avenirs.statistics.enabled`, `avenirs.statistics.events.endpoint`,
+      `avenirs.statistics.api-key` and `avenirs.statistics.actor-secret`. The actor secret must be
+      the same as the one of the security service.
+
 ## [1.4.17] - 2026-11-17
 
 - **File registry moved to the common library**
