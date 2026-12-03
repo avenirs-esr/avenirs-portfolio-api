@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.service;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
@@ -36,6 +37,7 @@ public class FeedbackServiceConfig {
   private final ActivityService activityService;
   private final FileResourceService fileResourceService;
   private final ActivityAuthorizationService activityAuthorizationService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Bean
   public FeedbackService feedbackService(
@@ -53,6 +55,7 @@ public class FeedbackServiceConfig {
         notificationService,
         activityService,
         fileResourceService,
-        activityAuthorizationService);
+        activityAuthorizationService,
+        statisticEventEmitter);
   }
 }

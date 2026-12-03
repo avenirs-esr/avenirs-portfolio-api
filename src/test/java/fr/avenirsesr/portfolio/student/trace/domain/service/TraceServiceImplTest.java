@@ -24,13 +24,16 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortField;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.model.enums.EErrorCode;
 import fr.avenirsesr.portfolio.common.file.domain.exception.FileNotFoundException;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
@@ -82,6 +85,7 @@ class TraceServiceImplTest {
   @Mock private DeclaredActivityService declaredActivityService;
   @Mock private TraceConfigurationClient traceConfigurationClient;
   @Mock private LoggedInUserService loggedInUserService;
+  @Mock private StatisticEventEmitter statisticEventEmitter;
   @Mock private AssociationService associationService;
   @Mock private FeedbackService feedbackService;
   @Mock private FileResourceService fileResourceService;
@@ -298,6 +302,7 @@ class TraceServiceImplTest {
       @Test
       void thenItShouldCreateAndSaveNewTrace() {
         BddLogger.when("creating a new trace");
+        when(traceRepository.save(any(Trace.class))).thenAnswer(i -> i.getArgument(0));
 
         String title = "Test Title";
         ELanguage language = ELanguage.FRENCH;
@@ -326,11 +331,19 @@ class TraceServiceImplTest {
         assertEquals(link, trace.getLink().get());
         assertTrue(trace.getAiUseJustification().isPresent());
         assertEquals(aiJustification, trace.getAiUseJustification().get());
+        verify(statisticEventEmitter)
+            .emit(
+                eq(EStatisticEventType.TRACE_CREATED),
+                eq(student.getUser()),
+                eq(EUserCategory.STUDENT),
+                eq("TRACE"),
+                eq(trace.getId()));
       }
 
       @Test
       void thenItShouldCreateTraceWithNullFields() {
         BddLogger.when("creating a new trace with null fields");
+        when(traceRepository.save(any(Trace.class))).thenAnswer(i -> i.getArgument(0));
 
         traceService.createTrace(
             "Trace with null fields",

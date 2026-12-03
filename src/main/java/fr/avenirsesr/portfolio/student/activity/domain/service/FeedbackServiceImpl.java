@@ -15,9 +15,11 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AskForFeedbackNotification;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
@@ -74,6 +76,7 @@ public class FeedbackServiceImpl implements FeedbackService {
   private final ActivityService activityService;
   private final FileResourceService fileResourceService;
   private final ActivityAuthorizationService activityAuthorizationService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   private FeedbackAssociations getAssociations(UUID declaredActivityId) {
     var allAssociations =
@@ -178,6 +181,12 @@ public class FeedbackServiceImpl implements FeedbackService {
             .stream()
             .map(staff -> new AskForFeedbackNotification(staff.getUser(), savedFeedback))
             .toList());
+    statisticEventEmitter.emit(
+        EStatisticEventType.FEEDBACK_REQUESTED,
+        declaredActivity.getStudent().getUser(),
+        EUserCategory.STUDENT,
+        "FEEDBACK",
+        savedFeedback.getId());
 
     return savedFeedback;
   }
@@ -307,6 +316,12 @@ public class FeedbackServiceImpl implements FeedbackService {
 
     feedback.setStatus(EFeedbackStatus.SUBMITTED);
     feedbackRepository.save(feedback);
+    statisticEventEmitter.emit(
+        EStatisticEventType.FEEDBACK_SUBMITTED,
+        loggedInUserService.getLoggedInStaff().getUser(),
+        EUserCategory.STAFF,
+        "FEEDBACK",
+        feedback.getId());
   }
 
   @Override

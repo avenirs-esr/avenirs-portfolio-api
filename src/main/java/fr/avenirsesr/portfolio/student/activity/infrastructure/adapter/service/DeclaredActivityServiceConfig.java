@@ -2,6 +2,7 @@ package fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.service;
 
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
@@ -30,6 +31,7 @@ public class DeclaredActivityServiceConfig {
   private final AssociationService associationService;
   private final FeedbackRepository feedbackRepository;
   private final ActivityAuthorizationService activityAuthorizationService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Bean
   public DeclaredActivityService declaredActivityService(
@@ -51,7 +53,8 @@ public class DeclaredActivityServiceConfig {
             activityAuthorizationService,
             traceService,
             skillProgressService,
-            declaredExperienceService));
+            declaredExperienceService,
+            statisticEventEmitter));
   }
 
   @Bean

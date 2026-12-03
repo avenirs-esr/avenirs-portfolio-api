@@ -31,6 +31,7 @@ import fr.avenirsesr.portfolio.notification.domain.model.notification.ActivityUp
 import fr.avenirsesr.portfolio.notification.domain.model.notification.parameters.ActivityModifiedParameters;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityDraftNotFoundException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityPeriodExcludesSubActivitiesException;
@@ -81,6 +82,7 @@ class ActivityServiceImplSubActivityTest {
   @Mock private ActivityRepository activityRepository;
   @Mock private ActivityDraftRepository activityDraftRepository;
   @Mock private LoggedInUserService loggedInUserService;
+  @Mock private StatisticEventEmitter statisticEventEmitter;
   @Mock private DeclaredActivityService declaredActivityService;
   @Mock private StaffActivityOverviewRepository staffActivityOverviewRepository;
   @Mock private NotificationService notificationService;

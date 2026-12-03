@@ -12,13 +12,16 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.User;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.notification.domain.model.enums.ENotificationType;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AssessmentModifiedNotification;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AssessmentRequestNotification;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AssessmentSentNotification;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityAssessmentException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityNotFoundException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityUnpublishedException;
@@ -95,6 +98,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   private final TraceService traceService;
   private final SkillProgressService skillProgressService;
   private final DeclaredExperienceService declaredExperienceService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Override
   public PagedResult<DeclaredActivity> getDeclaredActivities(
@@ -394,6 +398,12 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
     if (!alreadySent) {
       notificationService.notify(new AssessmentSentNotification(studentUser, declaredActivity));
+      statisticEventEmitter.emit(
+          EStatisticEventType.ASSESSMENT_SUBMITTED,
+          staff.getUser(),
+          EUserCategory.STAFF,
+          "DECLARED_ACTIVITY",
+          declaredActivity.getId());
     } else if (isConsulted) {
       notificationService.notify(new AssessmentModifiedNotification(studentUser, declaredActivity));
     }

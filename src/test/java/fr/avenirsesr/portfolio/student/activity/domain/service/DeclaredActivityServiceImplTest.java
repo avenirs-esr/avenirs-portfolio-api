@@ -22,10 +22,12 @@ import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.BusinessException;
 import fr.avenirsesr.portfolio.common.error.domain.exception.FieldValidationException;
 import fr.avenirsesr.portfolio.common.error.domain.model.enums.EErrorCode;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.notification.domain.model.enums.ENotificationType;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AssessmentModifiedNotification;
@@ -33,6 +35,7 @@ import fr.avenirsesr.portfolio.notification.domain.model.notification.Assessment
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AssessmentSentNotification;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityAssessmentException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityNotFoundException;
@@ -98,6 +101,7 @@ class DeclaredActivityServiceImplTest {
   @Mock private ActivityService activityService;
   @Mock private AssociationService associationService;
   @Mock private LoggedInUserService loggedInUserService;
+  @Mock private StatisticEventEmitter statisticEventEmitter;
   @Mock private FeedbackRepository feedbackRepository;
   @Mock private FeedbackService feedbackService;
   @Mock private NotificationService notificationService;
@@ -130,7 +134,8 @@ class DeclaredActivityServiceImplTest {
             activityAuthorizationService,
             traceService,
             skillProgressService,
-            declaredExperienceService);
+            declaredExperienceService,
+            statisticEventEmitter);
   }
 
   @Test
@@ -171,6 +176,13 @@ class DeclaredActivityServiceImplTest {
 
     var notification = notificationCaptor.getValue().build();
     assertThat(notification.getType()).isEqualTo(ENotificationType.ASSESSMENT_SENT);
+    verify(statisticEventEmitter)
+        .emit(
+            eq(EStatisticEventType.ASSESSMENT_SUBMITTED),
+            eq(staff.getUser()),
+            eq(EUserCategory.STAFF),
+            eq("DECLARED_ACTIVITY"),
+            eq(declaredActivityId));
     assertThat(notification.getUser()).isEqualTo(student.getUser());
     assertThat(notification.getElementId()).isEqualTo(declaredActivityId);
   }
@@ -500,6 +512,7 @@ class DeclaredActivityServiceImplTest {
 
     var notification = notificationCaptor.getValue().build();
     assertThat(notification.getType()).isEqualTo(ENotificationType.ASSESSMENT_MODIFIED);
+    verifyNoInteractions(statisticEventEmitter);
     assertThat(notification.getUser()).isEqualTo(student.getUser());
     assertThat(notification.getElementId()).isEqualTo(declaredActivityId);
   }

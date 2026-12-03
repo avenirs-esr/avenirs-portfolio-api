@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.service;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftRepository;
@@ -33,6 +34,7 @@ public class ActivityServiceConfig {
   private final AccessClient accessClient;
   private final UserPrincipalRepository userPrincipalRepository;
   private final ActivityAuthorizationService activityAuthorizationService;
+  private final StatisticEventEmitter statisticEventEmitter;
 
   @Bean
   public ActivityService activityService() {
@@ -49,6 +51,7 @@ public class ActivityServiceConfig {
             activityViewRepository,
             accessClient,
             userPrincipalRepository,
-            activityAuthorizationService));
+            activityAuthorizationService,
+            statisticEventEmitter));
   }
 }

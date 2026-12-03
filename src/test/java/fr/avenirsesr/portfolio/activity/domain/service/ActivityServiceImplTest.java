@@ -33,6 +33,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.User;
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.error.domain.exception.FieldValidationException;
 import fr.avenirsesr.portfolio.common.file.domain.exception.FileNotFoundException;
 import fr.avenirsesr.portfolio.common.file.domain.exception.FileTypeNotSupportedException;
@@ -42,11 +43,13 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.ActivityUpdatedNotification;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.parameters.ActivityModifiedParameters;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
+import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
@@ -105,6 +108,7 @@ class ActivityServiceImplTest {
   @Mock private ActivityRepository activityRepository;
   @Mock private ActivityDraftRepository activityDraftRepository;
   @Mock private LoggedInUserService loggedInUserService;
+  @Mock private StatisticEventEmitter statisticEventEmitter;
   @Mock private DeclaredActivityService declaredActivityService;
   @Mock private StaffActivityOverviewRepository staffActivityOverviewRepository;
   @Mock private NotificationService notificationService;
@@ -1240,6 +1244,13 @@ class ActivityServiceImplTest {
 
               verify(activityRepository).save(any(Activity.class));
               verify(activityDraftRepository).removeFromDatabase(draft);
+              verify(statisticEventEmitter)
+                  .emit(
+                      eq(EStatisticEventType.ACTIVITY_PUBLISHED),
+                      any(),
+                      eq(EUserCategory.STAFF),
+                      eq("ACTIVITY"),
+                      eq(draftId));
             }
 
             @Test
@@ -1541,6 +1552,7 @@ class ActivityServiceImplTest {
           activityService.publish(activityId);
 
           verify(existingActivity).setStatus(EActivityStatus.PUBLISHED);
+          verifyNoInteractions(statisticEventEmitter);
         }
 
         @Test
