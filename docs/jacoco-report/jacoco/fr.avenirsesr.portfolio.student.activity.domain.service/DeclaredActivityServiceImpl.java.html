@@ -818,8 +818,8 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   }
 
   private List&lt;UUID&gt; findFeedbackPresenceByDeclaredActivityId(List&lt;UUID&gt; declaredActivityIds) {
-<span class="fc bfc" id="L821" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
-<span class="fc" id="L822">      return List.of();</span>
+<span class="pc bpc" id="L821" title="1 of 2 branches missed.">    if (declaredActivityIds.isEmpty()) {</span>
+<span class="nc" id="L822">      return List.of();</span>
     }
 
 <span class="fc" id="L825">    return feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(declaredActivityIds);</span>
