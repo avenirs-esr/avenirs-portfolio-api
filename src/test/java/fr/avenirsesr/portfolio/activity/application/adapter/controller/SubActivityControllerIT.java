@@ -1550,6 +1550,62 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
       }
 
       @Test
+      void thenATraceShouldBeAssociatedWithTheActivityAndItsSubActivityFromTheTrace()
+          throws Exception {
+        BddLogger.when("the student associates a trace with the activity and its sub-activity");
+        var traceId = createTrace("Trace associée depuis la trace");
+        var traceAssociations =
+            readJson(
+                    associateDeclaredActivities(
+                            traceId, List.of(declaredActivityId, subDeclaredActivityId))
+                        .expectStatus()
+                        .isOk()
+                        .expectBody(String.class)
+                        .returnResult()
+                        .getResponseBody())
+                .get("declaredActivityAssociations");
+
+        BddLogger.then("the trace should list the activity with its sub-activity under it");
+        assertThat(traceAssociations).hasSize(1);
+        var mainAssociation = traceAssociations.get(0);
+        assertThat(mainAssociation.get("associationId").isNull()).isFalse();
+        assertThat(mainAssociation.get("declaredActivity").get("id").asText())
+            .isEqualTo(declaredActivityId.toString());
+        assertThat(mainAssociation.get("subAssociations")).hasSize(1);
+        var subAssociation = mainAssociation.get("subAssociations").get(0);
+        assertThat(subAssociation.get("subDeclaredActivity").get("id").asText())
+            .isEqualTo(subDeclaredActivityId.toString());
+
+        BddLogger.and("the sub-activity should list the trace");
+        assertThat(
+                associationsOf("DECLARED_ACTIVITY", subDeclaredActivityId, false)
+                    .get("traceAssociations")
+                    .get(0)
+                    .get("trace")
+                    .get("id")
+                    .asText())
+            .isEqualTo(traceId.toString());
+
+        BddLogger.when("the student dissociates the sub-activity from the trace");
+        unassociateFromTrace(
+                traceId, List.of(UUID.fromString(subAssociation.get("associationId").asText())))
+            .expectStatus()
+            .isNoContent();
+
+        BddLogger.then("only the association with the activity should remain");
+        var remainingAssociations =
+            associationsOf("TRACE", traceId, false).get("declaredActivityAssociations");
+        assertThat(remainingAssociations).hasSize(1);
+        assertThat(remainingAssociations.get(0).get("associationId").asText())
+            .isEqualTo(mainAssociation.get("associationId").asText());
+        assertThat(remainingAssociations.get(0).get("subAssociations")).isEmpty();
+        assertThat(
+                associationsOf("DECLARED_ACTIVITY", subDeclaredActivityId, false)
+                    .get("traceAssociations"))
+            .isEmpty();
+      }
+
+      @Test
       void thenTheTraceLimitOfTheSubActivityShouldNotDependOnTheMainOne() throws Exception {
         BddLogger.then("the sub-activity should report its own limit of traces");
         assertThat(traceLimitOf(subDeclaredActivityId).get("max").asInt()).isEqualTo(2);
@@ -1696,6 +1752,28 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
         return webTestClient
             .method(HttpMethod.DELETE)
             .uri(ASSOCIATIONS_PATH, "DECLARED_ACTIVITY", elementId)
+            .headers(studentHeaders())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("idsToDelete", associationIds))
+            .exchange();
+      }
+
+      private WebTestClient.ResponseSpec associateDeclaredActivities(
+          UUID traceId, List<UUID> declaredActivityIds) {
+        return webTestClient
+            .post()
+            .uri(ASSOCIATIONS_PATH + "/DECLARED_ACTIVITY", "TRACE", traceId)
+            .headers(studentHeaders())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("idsToAssociate", declaredActivityIds))
+            .exchange();
+      }
+
+      private WebTestClient.ResponseSpec unassociateFromTrace(
+          UUID traceId, List<UUID> associationIds) {
+        return webTestClient
+            .method(HttpMethod.DELETE)
+            .uri(ASSOCIATIONS_PATH, "TRACE", traceId)
             .headers(studentHeaders())
             .contentType(MediaType.APPLICATION_JSON)
             .bodyValue(Map.of("idsToDelete", associationIds))
