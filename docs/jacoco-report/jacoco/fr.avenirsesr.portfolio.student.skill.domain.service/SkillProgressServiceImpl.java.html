@@ -97,7 +97,7 @@ public class SkillProgressServiceImpl implements SkillProgressService {
 
 <span class="fc" id="L98">    SkillProgress savedSkillProgress = skillProgressRepository.save(skillProgress);</span>
 <span class="fc" id="L99">    statisticEventEmitter.emit(</span>
-        EStatisticEventType.SKILL_DECLARED,
+        EStatisticEventType.SKILL_ADDED,
 <span class="fc" id="L101">        student.getUser(),</span>
         EUserCategory.STUDENT,
         &quot;SKILL&quot;,

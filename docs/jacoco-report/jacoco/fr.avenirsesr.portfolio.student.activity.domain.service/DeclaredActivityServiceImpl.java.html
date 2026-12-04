@@ -399,7 +399,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 <span class="fc bfc" id="L399" title="All 2 branches covered.">    if (!alreadySent) {</span>
 <span class="fc" id="L400">      notificationService.notify(new AssessmentSentNotification(studentUser, declaredActivity));</span>
 <span class="fc" id="L401">      statisticEventEmitter.emit(</span>
-          EStatisticEventType.EVALUATION_SUBMITTED,
+          EStatisticEventType.ASSESSMENT_SUBMITTED,
 <span class="fc" id="L403">          staff.getUser(),</span>
           EUserCategory.STAFF,
           &quot;DECLARED_ACTIVITY&quot;,
