@@ -278,6 +278,7 @@ public class TransactionalActivityService implements ActivityService {
   }
 
   @Override
+  @Transactional
   public void deleteDraftBanner(UUID activityDraftId) {
     delegate.deleteDraftBanner(activityDraftId);
   }
