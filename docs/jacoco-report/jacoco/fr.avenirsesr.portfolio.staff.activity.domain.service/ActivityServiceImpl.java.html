@@ -1345,115 +1345,113 @@ public class ActivityServiceImpl implements ActivityService {
 <span class="fc" id="L1345">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
 <span class="fc" id="L1346">    requireMainActivity(draft);</span>
 <span class="fc" id="L1347">    var bannerId = draft.getBanner().map(File::getId).orElse(null);</span>
-
-<span class="fc" id="L1349">    draft.setBanner(null);</span>
-
-<span class="fc" id="L1351">    activityDraftRepository.save(draft);</span>
-<span class="pc bpc" id="L1352" title="1 of 2 branches missed.">    if (bannerId != null) {</span>
-<span class="fc" id="L1353">      fileResourceService.delete(bannerId);</span>
+<span class="fc" id="L1348">    draft.setBanner(null);</span>
+<span class="fc" id="L1349">    activityDraftRepository.save(draft);</span>
+<span class="pc bpc" id="L1350" title="1 of 2 branches missed.">    if (bannerId != null) {</span>
+<span class="fc" id="L1351">      fileResourceService.delete(bannerId);</span>
     }
-<span class="fc" id="L1355">  }</span>
+<span class="fc" id="L1353">  }</span>
 
   @Override
   public File addDraftFile(
       UUID activityDraftId, String fileName, String mimeType, long size, FileContent content) {
-<span class="fc" id="L1360">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="fc bfc" id="L1361" title="All 2 branches covered.">    if (!ALLOWED_DRAFT_FILE_TYPES.contains(EFileType.fromMimeType(mimeType))) {</span>
-<span class="fc" id="L1362">      throw new FileTypeNotSupportedException();</span>
+<span class="fc" id="L1358">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="fc bfc" id="L1359" title="All 2 branches covered.">    if (!ALLOWED_DRAFT_FILE_TYPES.contains(EFileType.fromMimeType(mimeType))) {</span>
+<span class="fc" id="L1360">      throw new FileTypeNotSupportedException();</span>
     }
-<span class="fc" id="L1364">    var file = fileResourceService.upload(fileName, mimeType, size, content, true);</span>
-<span class="fc" id="L1365">    draft.addFile(file);</span>
-<span class="fc" id="L1366">    activityDraftRepository.save(draft);</span>
-<span class="fc" id="L1367">    return file;</span>
+<span class="fc" id="L1362">    var file = fileResourceService.upload(fileName, mimeType, size, content, true);</span>
+<span class="fc" id="L1363">    draft.addFile(file);</span>
+<span class="fc" id="L1364">    activityDraftRepository.save(draft);</span>
+<span class="fc" id="L1365">    return file;</span>
   }
 
   @Override
   public void deleteDraftFile(UUID activityDraftId, UUID fileId) {
-<span class="nc" id="L1372">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
-<span class="nc" id="L1373">    requireFileAttached(draft.getFiles(), fileId);</span>
-<span class="nc" id="L1374">    draft.removeFile(fileId);</span>
-<span class="nc" id="L1375">    activityDraftRepository.save(draft);</span>
-<span class="nc" id="L1376">    var stillUsedByPublishedActivity =</span>
+<span class="nc" id="L1370">    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);</span>
+<span class="nc" id="L1371">    requireFileAttached(draft.getFiles(), fileId);</span>
+<span class="nc" id="L1372">    draft.removeFile(fileId);</span>
+<span class="nc" id="L1373">    activityDraftRepository.save(draft);</span>
+<span class="nc" id="L1374">    var stillUsedByPublishedActivity =</span>
         activityRepository
-<span class="nc" id="L1378">            .findById(activityDraftId)</span>
-<span class="nc" id="L1379">            .map(activity -&gt; activity.getFiles().stream().anyMatch(f -&gt; f.getId().equals(fileId)))</span>
-<span class="nc" id="L1380">            .orElse(false);</span>
-<span class="nc bnc" id="L1381" title="All 2 branches missed.">    if (!stillUsedByPublishedActivity) {</span>
-<span class="nc" id="L1382">      fileResourceService.delete(fileId);</span>
+<span class="nc" id="L1376">            .findById(activityDraftId)</span>
+<span class="nc" id="L1377">            .map(activity -&gt; activity.getFiles().stream().anyMatch(f -&gt; f.getId().equals(fileId)))</span>
+<span class="nc" id="L1378">            .orElse(false);</span>
+<span class="nc bnc" id="L1379" title="All 2 branches missed.">    if (!stillUsedByPublishedActivity) {</span>
+<span class="nc" id="L1380">      fileResourceService.delete(fileId);</span>
     }
-<span class="nc" id="L1384">  }</span>
+<span class="nc" id="L1382">  }</span>
 
   @Override
   public FileDownload downloadActivityFile(UUID activityId, UUID fileId) {
-<span class="fc" id="L1388">    var activity =</span>
-<span class="fc" id="L1389">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
-<span class="fc bfc" id="L1390" title="All 2 branches covered.">    if (!canDownloadActivityFiles(activity)) {</span>
-<span class="fc" id="L1391">      throw new UserNotAuthorizedException();</span>
+<span class="fc" id="L1386">    var activity =</span>
+<span class="fc" id="L1387">        activityRepository.findById(activityId).orElseThrow(ActivityNotFoundException::new);</span>
+<span class="fc bfc" id="L1388" title="All 2 branches covered.">    if (!canDownloadActivityFiles(activity)) {</span>
+<span class="fc" id="L1389">      throw new UserNotAuthorizedException();</span>
     }
-<span class="fc" id="L1393">    requireFileAttached(activity.getFiles(), fileId);</span>
-<span class="fc" id="L1394">    return fileResourceService.download(fileId);</span>
+<span class="fc" id="L1391">    requireFileAttached(activity.getFiles(), fileId);</span>
+<span class="fc" id="L1392">    return fileResourceService.download(fileId);</span>
   }
 
   @Override
   public FileDownload downloadDraftFile(UUID activityDraftId, UUID fileId) {
-<span class="fc" id="L1399">    var draft = getDraftWithAnyRight(activityDraftId, EActivityRight.MANAGEMENT_RIGHTS);</span>
-<span class="fc" id="L1400">    requireFileAttached(draft.getFiles(), fileId);</span>
-<span class="fc" id="L1401">    return fileResourceService.download(fileId);</span>
+<span class="fc" id="L1397">    var draft = getDraftWithAnyRight(activityDraftId, EActivityRight.MANAGEMENT_RIGHTS);</span>
+<span class="fc" id="L1398">    requireFileAttached(draft.getFiles(), fileId);</span>
+<span class="fc" id="L1399">    return fileResourceService.download(fileId);</span>
   }
 
   private boolean canDownloadActivityFiles(Activity activity) {
-<span class="fc bfc" id="L1405" title="All 2 branches covered.">    if (isLoggedInUserStaff()) {</span>
-<span class="fc" id="L1406">      return true;</span>
+<span class="fc bfc" id="L1403" title="All 2 branches covered.">    if (isLoggedInUserStaff()) {</span>
+<span class="fc" id="L1404">      return true;</span>
     }
-<span class="fc" id="L1408">    return studentRepository</span>
-<span class="fc" id="L1409">        .findById(loggedInUserService.getLoggedInUser().getId())</span>
-<span class="fc" id="L1410">        .map(student -&gt; declaredActivityService.isEnrolled(getMainActivityOf(activity), student))</span>
-<span class="fc" id="L1411">        .orElse(false);</span>
+<span class="fc" id="L1406">    return studentRepository</span>
+<span class="fc" id="L1407">        .findById(loggedInUserService.getLoggedInUser().getId())</span>
+<span class="fc" id="L1408">        .map(student -&gt; declaredActivityService.isEnrolled(getMainActivityOf(activity), student))</span>
+<span class="fc" id="L1409">        .orElse(false);</span>
   }
 
   private void requireFileAttached(List&lt;File&gt; files, UUID fileId) {
-<span class="fc bfc" id="L1415" title="All 2 branches covered.">    if (files.stream().noneMatch(file -&gt; file.getId().equals(fileId))) {</span>
-<span class="fc" id="L1416">      throw new FileNotFoundException();</span>
+<span class="fc bfc" id="L1413" title="All 2 branches covered.">    if (files.stream().noneMatch(file -&gt; file.getId().equals(fileId))) {</span>
+<span class="fc" id="L1414">      throw new FileNotFoundException();</span>
     }
-<span class="fc" id="L1418">  }</span>
+<span class="fc" id="L1416">  }</span>
 
   private boolean isLoggedInUserStaff() {
     try {
-<span class="pc bpc" id="L1422" title="1 of 2 branches missed.">      return loggedInUserService.getLoggedInStaff() != null;</span>
-<span class="fc" id="L1423">    } catch (UserIsNotStaffException e) {</span>
-<span class="fc" id="L1424">      return false;</span>
+<span class="pc bpc" id="L1420" title="1 of 2 branches missed.">      return loggedInUserService.getLoggedInStaff() != null;</span>
+<span class="fc" id="L1421">    } catch (UserIsNotStaffException e) {</span>
+<span class="fc" id="L1422">      return false;</span>
     }
   }
 
   private ActivityDraft getDraftWithRight(UUID activityDraftId, EActivityRight right) {
-<span class="fc" id="L1429">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L1430">    var draft =</span>
+<span class="fc" id="L1427">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1428">    var draft =</span>
         activityDraftRepository
-<span class="fc" id="L1432">            .findById(activityDraftId)</span>
-<span class="fc" id="L1433">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc" id="L1434">    activityAuthorizationService.checkDraftRight(</span>
-<span class="fc" id="L1435">        staff, draft.getMainActivityId().orElse(activityDraftId), right);</span>
-<span class="fc" id="L1436">    return draft;</span>
+<span class="fc" id="L1430">            .findById(activityDraftId)</span>
+<span class="fc" id="L1431">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L1432">    activityAuthorizationService.checkDraftRight(</span>
+<span class="fc" id="L1433">        staff, draft.getMainActivityId().orElse(activityDraftId), right);</span>
+<span class="fc" id="L1434">    return draft;</span>
   }
 
   private ActivityDraft getDraftWithAnyRight(UUID activityDraftId, Set&lt;EActivityRight&gt; rights) {
-<span class="fc" id="L1440">    var staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L1441">    var draft =</span>
+<span class="fc" id="L1438">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1439">    var draft =</span>
         activityDraftRepository
-<span class="fc" id="L1443">            .findById(activityDraftId)</span>
-<span class="fc" id="L1444">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
-<span class="fc" id="L1445">    activityAuthorizationService.checkAnyDraftRight(</span>
-<span class="fc" id="L1446">        staff, draft.getMainActivityId().orElse(activityDraftId), rights);</span>
-<span class="fc" id="L1447">    return draft;</span>
+<span class="fc" id="L1441">            .findById(activityDraftId)</span>
+<span class="fc" id="L1442">            .orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L1443">    activityAuthorizationService.checkAnyDraftRight(</span>
+<span class="fc" id="L1444">        staff, draft.getMainActivityId().orElse(activityDraftId), rights);</span>
+<span class="fc" id="L1445">    return draft;</span>
   }
 
   @Override
   public PagedResult&lt;Activity&gt; getActivitiesWithFeedbacks(
       List&lt;EFeedbackStatus&gt; statuses, PageCriteria pageCriteria) {
-<span class="fc" id="L1453">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1451">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
     var statusArray =
-<span class="fc bfc" id="L1455" title="All 2 branches covered.">        statuses == null ? new EFeedbackStatus[0] : statuses.toArray(EFeedbackStatus[]::new);</span>
-<span class="fc" id="L1456">    return activityRepository.findWithFeedbacks(staff.getId(), pageCriteria, statusArray);</span>
+<span class="fc bfc" id="L1453" title="All 2 branches covered.">        statuses == null ? new EFeedbackStatus[0] : statuses.toArray(EFeedbackStatus[]::new);</span>
+<span class="fc" id="L1454">    return activityRepository.findWithFeedbacks(staff.getId(), pageCriteria, statusArray);</span>
   }
 
   @Override
@@ -1461,27 +1459,27 @@ public class ActivityServiceImpl implements ActivityService {
       List&lt;EActivityAssessmentStatus&gt; statuses,
       List&lt;EActivityAssessmentType&gt; types,
       PageCriteria pageCriteria) {
-<span class="fc bfc" id="L1464" title="All 2 branches covered.">    if (!activityAuthorizationService.hasLoggedInStaffAuthorizationOnAnyActivity(</span>
+<span class="fc bfc" id="L1462" title="All 2 branches covered.">    if (!activityAuthorizationService.hasLoggedInStaffAuthorizationOnAnyActivity(</span>
         EActivityRight.EVALUATION)) {
-<span class="fc" id="L1466">      return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L1467">          List.of(), new PageInfo(pageCriteria.page(), pageCriteria.pageSize(), 0));</span>
+<span class="fc" id="L1464">      return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L1465">          List.of(), new PageInfo(pageCriteria.page(), pageCriteria.pageSize(), 0));</span>
     }
 
-<span class="fc" id="L1470">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L1471">    var pagedResult =</span>
-<span class="fc" id="L1472">        declaredActivityService.getDeclaredActivitiesToAssessBy(</span>
+<span class="fc" id="L1468">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L1469">    var pagedResult =</span>
+<span class="fc" id="L1470">        declaredActivityService.getDeclaredActivitiesToAssessBy(</span>
             staff, statuses, types, pageCriteria);
-<span class="fc" id="L1474">    var statusByDeclaredActivity =</span>
-<span class="fc" id="L1475">        declaredActivityService.getDeclaredActivityStatus(pagedResult.content());</span>
+<span class="fc" id="L1472">    var statusByDeclaredActivity =</span>
+<span class="fc" id="L1473">        declaredActivityService.getDeclaredActivityStatus(pagedResult.content());</span>
 
-<span class="fc" id="L1477">    return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L1478">        pagedResult.content().stream()</span>
-<span class="fc" id="L1479">            .map(</span>
+<span class="fc" id="L1475">    return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L1476">        pagedResult.content().stream()</span>
+<span class="fc" id="L1477">            .map(</span>
                 declaredActivity -&gt;
-<span class="fc" id="L1481">                    new DeclaredActivityToAssessData(</span>
-<span class="fc" id="L1482">                        declaredActivity, statusByDeclaredActivity.get(declaredActivity)))</span>
-<span class="fc" id="L1483">            .toList(),</span>
-<span class="fc" id="L1484">        pagedResult.pageInfo());</span>
+<span class="fc" id="L1479">                    new DeclaredActivityToAssessData(</span>
+<span class="fc" id="L1480">                        declaredActivity, statusByDeclaredActivity.get(declaredActivity)))</span>
+<span class="fc" id="L1481">            .toList(),</span>
+<span class="fc" id="L1482">        pagedResult.pageInfo());</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

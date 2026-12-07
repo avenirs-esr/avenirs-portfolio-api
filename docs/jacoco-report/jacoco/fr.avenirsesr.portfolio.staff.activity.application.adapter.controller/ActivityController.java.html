@@ -511,12 +511,12 @@ public class ActivityController {
   @DeleteMapping(&quot;/draft/{activityDraftId}/banner&quot;)
   public ResponseEntity&lt;Void&gt; deleteDraftBanner(
       Principal principal, @PathVariable UUID activityDraftId) {
-<span class="nc" id="L514">    log.debug(</span>
+<span class="fc" id="L514">    log.debug(</span>
         &quot;Received request to delete banner of activity draft [{}] by user [{}]&quot;,
         activityDraftId,
-<span class="nc" id="L517">        principal.getName());</span>
-<span class="nc" id="L518">    activityService.deleteDraftBanner(activityDraftId);</span>
-<span class="nc" id="L519">    return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L517">        principal.getName());</span>
+<span class="fc" id="L518">    activityService.deleteDraftBanner(activityDraftId);</span>
+<span class="fc" id="L519">    return ResponseEntity.noContent().build();</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
