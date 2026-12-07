@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -3541,6 +3542,19 @@ class ActivityServiceImplTest {
 
           verify(activityDraftRepository, never()).save(sourceDraft);
           verify(activityDraftRepository, never()).removeFromDatabase(any());
+        }
+
+        @Test
+        void shouldDetachBannerBeforeDeletingFile() {
+          var banner = aFile();
+          var draft = aDraft(banner, List.of());
+          when(activityDraftRepository.findById(activityId)).thenReturn(Optional.of(draft));
+          when(activityDraftRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+          activityService.deleteDraftBanner(activityId);
+          InOrder inOrder = inOrder(activityDraftRepository, fileResourceService);
+          inOrder.verify(activityDraftRepository).save(argThat(d -> d.getBanner().isEmpty()));
+          inOrder.verify(fileResourceService).delete(banner.getId());
         }
 
         @Test

@@ -5186,4 +5186,41 @@ class ActivityControllerIT extends ContainerConfigurationTest {
         .expectStatus()
         .isForbidden();
   }
+
+  @Nested
+  class WhenDeletingADrfatBanner {
+    private UUID draftId;
+
+    @BeforeEach
+    void setupWhen() throws Exception {
+      BddLogger.when("performing a DELETE on " + DRAFT_BANNER_PATH);
+      draftId = createDraftAndGetId("activite avec banner");
+      uploadDraftBanner(draftId);
+    }
+
+    @Test
+    void thenItShouldRemoveBanner() {
+      BddLogger.then("the banner file is removed and the draft no longer references it");
+      webTestClient
+          .delete()
+          .uri(DRAFT_BANNER_PATH, draftId)
+          .header(AvenirsSecurityHeaders.SIGNED_CONTEXT, staffPayload)
+          .header(AvenirsSecurityHeaders.CONTEXT_SIGNATURE, staffSignature)
+          .exchange()
+          .expectStatus()
+          .isNoContent();
+
+      webTestClient
+          .get()
+          .uri(CONTENT_PATH, "DRAFT", draftId)
+          .header(AvenirsSecurityHeaders.SIGNED_CONTEXT, staffPayload)
+          .header(AvenirsSecurityHeaders.CONTEXT_SIGNATURE, staffSignature)
+          .exchange()
+          .expectStatus()
+          .isOk()
+          .expectBody()
+          .jsonPath("$.banner.id")
+          .doesNotExist();
+    }
+  }
 }

@@ -1344,9 +1344,10 @@ public class ActivityServiceImpl implements ActivityService {
   public void deleteDraftBanner(UUID activityDraftId) {
     var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);
     requireMainActivity(draft);
-    draft.getBanner().ifPresent(banner -> fileResourceService.delete(banner.getId()));
+    var banner = draft.getBanner();
     draft.setBanner(null);
     activityDraftRepository.save(draft);
+    banner.ifPresent(file -> fileResourceService.delete(file.getId()));
   }
 
   @Override
