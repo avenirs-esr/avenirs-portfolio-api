@@ -1345,9 +1345,25 @@ public class ActivityServiceImpl implements ActivityService {
     var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);
     requireMainActivity(draft);
     var banner = draft.getBanner();
+    var bannerId = banner.map(File::getId).orElse(null);
+
     draft.setBanner(null);
     activityDraftRepository.save(draft);
-    banner.ifPresent(file -> fileResourceService.delete(file.getId()));
+
+    if (bannerId == null) {
+      return;
+    }
+    var stillUsedByPublishedActivity =
+        activityRepository
+            .findById(activityDraftId)
+            .flatMap(Activity::getBanner)
+            .map(File::getId)
+            .map(bannerId::equals)
+            .orElse(false);
+
+    if (!stillUsedByPublishedActivity) {
+      banner.ifPresent(file -> fileResourceService.delete(file.getId()));
+    }
   }
 
   @Override
