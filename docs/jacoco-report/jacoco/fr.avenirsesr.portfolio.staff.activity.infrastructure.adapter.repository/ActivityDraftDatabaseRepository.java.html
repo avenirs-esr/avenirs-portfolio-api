@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ActivityDraftDatabaseRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-api</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.repository</a> &gt; <span class="el_source">ActivityDraftDatabaseRepository.java</span></div><h1>ActivityDraftDatabaseRepository.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.repository;
 
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
+import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.model.FileEntity;
+import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityDraftNotFoundException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftRepository;
 import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.mapper.ActivityDraftMapper;
 import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.model.ActivityDraftEntity;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -18,39 +22,60 @@ public class ActivityDraftDatabaseRepository
     extends GenericJpaRepositoryAdapter&lt;ActivityDraft, ActivityDraftEntity&gt;
     implements ActivityDraftRepository {
   private final ActivityDraftJpaRepository activityDraftJpaRepository;
+  @PersistenceContext private EntityManager entityManager;
 
   protected ActivityDraftDatabaseRepository(ActivityDraftJpaRepository jpaRepository) {
-<span class="fc" id="L23">    super(jpaRepository, jpaRepository, ActivityDraftEntity.class, ActivityDraftMapper.INSTANCE);</span>
-<span class="fc" id="L24">    this.activityDraftJpaRepository = jpaRepository;</span>
-<span class="fc" id="L25">  }</span>
+<span class="fc" id="L28">    super(jpaRepository, jpaRepository, ActivityDraftEntity.class, ActivityDraftMapper.INSTANCE);</span>
+<span class="fc" id="L29">    this.activityDraftJpaRepository = jpaRepository;</span>
+<span class="fc" id="L30">  }</span>
 
   @Override
   public boolean existsById(UUID id) {
-<span class="fc" id="L29">    return jpaRepository.existsById(id);</span>
+<span class="fc" id="L34">    return jpaRepository.existsById(id);</span>
   }
 
   @Override
   public boolean existsSubActivityById(UUID id) {
-<span class="fc" id="L34">    return activityDraftJpaRepository.existsByIdAndMainActivityIdIsNotNull(id);</span>
+<span class="fc" id="L39">    return activityDraftJpaRepository.existsByIdAndMainActivityIdIsNotNull(id);</span>
   }
 
   @Override
   public List&lt;ActivityDraft&gt; findAllSubActivitiesOf(UUID mainActivityId) {
-<span class="fc" id="L39">    return ActivityNode.orderedFrom(</span>
+<span class="fc" id="L44">    return ActivityNode.orderedFrom(</span>
         mainActivityId,
-<span class="fc" id="L41">        activityDraftJpaRepository.findAllByMainActivityId(mainActivityId).stream()</span>
-<span class="fc" id="L42">            .map(ActivityDraftMapper.INSTANCE::toDomain)</span>
-<span class="fc" id="L43">            .toList());</span>
+<span class="fc" id="L46">        activityDraftJpaRepository.findAllByMainActivityId(mainActivityId).stream()</span>
+<span class="fc" id="L47">            .map(ActivityDraftMapper.INSTANCE::toDomain)</span>
+<span class="fc" id="L48">            .toList());</span>
   }
 
   @Override
   public Map&lt;UUID, UUID&gt; findMainActivityIdsOfSubActivities(Collection&lt;UUID&gt; ids) {
-<span class="pc bpc" id="L48" title="1 of 2 branches missed.">    if (ids.isEmpty()) {</span>
-<span class="nc" id="L49">      return Map.of();</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">    if (ids.isEmpty()) {</span>
+<span class="nc" id="L54">      return Map.of();</span>
     }
-<span class="fc" id="L51">    return activityDraftJpaRepository.findAllByIdInAndMainActivityIdIsNotNull(ids).stream()</span>
-<span class="fc" id="L52">        .collect(</span>
-<span class="fc" id="L53">            Collectors.toMap(ActivityDraftEntity::getId, ActivityDraftEntity::getMainActivityId));</span>
+<span class="fc" id="L56">    return activityDraftJpaRepository.findAllByIdInAndMainActivityIdIsNotNull(ids).stream()</span>
+<span class="fc" id="L57">        .collect(</span>
+<span class="fc" id="L58">            Collectors.toMap(ActivityDraftEntity::getId, ActivityDraftEntity::getMainActivityId));</span>
   }
+
+  @Override
+  public void removeFiles(UUID draftId, Collection&lt;UUID&gt; fileIds) {
+<span class="fc" id="L63">    ActivityDraftEntity draft =</span>
+<span class="fc" id="L64">        jpaRepository.findById(draftId).orElseThrow(ActivityDraftNotFoundException::new);</span>
+<span class="fc" id="L65">    draft.getFiles().removeIf(file -&gt; fileIds.contains(file.getId()));</span>
+<span class="fc" id="L66">  }</span>
+
+  @Override
+  public void addFiles(UUID draftId, Collection&lt;UUID&gt; fileIds) {
+<span class="fc" id="L70">    ActivityDraftEntity draft =</span>
+<span class="fc" id="L71">        jpaRepository.findById(draftId).orElseThrow(ActivityDraftNotFoundException::new);</span>
+
+<span class="fc" id="L73">    var existing = draft.getFiles().stream().map(FileEntity::getId).collect(Collectors.toSet());</span>
+
+<span class="fc" id="L75">    fileIds.stream()</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        .filter(id -&gt; !existing.contains(id))</span>
+<span class="fc" id="L77">        .map(id -&gt; entityManager.getReference(FileEntity.class, id))</span>
+<span class="fc" id="L78">        .forEach(draft.getFiles()::add);</span>
+<span class="fc" id="L79">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
