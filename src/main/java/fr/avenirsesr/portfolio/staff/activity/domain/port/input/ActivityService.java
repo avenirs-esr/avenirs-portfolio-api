@@ -8,6 +8,7 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.InactiveStudentData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
@@ -75,6 +76,8 @@ public interface ActivityService {
   List<SubActivityOverviewData> getSubActivityOverviews(UUID activityId);
 
   List<SubActivityOverviewData> getDraftSubActivityOverviews(UUID activityDraftId);
+
+  ActivityTargetsData resolveTargets(List<UUID> targetInstitutionIds, List<UUID> targetGroupIds);
 
   ActivityPresentationData getActivityPresentation(EActivityStatus activityStatus, UUID id);
 

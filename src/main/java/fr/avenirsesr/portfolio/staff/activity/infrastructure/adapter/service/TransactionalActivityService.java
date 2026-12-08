@@ -8,6 +8,7 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.InactiveStudentData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
@@ -144,6 +145,12 @@ public class TransactionalActivityService implements ActivityService {
   @Override
   public List<SubActivityOverviewData> getDraftSubActivityOverviews(UUID activityDraftId) {
     return delegate.getDraftSubActivityOverviews(activityDraftId);
+  }
+
+  @Override
+  public ActivityTargetsData resolveTargets(
+      List<UUID> targetInstitutionIds, List<UUID> targetGroupIds) {
+    return delegate.resolveTargets(targetInstitutionIds, targetGroupIds);
   }
 
   @Override

@@ -8,6 +8,8 @@ import fr.avenirsesr.portfolio.activity.infrastructure.fixture.ActivityFixture;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.application.adapter.mapper.OptionalMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityContentDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.GroupsResolutionDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.InstitutionsResolutionDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.SubActivityOverviewDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityContentDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
@@ -232,8 +234,8 @@ class DeclaredActivityPresentationDTOMapperTest {
         List.of(),
         List.of(),
         List.of(),
-        List.of(),
-        List.of(),
+        InstitutionsResolutionDTO.empty(),
+        GroupsResolutionDTO.empty(),
         false,
         null,
         null,

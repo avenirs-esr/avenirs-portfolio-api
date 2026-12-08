@@ -9,6 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.avenirsesr.portfolio.common.group.application.adapter.dto.GroupDTO;
+import fr.avenirsesr.portfolio.common.group.domain.model.enums.EGroupType;
+import fr.avenirsesr.portfolio.common.institution.application.adapter.dto.InstitutionDTO;
+import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
@@ -27,6 +31,8 @@ import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.Declared
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAssessmentStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.client.AccessClientStub;
+import fr.avenirsesr.portfolio.user.infrastructure.adapter.client.GroupClientStub;
+import fr.avenirsesr.portfolio.user.infrastructure.adapter.client.InstitutionClientStub;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -94,6 +100,8 @@ class ActivityControllerIT extends ContainerConfigurationTest {
   @Autowired private WebTestClient webTestClient;
   @Autowired private ObjectMapper objectMapper;
   @Autowired private AccessClientStub accessClientStub;
+  @Autowired private InstitutionClientStub institutionClientStub;
+  @Autowired private GroupClientStub groupClientStub;
 
   @Value("${user.student.payload}")
   private String studentPayload;
@@ -1870,14 +1878,22 @@ class ActivityControllerIT extends ContainerConfigurationTest {
       private static final UUID ALLOWED_GROUP_ID_2 = UUID.randomUUID();
       private static final UUID OUTSIDE_PERIMETER_INSTITUTION_ID = UUID.randomUUID();
       private static final UUID OUTSIDE_PERIMETER_GROUP_ID = UUID.randomUUID();
+      private static final UUID UNKNOWN_INSTITUTION_ID = UUID.randomUUID();
+      private static final UUID UNKNOWN_GROUP_ID = UUID.randomUUID();
+      private static final String KNOWN_INSTITUTION_NAME = "IUT de Rennes";
+      private static final String KNOWN_GROUP_NAME = "BUT Informatique";
 
       @BeforeEach
       void setupWhen() {
         BddLogger.when("performing a PATCH on " + DRAFT_UPDATE_PATH + " with targeting fields");
         accessClientStub.setStaffAffiliations(
             STAFF_ID,
-            List.of(ALLOWED_INSTITUTION_ID_1, ALLOWED_INSTITUTION_ID_2),
-            List.of(ALLOWED_GROUP_ID_1, ALLOWED_GROUP_ID_2));
+            List.of(ALLOWED_INSTITUTION_ID_1, ALLOWED_INSTITUTION_ID_2, UNKNOWN_INSTITUTION_ID),
+            List.of(ALLOWED_GROUP_ID_1, ALLOWED_GROUP_ID_2, UNKNOWN_GROUP_ID));
+        institutionClientStub.register(knownInstitution(ALLOWED_INSTITUTION_ID_1));
+        institutionClientStub.register(knownInstitution(ALLOWED_INSTITUTION_ID_2));
+        groupClientStub.register(knownGroup(ALLOWED_GROUP_ID_1));
+        groupClientStub.register(knownGroup(ALLOWED_GROUP_ID_2));
         TestTransaction.flagForCommit();
         TestTransaction.end();
       }
@@ -1926,10 +1942,22 @@ class ActivityControllerIT extends ContainerConfigurationTest {
             .expectStatus()
             .isOk()
             .expectBody()
-            .jsonPath("$.targetInstitutionIds[0]")
+            .jsonPath("$.targetInstitutions.resolved[0].id")
             .isEqualTo(ALLOWED_INSTITUTION_ID_1.toString())
-            .jsonPath("$.targetGroupIds[0]")
-            .isEqualTo(ALLOWED_GROUP_ID_1.toString());
+            .jsonPath("$.targetInstitutions.resolved[0].name")
+            .isEqualTo(KNOWN_INSTITUTION_NAME)
+            .jsonPath("$.targetInstitutions.resolved[0].type")
+            .isEqualTo(EInstitutionType.SECONDARY.name())
+            .jsonPath("$.targetInstitutions.unresolved")
+            .isEqualTo(List.of())
+            .jsonPath("$.targetGroups.resolved[0].id")
+            .isEqualTo(ALLOWED_GROUP_ID_1.toString())
+            .jsonPath("$.targetGroups.resolved[0].name")
+            .isEqualTo(KNOWN_GROUP_NAME)
+            .jsonPath("$.targetGroups.resolved[0].type")
+            .isEqualTo(EGroupType.PROGRAM.name())
+            .jsonPath("$.targetGroups.unresolved")
+            .isEqualTo(List.of());
       }
 
       @Test
@@ -1952,9 +1980,13 @@ class ActivityControllerIT extends ContainerConfigurationTest {
             .expectStatus()
             .isOk()
             .expectBody()
-            .jsonPath("$.targetInstitutionIds")
+            .jsonPath("$.targetInstitutions.resolved")
             .isEqualTo(List.of())
-            .jsonPath("$.targetGroupIds")
+            .jsonPath("$.targetInstitutions.unresolved")
+            .isEqualTo(List.of())
+            .jsonPath("$.targetGroups.resolved")
+            .isEqualTo(List.of())
+            .jsonPath("$.targetGroups.unresolved")
             .isEqualTo(List.of());
       }
 
@@ -1987,9 +2019,69 @@ class ActivityControllerIT extends ContainerConfigurationTest {
             .expectStatus()
             .isOk()
             .expectBody()
-            .jsonPath("$.targetInstitutionIds[0]")
+            .jsonPath("$.targetInstitutions.resolved[0].id")
             .isEqualTo(ALLOWED_INSTITUTION_ID_1.toString())
-            .jsonPath("$.targetGroupIds[0]")
+            .jsonPath("$.targetGroups.resolved[0].id")
+            .isEqualTo(ALLOWED_GROUP_ID_1.toString());
+      }
+
+      @Test
+      void thenItShouldListTheTargetsUnknownByTheBackOfficeApartByTheirId() throws Exception {
+        BddLogger.and("given a draft targeting known and unknown institutions and groups");
+        UUID draftId = createDraftAndGetId("Brouillon ciblant des cibles introuvables");
+        updateDraftTargeting(
+            draftId,
+            List.of(ALLOWED_INSTITUTION_ID_1, UNKNOWN_INSTITUTION_ID),
+            List.of(ALLOWED_GROUP_ID_1, UNKNOWN_GROUP_ID));
+
+        BddLogger.then("the unknown targets should be listed apart by their id");
+
+        webTestClient
+            .get()
+            .uri(CONTENT_PATH, "DRAFT", draftId)
+            .headers(ActivityControllerIT.this::addStaffHeaders)
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.targetInstitutions.resolved.length()")
+            .isEqualTo(1)
+            .jsonPath("$.targetInstitutions.resolved[0].id")
+            .isEqualTo(ALLOWED_INSTITUTION_ID_1.toString())
+            .jsonPath("$.targetInstitutions.unresolved")
+            .isEqualTo(List.of(UNKNOWN_INSTITUTION_ID.toString()))
+            .jsonPath("$.targetGroups.resolved.length()")
+            .isEqualTo(1)
+            .jsonPath("$.targetGroups.resolved[0].id")
+            .isEqualTo(ALLOWED_GROUP_ID_1.toString())
+            .jsonPath("$.targetGroups.unresolved")
+            .isEqualTo(List.of(UNKNOWN_GROUP_ID.toString()));
+      }
+
+      @Test
+      void thenThePublishedContentShouldExposeTheTargetsOfTheActivity() throws Exception {
+        BddLogger.and("given a published activity targeting an institution and a group");
+        UUID activityId = createDraftAndGetId("Activité publiée exposant son ciblage");
+        updateDraftTargeting(
+            activityId, List.of(ALLOWED_INSTITUTION_ID_1), List.of(ALLOWED_GROUP_ID_1));
+        fillDraftWithSummaryAndDescription(activityId);
+        publishDraft(activityId);
+
+        BddLogger.then("the published content should expose the targets of the activity");
+
+        webTestClient
+            .get()
+            .uri(CONTENT_PATH, "PUBLISHED", activityId)
+            .headers(ActivityControllerIT.this::addStaffHeaders)
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.targetInstitutions.resolved[0].id")
+            .isEqualTo(ALLOWED_INSTITUTION_ID_1.toString())
+            .jsonPath("$.targetGroups.resolved[0].id")
             .isEqualTo(ALLOWED_GROUP_ID_1.toString());
       }
 
@@ -2143,7 +2235,7 @@ class ActivityControllerIT extends ContainerConfigurationTest {
             .expectStatus()
             .isOk()
             .expectBody()
-            .jsonPath("$.targetInstitutionIds.length()")
+            .jsonPath("$.targetInstitutions.resolved.length()")
             .isEqualTo(2);
       }
 
@@ -2234,6 +2326,14 @@ class ActivityControllerIT extends ContainerConfigurationTest {
             .exchange()
             .expectStatus()
             .isOk();
+      }
+
+      private InstitutionDTO knownInstitution(UUID id) {
+        return new InstitutionDTO(id, KNOWN_INSTITUTION_NAME, EInstitutionType.SECONDARY, null);
+      }
+
+      private GroupDTO knownGroup(UUID id) {
+        return new GroupDTO(id, KNOWN_GROUP_NAME, EGroupType.PROGRAM, null, null, 0);
       }
     }
 

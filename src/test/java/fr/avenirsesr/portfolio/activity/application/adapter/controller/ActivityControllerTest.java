@@ -21,6 +21,8 @@ import fr.avenirsesr.portfolio.common.data.application.adapter.response.PagedRes
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionData;
+import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.application.adapter.mapper.FileDTOMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.controller.ActivityController;
@@ -29,6 +31,8 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityCo
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityFeedbacksPreviewDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityOverviewDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityStaffOverviewDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.GroupsResolutionDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.InstitutionsResolutionDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.StaffInfoDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityAuthorizationDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityContentDtoMapper;
@@ -42,7 +46,9 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.StaffA
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.response.ActivityDraftCreationResponse;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityAuthorizationDefinition;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.TargetResolutionData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAuthorization;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
@@ -787,8 +793,8 @@ class ActivityControllerTest {
             List.of(),
             List.of(),
             List.of(),
-            List.of(),
-            List.of(),
+            InstitutionsResolutionDTO.empty(),
+            GroupsResolutionDTO.empty(),
             false,
             null,
             null,
@@ -800,6 +806,9 @@ class ActivityControllerTest {
     when(activityService.getMainActivityOf(activity)).thenReturn(activity);
     when(activityService.hasEnrolledStudents(activityId)).thenReturn(true);
     when(fileDTOMapper.toFileDTOs(activity.getFiles(), null)).thenReturn(List.of());
+    when(activityService.resolveTargets(
+            activity.getTargetInstitutionIds(), activity.getTargetGroupIds()))
+        .thenReturn(ActivityTargetsData.empty());
     when(activityContentDtoMapper.toDTO(
             activity,
             activity.getStatus(),
@@ -807,7 +816,8 @@ class ActivityControllerTest {
             true,
             Set.of(EActivityRight.EDIT),
             List.of(),
-            List.of()))
+            List.of(),
+            ActivityTargetsData.empty()))
         .thenReturn(dto);
     when(activityAuthorizationService.getLoggedInStaffRights(activityId))
         .thenReturn(Set.of(EActivityRight.EDIT));
@@ -827,7 +837,8 @@ class ActivityControllerTest {
             true,
             Set.of(EActivityRight.EDIT),
             List.of(),
-            List.of());
+            List.of(),
+            ActivityTargetsData.empty());
   }
 
   @Test
@@ -853,8 +864,8 @@ class ActivityControllerTest {
             List.of(),
             List.of(),
             List.of(),
-            List.of(),
-            List.of(),
+            InstitutionsResolutionDTO.empty(),
+            GroupsResolutionDTO.empty(),
             false,
             null,
             null,
@@ -866,6 +877,9 @@ class ActivityControllerTest {
     when(activityService.getMainActivityOf(activity)).thenReturn(activity);
     when(activityService.hasEnrolledStudents(activityId)).thenReturn(false);
     when(fileDTOMapper.toFileDTOs(activity.getFiles(), null)).thenReturn(List.of());
+    when(activityService.resolveTargets(
+            activity.getTargetInstitutionIds(), activity.getTargetGroupIds()))
+        .thenReturn(ActivityTargetsData.empty());
     when(activityContentDtoMapper.toDTO(
             activity,
             activity.getStatus(),
@@ -873,7 +887,8 @@ class ActivityControllerTest {
             false,
             Set.of(EActivityRight.EDIT),
             List.of(),
-            List.of()))
+            List.of(),
+            ActivityTargetsData.empty()))
         .thenReturn(dto);
     when(activityAuthorizationService.getLoggedInStaffRights(activityId))
         .thenReturn(Set.of(EActivityRight.EDIT));
@@ -893,7 +908,8 @@ class ActivityControllerTest {
             false,
             Set.of(EActivityRight.EDIT),
             List.of(),
-            List.of());
+            List.of(),
+            ActivityTargetsData.empty());
   }
 
   @Test
@@ -911,7 +927,14 @@ class ActivityControllerTest {
     BddLogger.then("hasEnrolledStudent should be computed on the main activity");
     verify(activityContentDtoMapper)
         .toDTO(
-            eq(activity), eq(mainActivity.getStatus()), eq(false), eq(true), any(), any(), any());
+            eq(activity),
+            eq(mainActivity.getStatus()),
+            eq(false),
+            eq(true),
+            any(),
+            any(),
+            any(),
+            any());
     verify(activityService, never()).hasEnrolledStudents(subActivityId);
   }
 
@@ -939,8 +962,8 @@ class ActivityControllerTest {
             List.of(),
             List.of(),
             List.of(),
-            List.of(),
-            List.of(),
+            InstitutionsResolutionDTO.empty(),
+            GroupsResolutionDTO.empty(),
             false,
             null,
             null,
@@ -954,7 +977,10 @@ class ActivityControllerTest {
     when(draft.getFiles()).thenReturn(List.of());
     when(fileDTOMapper.toFileDTOs(List.of(), null)).thenReturn(List.of());
     when(activityAuthorizationService.getLoggedInStaffDraftRights(any())).thenReturn(Set.of());
-    when(activityContentDtoMapper.toDTO(draft, true, Set.of(), List.of(), List.of()))
+    when(activityService.resolveTargets(List.of(), List.of()))
+        .thenReturn(ActivityTargetsData.empty());
+    when(activityContentDtoMapper.toDTO(
+            draft, true, Set.of(), List.of(), List.of(), ActivityTargetsData.empty()))
         .thenReturn(dto);
 
     BddLogger.when("getting the activity content for status DRAFT");
@@ -967,7 +993,8 @@ class ActivityControllerTest {
     assertEquals(200, response.getStatusCode().value());
     assertEquals(dto, response.getBody());
     verify(activityService).hasEnrolledStudents(draftId);
-    verify(activityContentDtoMapper).toDTO(draft, true, Set.of(), List.of(), List.of());
+    verify(activityContentDtoMapper)
+        .toDTO(draft, true, Set.of(), List.of(), List.of(), ActivityTargetsData.empty());
   }
 
   @Test
@@ -984,8 +1011,62 @@ class ActivityControllerTest {
     controller.getActivityContent(createMockRequest(), EActivityStatus.DRAFT, subActivityDraftId);
 
     BddLogger.then("hasEnrolledStudent should be computed on the main activity");
-    verify(activityContentDtoMapper).toDTO(eq(subActivityDraft), eq(true), any(), any(), any());
+    verify(activityContentDtoMapper)
+        .toDTO(eq(subActivityDraft), eq(true), any(), any(), any(), any());
     verify(activityService, never()).hasEnrolledStudents(subActivityDraftId);
+  }
+
+  @Test
+  void shouldPassTheResolvedTargetsOfThePublishedActivityToTheMapper() {
+    BddLogger.given("a published activity targeting an institution and a group");
+    UUID activityId = activity.getId();
+    UUID institutionId = UUID.randomUUID();
+    UUID groupId = UUID.randomUUID();
+    activity.setTargetInstitutionIds(List.of(institutionId));
+    activity.setTargetGroupIds(List.of(groupId));
+    ActivityTargetsData targets = targetsOf(institutionId, groupId);
+    when(activityService.getActivityById(activityId)).thenReturn(activity);
+    when(activityService.getMainActivityOf(activity)).thenReturn(activity);
+    when(activityService.resolveTargets(List.of(institutionId), List.of(groupId)))
+        .thenReturn(targets);
+
+    BddLogger.when("getting the activity content for status PUBLISHED");
+    controller.getActivityContent(createMockRequest(), EActivityStatus.PUBLISHED, activityId);
+
+    BddLogger.then("the targets resolved from the activity should be passed to the mapper");
+    verify(activityContentDtoMapper)
+        .toDTO(eq(activity), any(), any(), any(), any(), any(), any(), eq(targets));
+  }
+
+  @Test
+  void shouldPassTheResolvedTargetsOfTheDraftToTheMapper() {
+    BddLogger.given("a draft targeting an institution and a group");
+    UUID draftId = UUID.randomUUID();
+    UUID institutionId = UUID.randomUUID();
+    UUID groupId = UUID.randomUUID();
+    ActivityDraft draft = mock(ActivityDraft.class);
+    when(draft.getTargetInstitutionIds()).thenReturn(List.of(institutionId));
+    when(draft.getTargetGroupIds()).thenReturn(List.of(groupId));
+    ActivityTargetsData targets = targetsOf(institutionId, groupId);
+    when(activityService.getActivityDraftById(draftId)).thenReturn(draft);
+    when(activityService.resolveTargets(List.of(institutionId), List.of(groupId)))
+        .thenReturn(targets);
+
+    BddLogger.when("getting the activity content for status DRAFT");
+    controller.getActivityContent(createMockRequest(), EActivityStatus.DRAFT, draftId);
+
+    BddLogger.then("the targets resolved from the draft should be passed to the mapper");
+    verify(activityContentDtoMapper).toDTO(eq(draft), any(), any(), any(), any(), eq(targets));
+  }
+
+  private static ActivityTargetsData targetsOf(UUID institutionId, UUID groupId) {
+    return new ActivityTargetsData(
+        new TargetResolutionData<>(
+            List.of(
+                new InstitutionData(
+                    institutionId, "IUT de Rennes", EInstitutionType.SECONDARY, null)),
+            List.of()),
+        new TargetResolutionData<>(List.of(), List.of(groupId)));
   }
 
   @Test
@@ -1113,6 +1194,9 @@ class ActivityControllerTest {
     when(activityService.hasDraftForActivity(activityId)).thenReturn(true);
     when(activityAuthorizationService.getLoggedInStaffRights(activityId))
         .thenReturn(Set.of(EActivityRight.EDIT));
+    when(activityService.resolveTargets(
+            activity.getTargetInstitutionIds(), activity.getTargetGroupIds()))
+        .thenReturn(ActivityTargetsData.empty());
     var request = createMockRequest();
 
     var response = controller.getActivityContent(request, EActivityStatus.PUBLISHED, activityId);
@@ -1127,7 +1211,8 @@ class ActivityControllerTest {
             false,
             Set.of(EActivityRight.EDIT),
             List.of(),
-            List.of());
+            List.of(),
+            ActivityTargetsData.empty());
   }
 
   @Test

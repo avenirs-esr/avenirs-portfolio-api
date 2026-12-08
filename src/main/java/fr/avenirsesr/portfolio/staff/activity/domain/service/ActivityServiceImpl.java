@@ -46,9 +46,11 @@ import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.InactiveStudentData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.TargetResolutionData;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityDatesException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityDraftNotFoundException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityNotFoundException;
@@ -73,6 +75,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThemat
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityUpdatableField;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
+import fr.avenirsesr.portfolio.staff.activity.domain.port.output.client.ActivityTargetClient;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityViewRepository;
@@ -138,6 +141,7 @@ public class ActivityServiceImpl implements ActivityService {
   private final UserPrincipalRepository userPrincipalRepository;
   private final ActivityAuthorizationService activityAuthorizationService;
   private final StatisticEventEmitter statisticEventEmitter;
+  private final ActivityTargetClient activityTargetClient;
 
   @Override
   public Activity create(
@@ -670,6 +674,15 @@ public class ActivityServiceImpl implements ActivityService {
                     subActivity.getEndDate().orElse(null),
                     isPublishable(subActivity)))
         .toList();
+  }
+
+  @Override
+  public ActivityTargetsData resolveTargets(
+      List<UUID> targetInstitutionIds, List<UUID> targetGroupIds) {
+    return new ActivityTargetsData(
+        TargetResolutionData.resolve(
+            targetInstitutionIds, activityTargetClient::getInstitutionsByIds),
+        TargetResolutionData.resolve(targetGroupIds, activityTargetClient::getGroupsByIds));
   }
 
   @Override
