@@ -15,6 +15,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.DraftFileUpload;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
@@ -23,6 +24,7 @@ import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAsse
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -139,6 +141,10 @@ public interface ActivityService {
       UUID activityDraftId, String fileName, String mimeType, long size, FileContent content);
 
   void deleteDraftFile(UUID activityDraftId, UUID fileId);
+
+  List<File> addDraftFiles(UUID activityDraftId, List<DraftFileUpload> uploads);
+
+  void deleteDraftFiles(UUID activityDraftId, Collection<UUID> fileIds);
 
   FileDownload downloadActivityFile(UUID activityId, UUID fileId);
 

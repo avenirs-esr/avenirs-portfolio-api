@@ -1,6 +1,7 @@
 package fr.avenirsesr.portfolio.activity.application.adapter.controller;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -29,6 +30,7 @@ import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStat
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.client.AccessClientStub;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -73,7 +75,8 @@ class ActivityControllerIT extends ContainerConfigurationTest {
   private static final String CREATE_DRAFT_PATH = BASE_PATH + "/create-draft/{activityId}";
   private static final String DUPLICATE_PATH = BASE_PATH + "/duplicate/{activityId}";
   private static final String DRAFT_BANNER_PATH = BASE_PATH + "/draft/{draftId}/banner";
-  private static final String DRAFT_FILES_PATH = BASE_PATH + "/draft/{draftId}/files";
+  private static final String DRAFT_FILES_PATH = BASE_PATH + "/draft/{draftId}/file";
+  private static final String DRAFT_FILES_PATH_BATCH = BASE_PATH + "/draft/{draftId}/files";
   private static final String DRAFT_FILE_DOWNLOAD_PATH =
       BASE_PATH + "/draft/{draftId}/files/{fileId}/download";
   private static final byte[] DRAFT_FILE_CONTENT = "Contenu de la pièce jointe".getBytes(UTF_8);
@@ -4695,6 +4698,46 @@ class ActivityControllerIT extends ContainerConfigurationTest {
         .isCreated();
   }
 
+  private List<UUID> uploadDraftFilesAndGetIds(UUID draftId, String... fileNames) throws Exception {
+    var builder = new MultipartBodyBuilder();
+    for (String name : fileNames) {
+      builder
+          .part(
+              "files",
+              new ByteArrayResource(DRAFT_FILE_CONTENT) {
+                @Override
+                public String getFilename() {
+                  return name;
+                }
+              })
+          .contentType(MediaType.APPLICATION_PDF);
+    }
+
+    String body =
+        webTestClient
+            .post()
+            .uri(DRAFT_FILES_PATH_BATCH, draftId)
+            .headers(this::addStaffHeaders)
+            .accept(MediaType.APPLICATION_JSON)
+            .body(BodyInserters.fromMultipartData(builder.build()))
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+
+    List<UUID> ids = new ArrayList<>();
+    for (JsonNode node : objectMapper.readTree(body)) {
+      ids.add(UUID.fromString(node.get("id").asText()));
+    }
+    return ids;
+  }
+
+  private UUID uploadDraftFilesAndGetIds(UUID draftId) throws Exception {
+    return uploadDraftFilesAndGetIds(draftId, "piece-jointe.pdf").get(0);
+  }
+
   private UUID uploadDraftFileAndGetId(UUID draftId) throws Exception {
     var builder = new MultipartBodyBuilder();
     builder
@@ -4724,6 +4767,22 @@ class ActivityControllerIT extends ContainerConfigurationTest {
             .getResponseBody();
 
     return UUID.fromString(objectMapper.readTree(body).get("id").asText());
+  }
+
+  private List<UUID> getDraftFileIds(UUID draftId) {
+    String json =
+        webTestClient
+            .get()
+            .uri(CONTENT_PATH, "DRAFT", draftId)
+            .headers(ActivityControllerIT.this::addStaffHeaders)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    List<String> ids = com.jayway.jsonpath.JsonPath.read(json, "$.files[*].id");
+    return ids.stream().map(UUID::fromString).toList();
   }
 
   private UUID bannerIdOf(String activityStatus, UUID activityId) throws Exception {
@@ -5224,6 +5283,122 @@ class ActivityControllerIT extends ContainerConfigurationTest {
             .expectStatus()
             .isNoContent();
       }
+    }
+  }
+
+  @Nested
+  class WhenAddingMultipleDraftFiles {
+    UUID draftId;
+
+    @BeforeEach
+    void setupWhen() throws Exception {
+      BddLogger.when("uploading several files to a draft via " + DRAFT_FILES_PATH_BATCH);
+      draftId = createDraftAndGetId("Brouillon ajout multiple");
+    }
+
+    @Test
+    void thenItShouldUploadAllFiles() {
+      BddLogger.then("it returns 201 with every created file and the draft holds them all");
+
+      MultipartBodyBuilder builder = new MultipartBodyBuilder();
+      builder
+          .part("files", namedResource("a.pdf", DRAFT_FILE_CONTENT))
+          .contentType(MediaType.APPLICATION_PDF);
+      builder
+          .part("files", namedResource("b.pdf", DRAFT_FILE_CONTENT))
+          .contentType(MediaType.APPLICATION_PDF);
+
+      webTestClient
+          .post()
+          .uri(DRAFT_FILES_PATH_BATCH, draftId)
+          .headers(ActivityControllerIT.this::addStaffHeaders)
+          .body(BodyInserters.fromMultipartData(builder.build()))
+          .exchange()
+          .expectStatus()
+          .isCreated()
+          .expectBody()
+          .jsonPath("$")
+          .isArray()
+          .jsonPath("$.length()")
+          .isEqualTo(2);
+
+      assertThat(getDraftFileIds(draftId)).hasSize(2).doesNotHaveDuplicates();
+    }
+
+    private static ByteArrayResource namedResource(String filename, byte[] bytes) {
+      return new ByteArrayResource(bytes) {
+        @Override
+        public String getFilename() {
+          return filename;
+        }
+      };
+    }
+  }
+
+  @Nested
+  class WhenDeletingDraftFiles {
+    UUID draftId;
+    List<UUID> fileIds;
+
+    @BeforeEach
+    void setupWhen() throws Exception {
+      BddLogger.when("deleting several files of a draft via the bulk endpoint");
+      BddLogger.and("given a draft with 5 attachments");
+      draftId = createDraftAndGetId("Brouillon suppression multiple");
+      fileIds = new ArrayList<>();
+      for (int i = 0; i < 5; i++) {
+        fileIds.add(uploadDraftFilesAndGetIds(draftId));
+      }
+    }
+
+    @Test
+    void thenBulkDeleteRemovesAllSelectedFiles() {
+      BddLogger.then("a single bulk DELETE removes every selected file, 204, no duplication");
+
+      assertThat(bulkDelete(draftId, Set.copyOf(fileIds))).isEqualTo(204);
+      assertThat(getDraftFileIds(draftId)).isEmpty();
+    }
+
+    @Test
+    void thenBulkDeleteRemovesOnlySelectedFiles() {
+      BddLogger.then("only the selected files are removed, the others stay");
+
+      List<UUID> toDelete = fileIds.subList(0, 2);
+      List<UUID> toKeep = fileIds.subList(2, 5);
+
+      assertThat(bulkDelete(draftId, Set.copyOf(toDelete))).isEqualTo(204);
+
+      assertThat(getDraftFileIds(draftId))
+          .doesNotHaveDuplicates()
+          .containsExactlyInAnyOrderElementsOf(toKeep)
+          .doesNotContainAnyElementsOf(toDelete);
+    }
+
+    @Test
+    void thenBulkDeleteIsIdempotentForUnknownIds() {
+      BddLogger.then("an unknown id in the batch is ignored, 204 (never 500)");
+
+      Set<UUID> ids = new HashSet<>(fileIds);
+      ids.add(UUID.randomUUID());
+
+      assertThat(bulkDelete(draftId, ids)).isEqualTo(204);
+      assertThat(getDraftFileIds(draftId)).isEmpty();
+    }
+
+    private int bulkDelete(UUID draftId, Collection<UUID> ids) {
+      return webTestClient
+          .delete()
+          .uri(
+              uriBuilder ->
+                  uriBuilder
+                      .path(DRAFT_FILES_PATH_BATCH)
+                      .queryParam("ids", ids.toArray())
+                      .build(draftId))
+          .headers(ActivityControllerIT.this::addStaffHeaders)
+          .exchange()
+          .returnResult(Void.class)
+          .getStatus()
+          .value();
     }
   }
 }

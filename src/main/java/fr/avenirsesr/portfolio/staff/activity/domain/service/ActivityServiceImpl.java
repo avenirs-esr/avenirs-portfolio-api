@@ -66,6 +66,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.DraftFileUpload;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
@@ -94,6 +95,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -1393,6 +1395,59 @@ public class ActivityServiceImpl implements ActivityService {
     if (!stillUsedByPublishedActivity) {
       fileResourceService.delete(fileId);
     }
+  }
+
+  @Override
+  public List<File> addDraftFiles(UUID activityDraftId, List<DraftFileUpload> uploads) {
+    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);
+    uploads.forEach(
+        file -> {
+          if (!ALLOWED_DRAFT_FILE_TYPES.contains(EFileType.fromMimeType(file.mimeType()))) {
+            throw new FileTypeNotSupportedException();
+          }
+        });
+
+    List<File> files =
+        uploads.stream()
+            .map(
+                fileUpload ->
+                    fileResourceService.upload(
+                        fileUpload.fileName(),
+                        fileUpload.mimeType(),
+                        fileUpload.size(),
+                        fileUpload.content(),
+                        true))
+            .toList();
+
+    draft.addFiles(files);
+    activityDraftRepository.save(draft);
+    return files;
+  }
+
+  @Override
+  public void deleteDraftFiles(UUID activityDraftId, Collection<UUID> fileIds) {
+    var draft = getDraftWithRight(activityDraftId, EActivityRight.EDIT);
+
+    var attachedIds = draft.getFiles().stream().map(File::getId).collect(Collectors.toSet());
+    var toRemove = fileIds.stream().filter(attachedIds::contains).collect(Collectors.toSet());
+    if (toRemove.isEmpty()) {
+      return;
+    }
+
+    draft.removeFiles(toRemove);
+    activityDraftRepository.save(draft);
+
+    var publishedFileIds =
+        activityRepository
+            .findById(activityDraftId)
+            .map(
+                activity ->
+                    activity.getFiles().stream().map(File::getId).collect(Collectors.toSet()))
+            .orElse(Set.of());
+
+    toRemove.stream()
+        .filter(id -> !publishedFileIds.contains(id))
+        .forEach(fileResourceService::delete);
   }
 
   @Override

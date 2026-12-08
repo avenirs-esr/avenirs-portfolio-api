@@ -7,6 +7,7 @@ import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -246,7 +247,15 @@ public class ActivityDraft extends AvenirsBaseModel implements ActivityNode {
     this.files.add(file);
   }
 
+  public void addFiles(Collection<File> files) {
+    this.files.addAll(files);
+  }
+
   public void removeFile(UUID fileId) {
     this.files.removeIf(file -> file.getId().equals(fileId));
+  }
+
+  public void removeFiles(Collection<UUID> fileIds) {
+    files.removeIf(file -> fileIds.contains(file.getId()));
   }
 }

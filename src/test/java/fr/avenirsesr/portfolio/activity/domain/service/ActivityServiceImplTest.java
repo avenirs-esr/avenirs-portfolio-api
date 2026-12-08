@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.activity.domain.service;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.TITLE_LENGTH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatNoException;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -65,6 +66,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperat
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.DraftFileUpload;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
@@ -91,9 +93,11 @@ import fr.avenirsesr.portfolio.user.domain.port.output.repository.UserPrincipalR
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -1059,6 +1063,204 @@ class ActivityServiceImplTest {
           verify(draft, never()).setTargetInstitutionIds(any());
           verify(draft, never()).setTargetGroupIds(any());
           assertEquals(draft, result);
+        }
+      }
+    }
+
+    @Nested
+    class WhenDeletingMultipleDraftFiles {
+      UUID draftId;
+      Staff loggedInStaff;
+      ActivityDraft draft;
+
+      UUID idA;
+      UUID idB;
+      UUID idC;
+      File fileA, fileB, fileC;
+      List<File> draftFiles;
+
+      private File mockFile(UUID id) {
+        File file = mock(File.class);
+        lenient().when(file.getId()).thenReturn(id);
+        return file;
+      }
+
+      private ActivityDraft mockDraft(List<File> files) {
+        ActivityDraft draft = mock(ActivityDraft.class);
+        lenient().when(draft.getFiles()).thenReturn(files);
+        lenient().when(draft.getMainActivityId()).thenReturn(Optional.empty());
+        return draft;
+      }
+
+      private void noPublishedActivity() {
+        when(activityRepository.findById(draftId)).thenReturn(Optional.empty());
+      }
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("adding a file to an activity draft");
+        draftId = UUID.randomUUID();
+        idA = UUID.randomUUID();
+        idB = UUID.randomUUID();
+        idC = UUID.randomUUID();
+        loggedInStaff = mock(Staff.class);
+        draft = mock(ActivityDraft.class);
+        fileA = mockFile(idA);
+        fileB = mockFile(idB);
+        fileC = mockFile(idC);
+        draftFiles = new ArrayList<>(List.of(fileA, fileB, fileC));
+        draft = mockDraft(draftFiles);
+        when(loggedInUserService.getLoggedInStaff()).thenReturn(loggedInStaff);
+        when(activityDraftRepository.findById(draftId)).thenReturn(Optional.of(draft));
+      }
+
+      @Test
+      void shouldDeleteMultipleFilesInSingleSave() {
+        noPublishedActivity();
+        activityService.deleteDraftFiles(draftId, Set.of(idA, idB));
+
+        verify(fileResourceService).delete(idA);
+        verify(fileResourceService).delete(idB);
+        verifyNoMoreInteractions(fileResourceService);
+      }
+
+      @Test
+      void shouldIgnoreUnattachedFileWithoutError() {
+        UUID unknown = UUID.randomUUID();
+
+        assertThatNoException()
+            .isThrownBy(() -> activityService.deleteDraftFiles(draftId, Set.of(unknown)));
+        verifyNoInteractions(fileResourceService);
+        verify(activityRepository, never()).findById(any());
+      }
+
+      @Test
+      void shouldNotDeletePhysicalResourceIfStillUsedByPublishedActivity() {
+        Activity published = mock(Activity.class);
+
+        when(published.getFiles()).thenReturn(List.of(fileA));
+        when(activityRepository.findById(draftId)).thenReturn(Optional.of(published));
+
+        activityService.deleteDraftFiles(draftId, Set.of(idA, idB));
+
+        verify(fileResourceService, never()).delete(idA);
+        verify(fileResourceService).delete(idB);
+      }
+
+      @Test
+      void shouldHandleMixOfAttachedAndUnattachedFiles() {
+        noPublishedActivity();
+        UUID unknown = UUID.randomUUID();
+        activityService.deleteDraftFiles(draftId, Set.of(idA, unknown));
+
+        verify(fileResourceService).delete(idA);
+        verify(fileResourceService, never()).delete(unknown);
+      }
+    }
+
+    @Nested
+    class WhenAddingDraftFiles {
+
+      UUID draftId;
+      Staff loggedInStaff;
+      ActivityDraft draft;
+      FileContent content;
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("adding files to an activity draft");
+        draftId = UUID.randomUUID();
+        loggedInStaff = mock(Staff.class);
+        draft = mock(ActivityDraft.class);
+        content = FileContent.ofBytes(new byte[] {1, 2, 3});
+        when(loggedInUserService.getLoggedInStaff()).thenReturn(loggedInStaff);
+      }
+
+      @Nested
+      class AndTheDraftExists {
+
+        @BeforeEach
+        void setupAnd() {
+          BddLogger.and("the draft exists");
+          when(activityDraftRepository.findById(draftId)).thenReturn(Optional.of(draft));
+        }
+
+        @Nested
+        class AndTheLoggedInStaffCanEditTheDraft {
+
+          @Test
+          void thenItShouldUploadAndLinkAllFilesWhenTypesAreAllowed() {
+            BddLogger.then("all files are uploaded and linked to the draft in one call");
+
+            UUID idA = UUID.randomUUID();
+            UUID idB = UUID.randomUUID();
+            File uploadedA = mock(File.class);
+            File uploadedB = mock(File.class);
+            when(uploadedA.getId()).thenReturn(idA);
+            when(uploadedB.getId()).thenReturn(idB);
+
+            FileContent contentA = FileContent.ofBytes(new byte[] {1, 2, 3});
+            FileContent contentB = FileContent.ofBytes(new byte[] {4, 5});
+            when(fileResourceService.upload("a.pdf", "application/pdf", 3L, contentA, true))
+                .thenReturn(uploadedA);
+            when(fileResourceService.upload("b.pdf", "application/pdf", 2L, contentB, true))
+                .thenReturn(uploadedB);
+
+            List<File> result =
+                activityService.addDraftFiles(
+                    draftId,
+                    List.of(
+                        new DraftFileUpload("a.pdf", "application/pdf", 3L, contentA),
+                        new DraftFileUpload("b.pdf", "application/pdf", 2L, contentB)));
+
+            assertThat(result).containsExactly(uploadedA, uploadedB);
+            verify(draft, never()).addFile(any());
+            verify(activityDraftRepository).save(any(ActivityDraft.class));
+          }
+
+          @Test
+          void thenItShouldThrowAndUploadNothingWhenAnyTypeIsNotAllowed() {
+            BddLogger.then("nothing is uploaded nor linked if one type is unsupported");
+
+            assertThrows(
+                FileTypeNotSupportedException.class,
+                () ->
+                    activityService.addDraftFiles(
+                        draftId,
+                        List.of(
+                            new DraftFileUpload("ok.pdf", "application/pdf", 3L, content),
+                            new DraftFileUpload(
+                                "video.mp4", EFileType.MP4.getMimeType(), 3L, content))));
+
+            verifyNoInteractions(fileResourceService);
+          }
+        }
+
+        @Nested
+        class AndTheLoggedInStaffCannotEditTheDraft {
+
+          @BeforeEach
+          void setupAnd() {
+            BddLogger.and("the logged-in staff does not hold the edit right");
+            doThrow(new UserNotAuthorizedException())
+                .when(activityAuthorizationService)
+                .checkDraftRight(loggedInStaff, draftId, EActivityRight.EDIT);
+          }
+
+          @Test
+          void thenItShouldThrowUserNotAuthorizedException() {
+            BddLogger.then("the service should throw UserNotAuthorizedException");
+
+            assertThrows(
+                UserNotAuthorizedException.class,
+                () ->
+                    activityService.addDraftFiles(
+                        draftId,
+                        List.of(
+                            new DraftFileUpload("report.pdf", "application/pdf", 3L, content))));
+
+            verifyNoInteractions(fileResourceService);
+          }
         }
       }
     }
