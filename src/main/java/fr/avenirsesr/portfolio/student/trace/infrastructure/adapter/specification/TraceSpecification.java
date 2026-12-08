@@ -3,12 +3,14 @@ package fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.specificati
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
 import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
+import fr.avenirsesr.portfolio.common.utils.SearchPredicates;
 import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationType;
 import fr.avenirsesr.portfolio.student.association.infrastructure.adapter.model.AssociationEntity;
 import fr.avenirsesr.portfolio.student.trace.domain.filter.TraceFilter;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
 import fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.model.TraceEntity;
 import jakarta.persistence.criteria.*;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -57,28 +59,22 @@ public class TraceSpecification {
 
   public static Specification<TraceEntity> search(String keyword, ELanguage language) {
     return (root, query, criteriaBuilder) -> {
-      if (keyword == null || keyword.trim().isEmpty() || query == null) {
+      if (query == null) {
         return criteriaBuilder.conjunction();
       }
 
       query.distinct(true);
 
-      String pattern = "%" + keyword.toLowerCase() + "%";
-
-      // Trace
-      var titlePredicate = criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), pattern);
-      var aiUsePredicate =
-          criteriaBuilder.like(criteriaBuilder.lower(root.get("aiUseJustification")), pattern);
-      var personalNotePredicate =
-          criteriaBuilder.like(criteriaBuilder.lower(root.get("personalNote")), pattern);
-
-      // Attachment
       var attachment = root.join("attachment", JoinType.LEFT);
-      Predicate attachmentPredicate =
-          criteriaBuilder.like(criteriaBuilder.lower(attachment.get("fileName")), pattern);
 
-      return criteriaBuilder.or(
-          titlePredicate, aiUsePredicate, personalNotePredicate, attachmentPredicate);
+      return SearchPredicates.search(
+          criteriaBuilder,
+          keyword,
+          List.of(
+              root.get("title"),
+              root.get("aiUseJustification"),
+              root.get("personalNote"),
+              attachment.get("fileName")));
     };
   }
 
