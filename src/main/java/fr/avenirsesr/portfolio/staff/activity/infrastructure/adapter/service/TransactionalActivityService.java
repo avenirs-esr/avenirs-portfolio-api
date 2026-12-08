@@ -15,6 +15,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.DraftFileUpload;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
@@ -24,6 +25,7 @@ import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAsse
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -284,14 +286,28 @@ public class TransactionalActivityService implements ActivityService {
   }
 
   @Override
+  @Transactional
   public File addDraftFile(
       UUID activityDraftId, String fileName, String mimeType, long size, FileContent content) {
     return delegate.addDraftFile(activityDraftId, fileName, mimeType, size, content);
   }
 
   @Override
+  @Transactional
   public void deleteDraftFile(UUID activityDraftId, UUID fileId) {
     delegate.deleteDraftFile(activityDraftId, fileId);
+  }
+
+  @Override
+  @Transactional
+  public List<File> addDraftFiles(UUID activityDraftId, List<DraftFileUpload> uploads) {
+    return delegate.addDraftFiles(activityDraftId, uploads);
+  }
+
+  @Override
+  @Transactional
+  public void deleteDraftFiles(UUID activityDraftId, Collection<UUID> fileIds) {
+    delegate.deleteDraftFiles(activityDraftId, fileIds);
   }
 
   @Override

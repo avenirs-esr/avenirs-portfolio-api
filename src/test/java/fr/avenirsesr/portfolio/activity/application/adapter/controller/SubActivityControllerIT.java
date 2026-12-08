@@ -1979,7 +1979,7 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
           .contentType(MediaType.APPLICATION_PDF);
       webTestClient
           .post()
-          .uri(BASE_PATH + "/draft/{draftId}/files", draftId)
+          .uri(BASE_PATH + "/draft/{draftId}/file", draftId)
           .headers(staffHeaders())
           .contentType(MediaType.MULTIPART_FORM_DATA)
           .body(BodyInserters.fromMultipartData(multipart.build()))

@@ -39,6 +39,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewD
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.InactiveStudentData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.DraftFileUpload;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
@@ -58,6 +59,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.security.Principal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -523,6 +525,39 @@ public class ActivityController {
   @PostMapping(
       value = "/draft/{activityDraftId}/files",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public ResponseEntity<List<FileDTO>> addDraftFiles(
+      HttpServletRequest request,
+      Principal principal,
+      @PathVariable UUID activityDraftId,
+      @RequestParam("files") List<MultipartFile> files) {
+    log.debug(
+        "Received request to add {} file(s) to activity draft [{}] by user [{}]",
+        files.size(),
+        activityDraftId,
+        principal.getName());
+    var uploads =
+        files.stream()
+            .map(
+                file ->
+                    new DraftFileUpload(
+                        file.getOriginalFilename(),
+                        file.getContentType(),
+                        file.getSize(),
+                        file::getInputStream))
+            .toList();
+
+    var uploaded = activityService.addDraftFiles(activityDraftId, uploads);
+
+    var origin = extractOrigin(request);
+
+    var body = uploaded.stream().map(file -> fileDTOMapper.toFileDTO(file, origin)).toList();
+    return ResponseEntity.status(HttpStatus.CREATED).body(body);
+  }
+
+  @PreAuthorize("hasAuthority('activity:update')")
+  @PostMapping(
+      value = "/draft/{activityDraftId}/file",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<FileDTO> addDraftFile(
       HttpServletRequest request,
       Principal principal,
@@ -553,6 +588,21 @@ public class ActivityController {
         activityDraftId,
         principal.getName());
     activityService.deleteDraftFile(activityDraftId, fileId);
+    return ResponseEntity.noContent().build();
+  }
+
+  @PreAuthorize("hasAuthority('activity:update')")
+  @DeleteMapping("/draft/{activityDraftId}/files")
+  public ResponseEntity<Void> deleteDraftFiles(
+      Principal principal,
+      @PathVariable UUID activityDraftId,
+      @RequestParam("ids") Set<UUID> fileIds) {
+    log.debug(
+        "Delete files {} of activity draft [{}] by user [{}]",
+        fileIds,
+        activityDraftId,
+        principal.getName());
+    activityService.deleteDraftFiles(activityDraftId, fileIds);
     return ResponseEntity.noContent().build();
   }
 
