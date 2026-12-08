@@ -181,7 +181,9 @@ public class ActivityController {
                 activityService.hasEnrolledStudents(mainActivity.getId()),
                 activityAuthorizationService.getLoggedInStaffRights(mainActivity.getId()),
                 fileDTOMapper.toFileDTOs(activity.getFiles(), baseUrl),
-                activityService.getSubActivityOverviews(activity.getId()));
+                activityService.getSubActivityOverviews(activity.getId()),
+                activityService.resolveTargets(
+                    activity.getTargetInstitutionIds(), activity.getTargetGroupIds()));
           }
           case DRAFT -> {
             var draft = activityService.getActivityDraftById(activityId);
@@ -191,7 +193,9 @@ public class ActivityController {
                 activityService.hasEnrolledStudents(mainActivityId),
                 activityAuthorizationService.getLoggedInStaffDraftRights(mainActivityId),
                 fileDTOMapper.toFileDTOs(draft.getFiles(), baseUrl),
-                activityService.getDraftSubActivityOverviews(draft.getId()));
+                activityService.getDraftSubActivityOverviews(draft.getId()),
+                activityService.resolveTargets(
+                    draft.getTargetInstitutionIds(), draft.getTargetGroupIds()));
           }
         };
     return ResponseEntity.ok(dto);
