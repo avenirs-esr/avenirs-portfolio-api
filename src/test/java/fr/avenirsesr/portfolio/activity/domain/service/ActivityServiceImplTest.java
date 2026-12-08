@@ -3545,19 +3545,6 @@ class ActivityServiceImplTest {
         }
 
         @Test
-        void shouldDetachBannerBeforeDeletingFile() {
-          var banner = aFile();
-          var draft = aDraft(banner, List.of());
-          when(activityDraftRepository.findById(activityId)).thenReturn(Optional.of(draft));
-          when(activityDraftRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-          activityService.deleteDraftBanner(activityId);
-          InOrder inOrder = inOrder(activityDraftRepository, fileResourceService);
-          inOrder.verify(activityDraftRepository).save(argThat(d -> d.getBanner().isEmpty()));
-          inOrder.verify(fileResourceService).delete(banner.getId());
-        }
-
-        @Test
         void thenItShouldNotRequireTheLoggedInStaffToBeTheAuthor() {
           BddLogger.then("any staff should be allowed to duplicate the draft");
 
@@ -3597,6 +3584,63 @@ class ActivityServiceImplTest {
             verify(fileResourceService).copy(banner.getId());
             verify(fileResourceService).copy(attachment.getId());
           }
+        }
+
+        @Test
+        void thenItShouldDetachThenDeleteFile_whenNotSharedWithPublishedActivity() {
+          var banner = aFile();
+          var draft = aDraft(banner, List.of());
+          when(activityDraftRepository.findById(activityId)).thenReturn(Optional.of(draft));
+          when(activityDraftRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+          when(activityRepository.findById(activityId)).thenReturn(Optional.empty());
+
+          activityService.deleteDraftBanner(activityId);
+
+          InOrder inOrder = inOrder(activityDraftRepository, fileResourceService);
+          inOrder.verify(activityDraftRepository).save(argThat(d -> d.getBanner().isEmpty()));
+          inOrder.verify(fileResourceService).delete(banner.getId());
+        }
+
+        @Test
+        void thenItShouldKeepFile_whenStillUsedByPublishedActivity() {
+          var banner = aFile();
+          var draft = aDraft(banner, List.of());
+          when(activityDraftRepository.findById(activityId)).thenReturn(Optional.of(draft));
+          when(activityDraftRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+          when(activityRepository.findById(activityId))
+              .thenReturn(Optional.of(anActivity(banner, List.of())));
+
+          activityService.deleteDraftBanner(activityId);
+
+          verify(activityDraftRepository).save(argThat(d -> d.getBanner().isEmpty()));
+          verify(fileResourceService, never()).delete(any());
+        }
+
+        @Test
+        void thenItShouldDeleteFile_whenPublishedActivityHasNoBanner() {
+          var banner = aFile();
+          var draft = aDraft(banner, List.of());
+          when(activityDraftRepository.findById(activityId)).thenReturn(Optional.of(draft));
+          when(activityDraftRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+          when(activityRepository.findById(activityId))
+              .thenReturn(Optional.of(anActivity(null, List.of())));
+
+          activityService.deleteDraftBanner(activityId);
+
+          verify(fileResourceService).delete(banner.getId());
+        }
+
+        @Test
+        void thenItShouldDoNothingOnFile_whenDraftHasNoBanner() {
+          var draft = aDraft(null, List.of());
+          when(activityDraftRepository.findById(activityId)).thenReturn(Optional.of(draft));
+          when(activityDraftRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+          activityService.deleteDraftBanner(activityId);
+
+          verify(activityDraftRepository).save(argThat(d -> d.getBanner().isEmpty()));
+          verify(fileResourceService, never()).delete(any());
         }
 
         private ActivityDraft aDraft(File banner, List<File> files) {

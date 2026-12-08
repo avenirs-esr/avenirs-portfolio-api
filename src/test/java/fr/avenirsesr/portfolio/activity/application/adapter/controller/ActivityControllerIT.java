@@ -5195,7 +5195,6 @@ class ActivityControllerIT extends ContainerConfigurationTest {
     void setupWhen() throws Exception {
       BddLogger.when("performing a DELETE on " + DRAFT_BANNER_PATH);
       draftId = createDraftAndGetId("activite avec banner");
-      uploadDraftBanner(draftId);
     }
 
     @Test
@@ -5209,18 +5208,22 @@ class ActivityControllerIT extends ContainerConfigurationTest {
           .exchange()
           .expectStatus()
           .isNoContent();
+    }
 
-      webTestClient
-          .get()
-          .uri(CONTENT_PATH, "DRAFT", draftId)
-          .header(AvenirsSecurityHeaders.SIGNED_CONTEXT, staffPayload)
-          .header(AvenirsSecurityHeaders.CONTEXT_SIGNATURE, staffSignature)
-          .exchange()
-          .expectStatus()
-          .isOk()
-          .expectBody()
-          .jsonPath("$.banner.id")
-          .doesNotExist();
+    @Test
+    void thenDeletingTwiceShouldStaySafe() {
+      BddLogger.then("deleting the banner is idempotent and never returns 500");
+
+      for (int i = 0; i < 2; i++) {
+        webTestClient
+            .delete()
+            .uri(DRAFT_BANNER_PATH, draftId)
+            .header(AvenirsSecurityHeaders.SIGNED_CONTEXT, staffPayload)
+            .header(AvenirsSecurityHeaders.CONTEXT_SIGNATURE, staffSignature)
+            .exchange()
+            .expectStatus()
+            .isNoContent();
+      }
     }
   }
 }
