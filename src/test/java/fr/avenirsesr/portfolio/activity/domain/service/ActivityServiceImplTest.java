@@ -43,6 +43,11 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupData;
+import fr.avenirsesr.portfolio.common.group.domain.model.enums.EGroupType;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionData;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReferenceData;
+import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
@@ -54,7 +59,9 @@ import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.InactiveStudentData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.TargetResolutionData;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityAssessmentException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityDatesException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityDraftNotFoundException;
@@ -71,6 +78,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityUpdatableField;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
+import fr.avenirsesr.portfolio.staff.activity.domain.port.output.client.ActivityTargetClient;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityViewRepository;
@@ -119,6 +127,7 @@ class ActivityServiceImplTest {
   @Mock private UserPrincipalRepository userPrincipalRepository;
   @Mock private StudentRepository studentRepository;
   @Mock private ActivityAuthorizationService activityAuthorizationService;
+  @Mock private ActivityTargetClient activityTargetClient;
 
   @InjectMocks private ActivityServiceImpl activityService;
 
@@ -2874,6 +2883,78 @@ class ActivityServiceImplTest {
         assertThrows(
             SubActivityOperationNotAllowedException.class,
             () -> activityService.requireMainActivity(subActivity));
+      }
+    }
+
+    @Nested
+    class WhenResolvingTheTargets {
+
+      UUID institutionId;
+      UUID groupId;
+      InstitutionData institution;
+      GroupData group;
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("resolving the targets of an activity");
+        institutionId = UUID.randomUUID();
+        groupId = UUID.randomUUID();
+        institution =
+            new InstitutionData(institutionId, "IUT de Rennes", EInstitutionType.SECONDARY, null);
+        group =
+            new GroupData(
+                groupId,
+                "BUT Informatique",
+                EGroupType.PROGRAM,
+                new InstitutionReferenceData(institutionId, "IUT de Rennes"),
+                null,
+                42);
+      }
+
+      @Test
+      void thenItShouldReturnTheTargetsKnownByTheBackOffice() {
+        BddLogger.then("every target should be resolved in a single call per kind");
+        when(activityTargetClient.getInstitutionsByIds(List.of(institutionId)))
+            .thenReturn(Map.of(institutionId, institution));
+        when(activityTargetClient.getGroupsByIds(List.of(groupId)))
+            .thenReturn(Map.of(groupId, group));
+
+        ActivityTargetsData result =
+            activityService.resolveTargets(List.of(institutionId), List.of(groupId));
+
+        assertEquals(
+            new TargetResolutionData<>(List.of(institution), List.of()), result.institutions());
+        assertEquals(new TargetResolutionData<>(List.of(group), List.of()), result.groups());
+      }
+
+      @Test
+      void thenAnUnknownTargetShouldBeListedApartByItsId() {
+        BddLogger.then("an unknown target should be listed apart by its id");
+        UUID unknownInstitutionId = UUID.randomUUID();
+        UUID unknownGroupId = UUID.randomUUID();
+        List<UUID> institutionIds = List.of(unknownInstitutionId, institutionId);
+        List<UUID> groupIds = List.of(groupId, unknownGroupId);
+        when(activityTargetClient.getInstitutionsByIds(institutionIds))
+            .thenReturn(Map.of(institutionId, institution));
+        when(activityTargetClient.getGroupsByIds(groupIds)).thenReturn(Map.of(groupId, group));
+
+        ActivityTargetsData result = activityService.resolveTargets(institutionIds, groupIds);
+
+        assertEquals(
+            new TargetResolutionData<>(List.of(institution), List.of(unknownInstitutionId)),
+            result.institutions());
+        assertEquals(
+            new TargetResolutionData<>(List.of(group), List.of(unknownGroupId)), result.groups());
+      }
+
+      @Test
+      void thenItShouldNotCallTheBackOfficeWithoutAnyTarget() {
+        BddLogger.then("no target should give empty lists without calling the back-office");
+
+        ActivityTargetsData result = activityService.resolveTargets(List.of(), List.of());
+
+        assertEquals(ActivityTargetsData.empty(), result);
+        verifyNoInteractions(activityTargetClient);
       }
     }
 

@@ -6,12 +6,26 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.avenirsesr.portfolio.activity.infrastructure.fixture.ActivityFixture;
+import fr.avenirsesr.portfolio.common.group.application.adapter.dto.GroupDTO;
+import fr.avenirsesr.portfolio.common.group.application.adapter.dto.GroupReferenceDTO;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupData;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupReferenceData;
+import fr.avenirsesr.portfolio.common.group.domain.model.enums.EGroupType;
+import fr.avenirsesr.portfolio.common.institution.application.adapter.dto.InstitutionDTO;
+import fr.avenirsesr.portfolio.common.institution.application.adapter.dto.InstitutionReferenceDTO;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionData;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReferenceData;
+import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.application.adapter.dto.FileDTO;
 import fr.avenirsesr.portfolio.shared.application.adapter.mapper.OptionalMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityContentDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.GroupsResolutionDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.InstitutionsResolutionDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.SubActivityOverviewDTO;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.TargetResolutionData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
@@ -78,7 +92,8 @@ class ActivityContentDtoMapperTest {
     draft.setNational(true);
 
     BddLogger.when("mapping to ActivityContentDTO");
-    ActivityContentDTO dto = mapper.toDTO(draft, null, Set.of(), List.of(), List.of());
+    ActivityContentDTO dto =
+        mapper.toDTO(draft, null, Set.of(), List.of(), List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("national should be true");
     assertTrue(dto.national());
@@ -108,7 +123,8 @@ class ActivityContentDtoMapperTest {
     ActivityDraft draft = ActivityDraft.create("draft title", StaffFixture.create().toModel());
 
     BddLogger.when("mapping to ActivityContentDTO with hasEnrolledStudent = true");
-    ActivityContentDTO dto = mapper.toDTO(draft, true, Set.of(), List.of(), List.of());
+    ActivityContentDTO dto =
+        mapper.toDTO(draft, true, Set.of(), List.of(), List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("hasEnrolledStudent should be true");
     assertEquals(Boolean.TRUE, dto.hasEnrolledStudent());
@@ -120,7 +136,8 @@ class ActivityContentDtoMapperTest {
     ActivityDraft draft = ActivityDraft.create("draft title", StaffFixture.create().toModel());
 
     BddLogger.when("mapping to ActivityContentDTO with hasEnrolledStudent = null");
-    ActivityContentDTO dto = mapper.toDTO(draft, null, Set.of(), List.of(), List.of());
+    ActivityContentDTO dto =
+        mapper.toDTO(draft, null, Set.of(), List.of(), List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("hasEnrolledStudent should be null");
     assertNull(dto.hasEnrolledStudent());
@@ -133,7 +150,15 @@ class ActivityContentDtoMapperTest {
 
     BddLogger.when("mapping to ActivityContentDTO with hasEnrolledStudent = true");
     ActivityContentDTO dto =
-        mapper.toDTO(activity, activity.getStatus(), false, true, Set.of(), List.of(), List.of());
+        mapper.toDTO(
+            activity,
+            activity.getStatus(),
+            false,
+            true,
+            Set.of(),
+            List.of(),
+            List.of(),
+            ActivityTargetsData.empty());
 
     BddLogger.then("hasEnrolledStudent should be true");
     assertEquals(Boolean.TRUE, dto.hasEnrolledStudent());
@@ -145,7 +170,8 @@ class ActivityContentDtoMapperTest {
     ActivityDraft draft = ActivityDraft.create("draft title", StaffFixture.create().toModel());
 
     BddLogger.when("mapping to ActivityContentDTO");
-    ActivityContentDTO dto = mapper.toDTO(draft, null, Set.of(), List.of(), List.of());
+    ActivityContentDTO dto =
+        mapper.toDTO(draft, null, Set.of(), List.of(), List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("activityStatus should be DRAFT");
     assertEquals(EActivityStatus.DRAFT, dto.activityStatus());
@@ -161,7 +187,8 @@ class ActivityContentDtoMapperTest {
             new FileDTO(UUID.randomUUID(), "file2.txt", "/files/file2.txt"));
 
     BddLogger.when("mapping to ActivityContentDTO with files");
-    ActivityContentDTO dto = mapper.toDTO(draft, null, Set.of(), files, List.of());
+    ActivityContentDTO dto =
+        mapper.toDTO(draft, null, Set.of(), files, List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("files should be correctly mapped");
     assertEquals(files, dto.files());
@@ -173,7 +200,8 @@ class ActivityContentDtoMapperTest {
     ActivityDraft draft = ActivityDraft.create("draft title", StaffFixture.create().toModel());
 
     BddLogger.when("mapping to ActivityContentDTO with no files");
-    ActivityContentDTO dto = mapper.toDTO(draft, null, Set.of(), List.of(), List.of());
+    ActivityContentDTO dto =
+        mapper.toDTO(draft, null, Set.of(), List.of(), List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("files should be an empty list");
     assertNotNull(dto);
@@ -208,9 +236,11 @@ class ActivityContentDtoMapperTest {
             false,
             Set.of(),
             List.of(),
-            subActivities);
+            subActivities,
+            ActivityTargetsData.empty());
     ActivityContentDTO subActivityDto =
-        mapper.toDTO(subActivityDraft, false, Set.of(), List.of(), List.of());
+        mapper.toDTO(
+            subActivityDraft, false, Set.of(), List.of(), List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("the main activity should list its sub-activities, their period and status");
     assertEquals(
@@ -240,8 +270,17 @@ class ActivityContentDtoMapperTest {
 
     BddLogger.when("mapping to ActivityContentDTO with the rights");
     ActivityContentDTO activityDto =
-        mapper.toDTO(activity, activity.getStatus(), true, false, rights, List.of(), List.of());
-    ActivityContentDTO draftDto = mapper.toDTO(draft, null, rights, List.of(), List.of());
+        mapper.toDTO(
+            activity,
+            activity.getStatus(),
+            true,
+            false,
+            rights,
+            List.of(),
+            List.of(),
+            ActivityTargetsData.empty());
+    ActivityContentDTO draftDto =
+        mapper.toDTO(draft, null, rights, List.of(), List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("the rights should be carried by both DTOs");
     assertEquals(List.of(EActivityRight.EDIT, EActivityRight.PUBLISH), activityDto.rights());
@@ -258,6 +297,77 @@ class ActivityContentDtoMapperTest {
     BddLogger.then("the rights should be empty");
     assertTrue(mapper.toDTO(activity).rights().isEmpty());
     assertTrue(mapper.toDTO(activity, List.of()).rights().isEmpty());
+  }
+
+  @Test
+  void shouldMapTheResolvedAndUnresolvedTargetsOfAnActivityAndOfADraft() {
+    BddLogger.given("an activity, a draft and their partially resolved targets");
+    Activity activity = ActivityFixture.create().toModel();
+    ActivityDraft draft = ActivityDraft.create("draft title", StaffFixture.create().toModel());
+    UUID institutionId = UUID.randomUUID();
+    UUID parentInstitutionId = UUID.randomUUID();
+    UUID groupId = UUID.randomUUID();
+    UUID parentGroupId = UUID.randomUUID();
+    UUID unknownInstitutionId = UUID.randomUUID();
+    UUID unknownGroupId = UUID.randomUUID();
+    var institution =
+        new InstitutionData(
+            institutionId, "IUT de Rennes", EInstitutionType.SECONDARY, parentInstitutionId);
+    var group =
+        new GroupData(
+            groupId,
+            "BUT Informatique - Parcours IA",
+            EGroupType.PROGRAM_OPTION,
+            new InstitutionReferenceData(institutionId, "IUT de Rennes"),
+            new GroupReferenceData(parentGroupId, "BUT Informatique", EGroupType.PROGRAM),
+            42);
+    var targets =
+        new ActivityTargetsData(
+            new TargetResolutionData<>(List.of(institution), List.of(unknownInstitutionId)),
+            new TargetResolutionData<>(List.of(group), List.of(unknownGroupId)));
+
+    BddLogger.when("mapping to ActivityContentDTO with the targets");
+    ActivityContentDTO activityDto =
+        mapper.toDTO(
+            activity, activity.getStatus(), false, false, Set.of(), List.of(), List.of(), targets);
+    ActivityContentDTO draftDto =
+        mapper.toDTO(draft, null, Set.of(), List.of(), List.of(), targets);
+
+    BddLogger.then("both DTOs should carry the resolved targets and the unresolved ids");
+    var expectedInstitution =
+        new InstitutionDTO(
+            institutionId, "IUT de Rennes", EInstitutionType.SECONDARY, parentInstitutionId);
+    var expectedGroup =
+        new GroupDTO(
+            groupId,
+            "BUT Informatique - Parcours IA",
+            EGroupType.PROGRAM_OPTION,
+            new InstitutionReferenceDTO(institutionId, "IUT de Rennes"),
+            new GroupReferenceDTO(parentGroupId, "BUT Informatique", EGroupType.PROGRAM),
+            42);
+    var expectedInstitutions =
+        new InstitutionsResolutionDTO(List.of(expectedInstitution), List.of(unknownInstitutionId));
+    var expectedGroups = new GroupsResolutionDTO(List.of(expectedGroup), List.of(unknownGroupId));
+    assertEquals(expectedInstitutions, activityDto.targetInstitutions());
+    assertEquals(expectedGroups, activityDto.targetGroups());
+    assertEquals(expectedInstitutions, draftDto.targetInstitutions());
+    assertEquals(expectedGroups, draftDto.targetGroups());
+  }
+
+  @Test
+  void shouldMapNoTargetWhenMappingAnActivityWithoutContext() {
+    BddLogger.given("an activity targeting an institution and a group");
+    Activity activity = ActivityFixture.create().toModel();
+    activity.setTargetInstitutionIds(List.of(UUID.randomUUID()));
+    activity.setTargetGroupIds(List.of(UUID.randomUUID()));
+
+    BddLogger.when("mapping to ActivityContentDTO without resolved targets");
+    BddLogger.then("the targets should be empty");
+    assertEquals(InstitutionsResolutionDTO.empty(), mapper.toDTO(activity).targetInstitutions());
+    assertEquals(GroupsResolutionDTO.empty(), mapper.toDTO(activity).targetGroups());
+    assertEquals(
+        InstitutionsResolutionDTO.empty(), mapper.toDTO(activity, List.of()).targetInstitutions());
+    assertEquals(GroupsResolutionDTO.empty(), mapper.toDTO(activity, List.of()).targetGroups());
   }
 
   @Test
@@ -283,7 +393,8 @@ class ActivityContentDtoMapperTest {
     draft.setAssessment(new ActivityAssessment(null, null, true));
 
     BddLogger.when("mapping to ActivityContentDTO");
-    ActivityContentDTO dto = mapper.toDTO(draft, null, Set.of(), List.of(), List.of());
+    ActivityContentDTO dto =
+        mapper.toDTO(draft, null, Set.of(), List.of(), List.of(), ActivityTargetsData.empty());
 
     BddLogger.then("the assessment should be carried by the DTO");
     assertNotNull(dto.assessment());
@@ -300,6 +411,9 @@ class ActivityContentDtoMapperTest {
     BddLogger.when("mapping to ActivityContentDTO");
     BddLogger.then("the assessment should be null");
     assertNull(mapper.toDTO(activity).assessment());
-    assertNull(mapper.toDTO(draft, null, Set.of(), List.of(), List.of()).assessment());
+    assertNull(
+        mapper
+            .toDTO(draft, null, Set.of(), List.of(), List.of(), ActivityTargetsData.empty())
+            .assessment());
   }
 }

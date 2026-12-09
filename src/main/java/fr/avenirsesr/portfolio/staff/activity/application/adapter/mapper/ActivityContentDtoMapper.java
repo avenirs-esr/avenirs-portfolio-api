@@ -1,11 +1,19 @@
 package fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper;
 
+import fr.avenirsesr.portfolio.common.group.application.adapter.mapper.GroupDTOMapper;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupData;
+import fr.avenirsesr.portfolio.common.institution.application.adapter.mapper.InstitutionDTOMapper;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionData;
 import fr.avenirsesr.portfolio.shared.application.adapter.dto.FileDTO;
 import fr.avenirsesr.portfolio.shared.application.adapter.mapper.OptionalMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityAssessmentDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityContentDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.GroupsResolutionDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.InstitutionsResolutionDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.SubActivityOverviewDTO;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.TargetResolutionData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
@@ -17,7 +25,10 @@ import java.util.Set;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring", uses = OptionalMapper.class)
+@Mapper(
+    componentModel = "spring",
+    uses = OptionalMapper.class,
+    imports = {GroupsResolutionDTO.class, InstitutionsResolutionDTO.class})
 public interface ActivityContentDtoMapper {
   @Mapping(target = "activityStatus", source = "activity.status")
   @Mapping(target = "haveDraft", expression = "java(false)")
@@ -25,6 +36,8 @@ public interface ActivityContentDtoMapper {
   @Mapping(target = "rights", expression = "java(java.util.List.of())")
   @Mapping(target = "files", source = "files")
   @Mapping(target = "subActivities", expression = "java(java.util.List.of())")
+  @Mapping(target = "targetInstitutions", expression = "java(InstitutionsResolutionDTO.empty())")
+  @Mapping(target = "targetGroups", expression = "java(GroupsResolutionDTO.empty())")
   ActivityContentDTO toDTO(Activity activity, List<FileDTO> files);
 
   @Mapping(target = "activityStatus", source = "activity.status")
@@ -32,6 +45,8 @@ public interface ActivityContentDtoMapper {
   @Mapping(target = "hasEnrolledStudent", expression = "java(null)")
   @Mapping(target = "rights", expression = "java(java.util.List.of())")
   @Mapping(target = "subActivities", expression = "java(java.util.List.of())")
+  @Mapping(target = "targetInstitutions", expression = "java(InstitutionsResolutionDTO.empty())")
+  @Mapping(target = "targetGroups", expression = "java(GroupsResolutionDTO.empty())")
   ActivityContentDTO toDTO(Activity activity);
 
   @Mapping(target = "activityStatus", expression = "java(EActivityStatus.DRAFT)")
@@ -40,12 +55,15 @@ public interface ActivityContentDtoMapper {
   @Mapping(target = "rights", source = "rights")
   @Mapping(target = "files", source = "files")
   @Mapping(target = "subActivities", source = "subActivities")
+  @Mapping(target = "targetInstitutions", source = "targets.institutions")
+  @Mapping(target = "targetGroups", source = "targets.groups")
   ActivityContentDTO toDTO(
       ActivityDraft activity,
       Boolean hasEnrolledStudent,
       Set<EActivityRight> rights,
       List<FileDTO> files,
-      List<SubActivityOverviewData> subActivities);
+      List<SubActivityOverviewData> subActivities,
+      ActivityTargetsData targets);
 
   @Mapping(target = "activityStatus", source = "activityStatus")
   @Mapping(target = "haveDraft", source = "haveDraft")
@@ -53,6 +71,8 @@ public interface ActivityContentDtoMapper {
   @Mapping(target = "rights", source = "rights")
   @Mapping(target = "files", source = "files")
   @Mapping(target = "subActivities", source = "subActivities")
+  @Mapping(target = "targetInstitutions", source = "targets.institutions")
+  @Mapping(target = "targetGroups", source = "targets.groups")
   ActivityContentDTO toDTO(
       Activity activity,
       EActivityStatus activityStatus,
@@ -60,9 +80,31 @@ public interface ActivityContentDtoMapper {
       Boolean hasEnrolledStudent,
       Set<EActivityRight> rights,
       List<FileDTO> files,
-      List<SubActivityOverviewData> subActivities);
+      List<SubActivityOverviewData> subActivities,
+      ActivityTargetsData targets);
 
   SubActivityOverviewDTO toSubActivityOverviewDTO(SubActivityOverviewData subActivity);
+
+  default InstitutionsResolutionDTO toInstitutionsResolutionDTO(
+      TargetResolutionData<InstitutionData> resolution) {
+    if (resolution == null) {
+      return null;
+    }
+
+    return new InstitutionsResolutionDTO(
+        resolution.resolved().stream().map(InstitutionDTOMapper::toDto).toList(),
+        resolution.unresolved());
+  }
+
+  default GroupsResolutionDTO toGroupsResolutionDTO(TargetResolutionData<GroupData> resolution) {
+    if (resolution == null) {
+      return null;
+    }
+
+    return new GroupsResolutionDTO(
+        resolution.resolved().stream().map(GroupDTOMapper::toDto).toList(),
+        resolution.unresolved());
+  }
 
   default ActivityAssessmentDTO toAssessmentDTO(Optional<ActivityAssessment> assessment) {
     return assessment == null

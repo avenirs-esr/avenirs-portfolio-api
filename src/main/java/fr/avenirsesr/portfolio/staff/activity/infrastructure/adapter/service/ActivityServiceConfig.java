@@ -6,6 +6,7 @@ import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
+import fr.avenirsesr.portfolio.staff.activity.domain.port.output.client.ActivityTargetClient;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityViewRepository;
@@ -35,6 +36,7 @@ public class ActivityServiceConfig {
   private final UserPrincipalRepository userPrincipalRepository;
   private final ActivityAuthorizationService activityAuthorizationService;
   private final StatisticEventEmitter statisticEventEmitter;
+  private final ActivityTargetClient activityTargetClient;
 
   @Bean
   public ActivityService activityService() {
@@ -52,6 +54,7 @@ public class ActivityServiceConfig {
             accessClient,
             userPrincipalRepository,
             activityAuthorizationService,
-            statisticEventEmitter));
+            statisticEventEmitter,
+            activityTargetClient));
   }
 }
