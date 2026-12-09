@@ -212,10 +212,16 @@ public class FeedbackDatabaseRepository
 
   private Map<UUID, Student> resolveStudents(AssociationsJson associations) {
     Set<UUID> ids =
-        Stream.concat(
+        Stream.of(
                 associations.traces().stream().map(AssociationsJson.TraceSnapshot::studentId),
                 associations.skillProgresses().stream()
-                    .map(AssociationsJson.SkillProgressSnapshot::studentId))
+                    .map(AssociationsJson.SkillProgressSnapshot::studentId),
+                associations.declaredExperiences().stream()
+                    .map(AssociationsJson.DeclaredExperienceSnapshot::studentId),
+                associations.declaredPrograms().stream()
+                    .map(AssociationsJson.DeclaredprogramSnapshot::studentId))
+            .flatMap(s -> s)
+            .filter(Objects::nonNull)
             .collect(Collectors.toSet());
 
     return studentJpaRepository.findAllById(ids).stream()
