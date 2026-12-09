@@ -2,6 +2,7 @@ package fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.specific
 
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
+import fr.avenirsesr.portfolio.common.utils.SearchPredicates;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.model.ActivityAuthorizationEntity;
@@ -57,32 +58,24 @@ public final class DeclaredActivitySpecification {
 
   public static Specification<DeclaredActivityEntity> search(String keyword) {
     return (root, query, criteriaBuilder) -> {
-      if (keyword == null || keyword.trim().isEmpty()) {
-        return criteriaBuilder.conjunction();
-      }
-      return criteriaBuilder.like(
-          criteriaBuilder.lower(root.get("activity").get("title")),
-          "%" + keyword.toLowerCase() + "%");
+      return SearchPredicates.search(
+          criteriaBuilder, keyword, List.of(root.get("activity").get("title")));
     };
   }
 
   public static Specification<DeclaredActivityEntity> searchIncludingSubActivities(String keyword) {
     return (root, query, cb) -> {
-      if (keyword == null || keyword.trim().isEmpty()) {
-        return cb.conjunction();
-      }
-
-      var pattern = "%" + keyword.toLowerCase() + "%";
       var subActivities = query.subquery(Integer.class);
       var subActivity = subActivities.from(ActivityEntity.class);
       subActivities
           .select(cb.literal(1))
           .where(
               cb.equal(subActivity.get("mainActivityId"), root.get("activity").get("id")),
-              cb.like(cb.lower(subActivity.get("title")), pattern));
+              SearchPredicates.search(cb, keyword, List.of(subActivity.get("title"))));
 
       return cb.or(
-          cb.like(cb.lower(root.get("activity").get("title")), pattern), cb.exists(subActivities));
+          SearchPredicates.search(cb, keyword, List.of(root.get("activity").get("title"))),
+          cb.exists(subActivities));
     };
   }
 
