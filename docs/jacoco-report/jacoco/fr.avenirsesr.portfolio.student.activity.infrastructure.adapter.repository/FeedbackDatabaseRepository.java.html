@@ -212,30 +212,24 @@ public class FeedbackDatabaseRepository
 
   private Map&lt;UUID, Student&gt; resolveStudents(AssociationsJson associations) {
 <span class="fc" id="L214">    Set&lt;UUID&gt; ids =</span>
-<span class="fc" id="L215">        Stream.of(</span>
+<span class="fc" id="L215">        Stream.concat(</span>
 <span class="fc" id="L216">                associations.traces().stream().map(AssociationsJson.TraceSnapshot::studentId),</span>
 <span class="fc" id="L217">                associations.skillProgresses().stream()</span>
-<span class="fc" id="L218">                    .map(AssociationsJson.SkillProgressSnapshot::studentId),</span>
-<span class="fc" id="L219">                associations.declaredExperiences().stream()</span>
-<span class="fc" id="L220">                    .map(AssociationsJson.DeclaredExperienceSnapshot::studentId),</span>
-<span class="fc" id="L221">                associations.declaredPrograms().stream()</span>
-<span class="fc" id="L222">                    .map(AssociationsJson.DeclaredprogramSnapshot::studentId))</span>
-<span class="fc" id="L223">            .flatMap(s -&gt; s)</span>
-<span class="fc" id="L224">            .filter(Objects::nonNull)</span>
-<span class="fc" id="L225">            .collect(Collectors.toSet());</span>
+<span class="fc" id="L218">                    .map(AssociationsJson.SkillProgressSnapshot::studentId))</span>
+<span class="fc" id="L219">            .collect(Collectors.toSet());</span>
 
-<span class="fc" id="L227">    return studentJpaRepository.findAllById(ids).stream()</span>
-<span class="fc" id="L228">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, StudentMapper.INSTANCE::toDomain));</span>
+<span class="fc" id="L221">    return studentJpaRepository.findAllById(ids).stream()</span>
+<span class="fc" id="L222">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, StudentMapper.INSTANCE::toDomain));</span>
   }
 
   private Map&lt;UUID, Skill&gt; resolveSkills(AssociationsJson associations) {
-<span class="fc" id="L232">    Set&lt;UUID&gt; ids =</span>
-<span class="fc" id="L233">        associations.skillProgresses().stream()</span>
-<span class="fc" id="L234">            .map(AssociationsJson.SkillProgressSnapshot::skillId)</span>
-<span class="fc" id="L235">            .collect(Collectors.toSet());</span>
+<span class="fc" id="L226">    Set&lt;UUID&gt; ids =</span>
+<span class="fc" id="L227">        associations.skillProgresses().stream()</span>
+<span class="fc" id="L228">            .map(AssociationsJson.SkillProgressSnapshot::skillId)</span>
+<span class="fc" id="L229">            .collect(Collectors.toSet());</span>
 
-<span class="fc" id="L237">    return skillJpaRepository.findAllById(ids).stream()</span>
-<span class="fc" id="L238">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, SkillMapper.INSTANCE::toDomain));</span>
+<span class="fc" id="L231">    return skillJpaRepository.findAllById(ids).stream()</span>
+<span class="fc" id="L232">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, SkillMapper.INSTANCE::toDomain));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
