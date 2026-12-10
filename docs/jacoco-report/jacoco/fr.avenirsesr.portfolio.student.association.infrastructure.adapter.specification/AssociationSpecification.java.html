@@ -59,7 +59,7 @@ import org.springframework.data.jpa.domain.Specification;
   }
 
   public static Specification&lt;AssociationEntity&gt; key1In(List&lt;UUID&gt; ids) {
-<span class="fc" id="L62">    return (root, query, criteriaBuilder) -&gt; root.get(&quot;id1&quot;).in(ids);</span>
+<span class="nc" id="L62">    return (root, query, criteriaBuilder) -&gt; root.get(&quot;id1&quot;).in(ids);</span>
   }
 
   public static Specification&lt;AssociationEntity&gt; key2In(List&lt;UUID&gt; ids) {
