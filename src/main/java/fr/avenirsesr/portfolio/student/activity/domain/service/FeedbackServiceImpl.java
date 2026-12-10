@@ -20,12 +20,14 @@ import fr.avenirsesr.portfolio.notification.domain.model.notification.AskForFeed
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackDashboardData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
+import fr.avenirsesr.portfolio.student.activity.domain.data.SubActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityLockedException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotFoundException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityUnsubscribedException;
@@ -60,6 +62,7 @@ import fr.avenirsesr.portfolio.student.trace.domain.port.input.TraceService;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import java.util.*;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -211,11 +214,56 @@ public class FeedbackServiceImpl implements FeedbackService {
     return elements.stream().filter(element -> idSet.contains(idOf.apply(element))).toList();
   }
 
-  private DeclaredActivityAssociationsData toAssociationsData(FeedbackAssociations associations) {
+  private DeclaredActivityAssociationsData toAssociationsData(
+      FeedbackAssociations associations, List<SubActivityOverviewData> subActivities) {
+    var keptBySubActivityId =
+        associations.subAssociations().stream()
+            .collect(Collectors.toMap(SubActivityAssociations::subActivityId, Function.identity()));
+    var subAssociations =
+        subActivities.stream()
+            .map(
+                subActivity ->
+                    keptBySubActivityId.getOrDefault(
+                        subActivity.id(),
+                        new SubActivityAssociations(
+                            subActivity.id(), List.of(), List.of(), List.of())))
+            .toList();
+
+    var skillProgressDetails =
+        enrichSkillProgresses(
+            Stream.concat(
+                    Stream.of(associations.skillProgresses()),
+                    subAssociations.stream().map(SubActivityAssociations::skillProgresses))
+                .flatMap(List::stream)
+                .toList());
+    var skillProgressDetailsById =
+        skillProgressDetails.stream()
+            .collect(
+                Collectors.toMap(
+                    details -> details.skillProgress().getId(),
+                    Function.identity(),
+                    (first, second) -> first));
+
     return new DeclaredActivityAssociationsData(
         associations.traces(),
-        enrichSkillProgresses(associations.skillProgresses()),
-        associations.declaredExperiences());
+        detailsOf(associations.skillProgresses(), skillProgressDetailsById),
+        associations.declaredExperiences(),
+        subAssociations.stream()
+            .map(
+                subAssociation ->
+                    new SubActivityAssociationsData(
+                        subAssociation.subActivityId(),
+                        subAssociation.traces(),
+                        detailsOf(subAssociation.skillProgresses(), skillProgressDetailsById),
+                        subAssociation.declaredExperiences()))
+            .toList());
+  }
+
+  private static List<SkillProgressDetails> detailsOf(
+      List<SkillProgress> skillProgresses, Map<UUID, SkillProgressDetails> detailsById) {
+    return skillProgresses.stream()
+        .map(skillProgress -> detailsById.get(skillProgress.getId()))
+        .toList();
   }
 
   @Override
@@ -291,7 +339,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         feedbackRepository.findById(feedbackId).orElseThrow(FeedbackNotFoundException::new);
 
     return switch (userCategory) {
-      case STUDENT -> getStudentFeedbackDetails(user, feedback);
+      case STUDENT -> getStudentFeedbackDetails(user, feedback, subActivitiesOf(feedback));
       case STAFF -> getStaffFeedbackDetails(user, feedback);
     };
   }
@@ -304,6 +352,7 @@ public class FeedbackServiceImpl implements FeedbackService {
       feedbackRepository.save(feedback);
     }
 
+    var subActivities = subActivitiesOf(feedback);
     return new FeedbackData(
         feedback.getId(),
         feedback.getCreatedAt(),
@@ -313,12 +362,14 @@ public class FeedbackServiceImpl implements FeedbackService {
         feedback.getFeedback().orElse(null),
         feedback.getStatus(),
         feedback.getIteration(),
-        toAssociationsData(feedback.getAssociations()),
-        feedback.getAttachments());
+        toAssociationsData(feedback.getAssociations(), subActivities),
+        feedback.getAttachments(),
+        subActivities);
   }
 
   @Override
-  public FeedbackData getStudentFeedbackDetails(User loggedInUser, Feedback feedback) {
+  public FeedbackData getStudentFeedbackDetails(
+      User loggedInUser, Feedback feedback, List<SubActivityOverviewData> subActivities) {
     if (!loggedInUser.equals(feedback.getDeclaredActivity().getStudent().getUser())) {
       throw new UserNotAuthorizedException();
     }
@@ -340,14 +391,20 @@ public class FeedbackServiceImpl implements FeedbackService {
         feedbackText,
         feedback.getStatus(),
         feedback.getIteration(),
-        toAssociationsData(feedback.getAssociations()),
-        attachments);
+        toAssociationsData(feedback.getAssociations(), subActivities),
+        attachments,
+        subActivities);
   }
 
   private List<SkillProgressDetails> enrichSkillProgresses(List<SkillProgress> skillProgresses) {
     return skillProgresses.isEmpty()
         ? List.of()
         : skillProgressService.getSkillProgressDetails(skillProgresses);
+  }
+
+  private List<SubActivityOverviewData> subActivitiesOf(Feedback feedback) {
+    return activityService.getSubActivityOverviews(
+        feedback.getDeclaredActivity().getActivity().getId());
   }
 
   @Override

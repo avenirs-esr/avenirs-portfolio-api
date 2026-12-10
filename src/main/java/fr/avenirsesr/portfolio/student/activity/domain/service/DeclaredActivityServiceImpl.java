@@ -560,17 +560,16 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
     consultSentAssessmentByStudent(declaredActivity);
 
+    var subActivities =
+        activityService.getSubActivityOverviews(declaredActivity.getActivity().getId());
     List<FeedbackData> feedbacks =
         feedbackRepository.findAllByDeclaredActivityId(declaredActivityId).stream()
             .map(
                 feedback ->
                     feedbackService.getStudentFeedbackDetails(
-                        declaredActivity.getStudent().getUser(), feedback))
+                        declaredActivity.getStudent().getUser(), feedback, subActivities))
             .toList();
-    return new DeclaredActivityDetailsData(
-        declaredActivity,
-        activityService.getSubActivityOverviews(declaredActivity.getActivity().getId()),
-        feedbacks);
+    return new DeclaredActivityDetailsData(declaredActivity, subActivities, feedbacks);
   }
 
   @Override
@@ -654,7 +653,8 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
         skillProgresses.isEmpty()
             ? List.of()
             : skillProgressService.getSkillProgressDetails(skillProgresses),
-        declaredExperiences);
+        declaredExperiences,
+        List.of());
   }
 
   private void validateActivityDates(LocalDate startDate, LocalDate endDate, Instant subscribedAt) {

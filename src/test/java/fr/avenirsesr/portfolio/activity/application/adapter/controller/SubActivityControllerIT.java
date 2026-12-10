@@ -51,6 +51,8 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
   private static final String DECLARED_ACTIVITY_PATH = "/me/activity-progress/{declaredActivityId}";
   private static final String FEEDBACK_PATH =
       "/me/activity-progress/feedbacks/{declaredActivityId}";
+  private static final String FEEDBACK_DETAILS_PATH =
+      "/me/activity-progress/feedbacks/{userCategory}/{feedbackId}";
   private static final String ASSOCIATIONS_PATH = "/me/associations/{contextType}/{elementId}";
 
   private static final UUID MAIN_ACTIVITY_ID =
@@ -1808,6 +1810,85 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
         assertThat(subAssociations.traces())
             .extracting(AssociationsJson.TraceSnapshot::id)
             .containsExactly(traceId);
+      }
+
+      @Test
+      void thenTheFeedbackDetailsShouldListTheSubActivityWithItsTraceAndLeadToItsContent()
+          throws Exception {
+        BddLogger.given("a feedback asked with a trace associated with the sub-activity");
+        var traceId = createTrace("Trace de l'étape à relire");
+        associateTraces(subDeclaredActivityId, List.of(traceId)).expectStatus().isOk();
+        var feedbackId = askForFeedback();
+
+        BddLogger.and("another staff holding only the feedback right on the activity");
+        defineTheRightsOfAnotherStaff(List.of("FEEDBACK"));
+
+        BddLogger.when("the student and that staff read the details of the feedback");
+        var studentDetails = feedbackDetails("STUDENT", feedbackId, studentHeaders());
+        var staffDetails = feedbackDetails("STAFF", feedbackId, anotherStaffHeaders());
+
+        BddLogger.then("both should list the sub-activity with the trace kept under it");
+        assertTheSubActivityHoldsTheTrace(studentDetails, traceId);
+        assertTheSubActivityHoldsTheTrace(staffDetails, traceId);
+
+        BddLogger.and("that staff should read the content of the sub-activity");
+        var content =
+            readJson(
+                get(
+                    uri -> uri.path(CONTENT_PATH).build("PUBLISHED", subActivityId),
+                    anotherStaffHeaders()));
+        assertThat(content.get("mainActivityId").asText()).isEqualTo(mainDraftId.toString());
+        assertThat(content.get("title").asText()).isEqualTo("Étape à documenter");
+
+        defineTheRightsOfAnotherStaff(List.of());
+      }
+
+      private JsonNode feedbackDetails(
+          String userCategory, UUID feedbackId, Consumer<HttpHeaders> headers) throws Exception {
+        return readJson(
+            get(uri -> uri.path(FEEDBACK_DETAILS_PATH).build(userCategory, feedbackId), headers));
+      }
+
+      private void assertTheSubActivityHoldsTheTrace(JsonNode details, UUID traceId) {
+        assertThat(idsOf(details.get("activity").get("subActivities")))
+            .containsExactly(subActivityId);
+        var associations = details.get("associations");
+        assertThat(associations.get("traces")).isEmpty();
+        assertThat(associations.get("subAssociations")).hasSize(1);
+        var subAssociation = associations.get("subAssociations").get(0);
+        assertThat(subAssociation.get("subActivityId").asText())
+            .isEqualTo(subActivityId.toString());
+        assertThat(idsOf(subAssociation.get("traces"))).containsExactly(traceId);
+        assertThat(subAssociation.get("skillProgresses")).isEmpty();
+        assertThat(subAssociation.get("declaredExperiences")).isEmpty();
+      }
+
+      private void defineTheRightsOfAnotherStaff(List<String> rights) {
+        Map<String, Object> author =
+            Map.of(
+                "staffId",
+                STAFF_ID,
+                "rights",
+                List.of(
+                    "LEADER",
+                    "EDIT",
+                    "MANAGE_AUTHORIZATIONS",
+                    "FEEDBACK",
+                    "EVALUATION",
+                    "PUBLISH"));
+        List<Map<String, Object>> authorizations =
+            rights.isEmpty()
+                ? List.of(author)
+                : List.of(author, Map.of("staffId", ANOTHER_STAFF_ID, "rights", rights));
+        webTestClient
+            .put()
+            .uri(BASE_PATH + "/PUBLISHED/{activityId}/authorizations", mainDraftId)
+            .headers(staffHeaders())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("authorizations", authorizations))
+            .exchange()
+            .expectStatus()
+            .isOk();
       }
 
       private UUID askForFeedback() throws Exception {

@@ -26,6 +26,7 @@ import fr.avenirsesr.portfolio.notification.domain.model.notification.AskForFeed
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.SubActivityOperationNotAllowedException;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
@@ -33,6 +34,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthoriz
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackDashboardData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
+import fr.avenirsesr.portfolio.student.activity.domain.data.SubActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityLockedException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotFoundException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityUnsubscribedException;
@@ -57,6 +59,7 @@ import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperienc
 import fr.avenirsesr.portfolio.student.experience.domain.port.input.DeclaredExperienceService;
 import fr.avenirsesr.portfolio.student.program.domain.model.DeclaredProgram;
 import fr.avenirsesr.portfolio.student.program.domain.port.input.DeclaredProgramService;
+import fr.avenirsesr.portfolio.student.skill.domain.data.SkillProgressDetails;
 import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
 import fr.avenirsesr.portfolio.student.skill.domain.port.input.SkillProgressService;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
@@ -78,6 +81,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Captor;
@@ -1170,6 +1175,84 @@ class FeedbackServiceImplTest {
       assertThatThrownBy(() -> service.getFeedbackDetails(feedbackId, EUserCategory.STUDENT))
           .isInstanceOf(FeedbackNotFoundException.class);
     }
+
+    @ParameterizedTest
+    @EnumSource(EUserCategory.class)
+    void should_list_each_sub_activity_in_order_with_the_associations_kept_for_it(
+        EUserCategory userCategory) {
+      BddLogger.given(
+          "A feedback keeping associations for the second sub-activity, sharing a skill with the"
+              + " activity, and for a removed one, and nothing for the first sub-activity");
+      UUID feedbackId = UUID.randomUUID();
+      Activity activity = ActivityFixture.create().toModel();
+      User authorUser = UserFixture.create().withId(activity.getAuthor().getId()).toModel();
+      SubActivityOverviewData firstSubActivity =
+          new SubActivityOverviewData(UUID.randomUUID(), "Première étape", null, null, true);
+      SubActivityOverviewData secondSubActivity =
+          new SubActivityOverviewData(UUID.randomUUID(), "Deuxième étape", null, null, true);
+      SkillProgress skill = mock(SkillProgress.class);
+      SkillProgress subSkill = mock(SkillProgress.class);
+      when(skill.getId()).thenReturn(UUID.randomUUID());
+      when(subSkill.getId()).thenReturn(UUID.randomUUID());
+      SkillProgressDetails skillDetails = new SkillProgressDetails(skill, null, List.of());
+      SkillProgressDetails subSkillDetails = new SkillProgressDetails(subSkill, null, List.of());
+      Trace subTrace = mock(Trace.class);
+      DeclaredExperience subExperience = mock(DeclaredExperience.class);
+      Feedback feedback =
+          Feedback.toDomain(
+              feedbackId,
+              Instant.now(),
+              Instant.now(),
+              DeclaredActivity.create(
+                  UUID.randomUUID(), student, activity, null, null, null, null, null),
+              "Réflexion",
+              null,
+              EFeedbackStatus.IN_PROCESS,
+              1,
+              new FeedbackAssociations(
+                  List.of(),
+                  List.of(skill),
+                  List.of(),
+                  List.of(),
+                  List.of(
+                      new SubActivityAssociations(
+                          UUID.randomUUID(),
+                          List.of(mock(Trace.class)),
+                          List.of(mock(SkillProgress.class)),
+                          List.of()),
+                      new SubActivityAssociations(
+                          secondSubActivity.id(),
+                          List.of(subTrace),
+                          List.of(subSkill, skill),
+                          List.of(subExperience)))),
+              List.of());
+
+      when(feedbackRepository.findById(feedbackId)).thenReturn(Optional.of(feedback));
+      when(loggedInUserService.getLoggedInUser())
+          .thenReturn(userCategory == EUserCategory.STUDENT ? student.getUser() : authorUser);
+      when(activityService.getSubActivityOverviews(activity.getId()))
+          .thenReturn(List.of(firstSubActivity, secondSubActivity));
+      when(skillProgressService.getSkillProgressDetails(List.of(skill, subSkill, skill)))
+          .thenReturn(List.of(skillDetails, subSkillDetails, skillDetails));
+
+      BddLogger.when("getFeedbackDetails is called with " + userCategory + " category");
+      FeedbackData result = service.getFeedbackDetails(feedbackId, userCategory);
+
+      BddLogger.then(
+          "Each sub-activity is listed in order with what the request kept for it, the skills"
+              + " being enriched at once");
+      assertThat(result.subActivities()).containsExactly(firstSubActivity, secondSubActivity);
+      assertThat(result.associations().skillProgresses()).containsExactly(skillDetails);
+      assertThat(result.associations().subAssociations())
+          .containsExactly(
+              new SubActivityAssociationsData(
+                  firstSubActivity.id(), List.of(), List.of(), List.of()),
+              new SubActivityAssociationsData(
+                  secondSubActivity.id(),
+                  List.of(subTrace),
+                  List.of(subSkillDetails, skillDetails),
+                  List.of(subExperience)));
+    }
   }
 
   @Nested
@@ -1194,7 +1277,8 @@ class FeedbackServiceImplTest {
               List.of());
 
       BddLogger.when("getStudentFeedbackDetails is called with the student's own user");
-      FeedbackData result = service.getStudentFeedbackDetails(student.getUser(), feedback);
+      FeedbackData result =
+          service.getStudentFeedbackDetails(student.getUser(), feedback, List.of());
 
       BddLogger.then("FeedbackData is returned with feedback set to null");
       assertThat(result.feedback()).isNull();
@@ -1222,7 +1306,8 @@ class FeedbackServiceImplTest {
               List.of());
 
       BddLogger.when("getStudentFeedbackDetails is called with the student's own user");
-      FeedbackData result = service.getStudentFeedbackDetails(student.getUser(), feedback);
+      FeedbackData result =
+          service.getStudentFeedbackDetails(student.getUser(), feedback, List.of());
 
       BddLogger.then(
           "FeedbackData is returned with the feedback text visible, status SEEN, and the feedback"
@@ -1253,7 +1338,8 @@ class FeedbackServiceImplTest {
               List.of());
 
       BddLogger.when("getStudentFeedbackDetails is called again with the student's own user");
-      FeedbackData result = service.getStudentFeedbackDetails(student.getUser(), feedback);
+      FeedbackData result =
+          service.getStudentFeedbackDetails(student.getUser(), feedback, List.of());
 
       BddLogger.then("The feedback text stays visible and no extra save is triggered");
       assertThat(result.feedback()).isEqualTo(feedbackText);
@@ -1283,8 +1369,39 @@ class FeedbackServiceImplTest {
       BddLogger.when("getStudentFeedbackDetails is called with a different user");
 
       BddLogger.then("A UserNotAuthorizedException is thrown");
-      assertThatThrownBy(() -> service.getStudentFeedbackDetails(differentUser, feedback))
+      assertThatThrownBy(
+              () -> service.getStudentFeedbackDetails(differentUser, feedback, List.of()))
           .isInstanceOf(UserNotAuthorizedException.class);
+    }
+
+    @Test
+    void should_use_the_given_sub_activities_without_loading_them() {
+      BddLogger.given("A feedback and the sub-activities of its activity, already loaded");
+      Activity activity = ActivityFixture.create().toModel();
+      List<SubActivityOverviewData> subActivities =
+          List.of(
+              new SubActivityOverviewData(UUID.randomUUID(), "Première étape", null, null, true));
+      Feedback feedback =
+          Feedback.toDomain(
+              UUID.randomUUID(),
+              Instant.now(),
+              Instant.now(),
+              DeclaredActivity.create(
+                  UUID.randomUUID(), student, activity, null, null, null, null, null),
+              null,
+              null,
+              EFeedbackStatus.NEW,
+              1,
+              FeedbackAssociations.empty(),
+              List.of());
+
+      BddLogger.when("getStudentFeedbackDetails is called with them");
+      FeedbackData result =
+          service.getStudentFeedbackDetails(student.getUser(), feedback, subActivities);
+
+      BddLogger.then("They are listed in the details without being loaded again");
+      assertThat(result.subActivities()).isEqualTo(subActivities);
+      verifyNoInteractions(activityService);
     }
   }
 

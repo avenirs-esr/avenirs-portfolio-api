@@ -154,6 +154,7 @@ class DeclaredActivityPresentationDTOMapperTest {
             EFeedbackStatus.NEW,
             1,
             DeclaredActivityAssociationsData.empty(),
+            List.of(),
             List.of());
 
     FeedbackData feedbackData2 =
@@ -167,6 +168,7 @@ class DeclaredActivityPresentationDTOMapperTest {
             EFeedbackStatus.SUBMITTED,
             2,
             DeclaredActivityAssociationsData.empty(),
+            List.of(),
             List.of());
 
     BddLogger.when("mapping DeclaredActivityDetailsData with feedbacks");

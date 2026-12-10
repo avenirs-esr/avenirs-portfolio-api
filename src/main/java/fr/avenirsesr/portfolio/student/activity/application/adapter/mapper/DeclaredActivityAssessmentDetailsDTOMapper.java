@@ -7,6 +7,8 @@ import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.Declared
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityAssessmentDetailsDTO;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssessmentDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivityAssessment;
+import fr.avenirsesr.portfolio.student.experience.application.adapter.dto.DeclaredExperienceViewDTO;
+import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
 import fr.avenirsesr.portfolio.student.skill.application.adapter.mapper.SkillProgressMapper;
 import fr.avenirsesr.portfolio.student.trace.application.adapter.mapper.TraceDetailMapper;
 import fr.avenirsesr.portfolio.user.application.adapter.dto.UserInfoDTO;
@@ -32,6 +34,9 @@ public interface DeclaredActivityAssessmentDetailsDTOMapper {
       DeclaredActivityAssessmentDetailsData data, ActivityContentDTO activity);
 
   UserInfoDTO toUserInfoDTO(User user);
+
+  @Mapping(target = "declaredExperienceAssociationCountDTO", ignore = true)
+  DeclaredExperienceViewDTO toDeclaredExperienceViewDTO(DeclaredExperience declaredExperience);
 
   default DeclaredActivityAssessmentDTO toAssessmentDTO(
       Optional<DeclaredActivityAssessment> assessment) {

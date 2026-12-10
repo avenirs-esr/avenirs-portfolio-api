@@ -34,6 +34,14 @@ public interface ActivityContentDtoMapper {
   @Mapping(target = "subActivities", expression = "java(java.util.List.of())")
   ActivityContentDTO toDTO(Activity activity);
 
+  @Mapping(target = "activityStatus", source = "activity.status")
+  @Mapping(target = "haveDraft", expression = "java(false)")
+  @Mapping(target = "hasEnrolledStudent", expression = "java(null)")
+  @Mapping(target = "rights", expression = "java(java.util.List.of())")
+  @Mapping(target = "subActivities", source = "subActivities")
+  ActivityContentDTO toDTOWithSubActivities(
+      Activity activity, List<SubActivityOverviewData> subActivities);
+
   @Mapping(target = "activityStatus", expression = "java(EActivityStatus.DRAFT)")
   @Mapping(target = "haveDraft", expression = "java(false)")
   @Mapping(target = "hasEnrolledStudent", source = "hasEnrolledStudent")

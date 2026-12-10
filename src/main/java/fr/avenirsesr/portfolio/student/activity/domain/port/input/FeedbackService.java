@@ -7,6 +7,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackDashboardData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
@@ -21,7 +22,8 @@ public interface FeedbackService {
 
   FeedbackData getFeedbackDetails(UUID feedbackId, EUserCategory userCategory);
 
-  FeedbackData getStudentFeedbackDetails(User loggedInUser, Feedback feedback);
+  FeedbackData getStudentFeedbackDetails(
+      User loggedInUser, Feedback feedback, List<SubActivityOverviewData> subActivities);
 
   void updateFeedback(UUID feedbackId, String feedback);
 
