@@ -28,7 +28,13 @@ public interface FeedbackJpaRepository
           """
           select distinct (trace_snapshot ->> 'attachmentId')::uuid
           from feedback f
-          cross join lateral jsonb_array_elements(f.associations::jsonb -> 'traces') trace_snapshot
+          cross join lateral (
+            select f.associations::jsonb -> 'traces' as traces
+            union all
+            select sub_association -> 'traces'
+            from jsonb_array_elements(f.associations::jsonb -> 'subAssociations') sub_association
+          ) trace_list
+          cross join lateral jsonb_array_elements(trace_list.traces) trace_snapshot
           where f.declared_activity in (:declaredActivityIds)
             and (trace_snapshot ->> 'id')::uuid in (:traceIds)
             and trace_snapshot ->> 'attachmentId' is not null

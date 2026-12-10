@@ -60,6 +60,7 @@ import fr.avenirsesr.portfolio.student.trace.domain.port.input.TraceService;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import java.util.*;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -491,7 +492,20 @@ public class FeedbackServiceImpl implements FeedbackService {
       return Set.of();
     }
 
-    return feedbackRepository.findAttachmentIdsUsedByTraceSnapshots(declaredActivityIds, traceIds);
+    return feedbackRepository.findAttachmentIdsUsedByTraceSnapshots(
+        withMainDeclaredActivityIds(declaredActivityIds), traceIds);
+  }
+
+  private List<UUID> withMainDeclaredActivityIds(List<UUID> declaredActivityIds) {
+    var mainDeclaredActivityIds =
+        declaredActivityService
+            .getMainDeclaredActivitiesOf(
+                declaredActivityService.findAllDeclaredActivitiesByIds(declaredActivityIds))
+            .values()
+            .stream()
+            .map(DeclaredActivity::getId);
+
+    return Stream.concat(declaredActivityIds.stream(), mainDeclaredActivityIds).distinct().toList();
   }
 
   @Override
