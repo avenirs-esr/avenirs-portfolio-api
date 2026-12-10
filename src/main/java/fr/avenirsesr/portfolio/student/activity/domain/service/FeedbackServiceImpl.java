@@ -37,12 +37,14 @@ import fr.avenirsesr.portfolio.student.activity.domain.exception.FeedbackSubmitt
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
 import fr.avenirsesr.portfolio.student.activity.domain.model.FeedbackAssociations;
+import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.DeclaredActivityRepository;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.FeedbackRepository;
+import fr.avenirsesr.portfolio.student.association.domain.model.Association;
 import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationType;
 import fr.avenirsesr.portfolio.student.association.domain.port.input.AssociationService;
 import fr.avenirsesr.portfolio.student.association.domain.utils.AssociationUtils;
@@ -57,6 +59,7 @@ import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
 import fr.avenirsesr.portfolio.student.trace.domain.port.input.TraceService;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import java.util.*;
+import java.util.function.Function;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -78,10 +81,10 @@ public class FeedbackServiceImpl implements FeedbackService {
   private final ActivityAuthorizationService activityAuthorizationService;
   private final StatisticEventEmitter statisticEventEmitter;
 
-  private FeedbackAssociations getAssociations(UUID declaredActivityId) {
+  private FeedbackAssociations getAssociations(DeclaredActivity mainDeclaredActivity) {
     var allAssociations =
         associationService.getAllOf(
-            declaredActivityId,
+            mainDeclaredActivity.getId(),
             DeclaredActivity.class,
             List.of(
                 EAssociationType.DECLARED_ACTIVITY_TRACE,
@@ -115,7 +118,96 @@ public class FeedbackServiceImpl implements FeedbackService {
         declaredExperienceService.findAllByIds(declaredExperiencesIds);
     List<DeclaredProgram> declaredPrograms =
         declaredProgramService.findAllByIds(declaredProgrammesIds);
-    return new FeedbackAssociations(traces, skillProgresses, declaredExperiences, declaredPrograms);
+    return new FeedbackAssociations(
+        traces,
+        skillProgresses,
+        declaredExperiences,
+        declaredPrograms,
+        getSubAssociations(mainDeclaredActivity));
+  }
+
+  private List<SubActivityAssociations> getSubAssociations(DeclaredActivity mainDeclaredActivity) {
+    List<DeclaredActivity> subDeclaredActivities =
+        declaredActivityService
+            .getSubDeclaredActivitiesOf(List.of(mainDeclaredActivity))
+            .getOrDefault(mainDeclaredActivity.getId(), List.of());
+    if (subDeclaredActivities.isEmpty()) {
+      return List.of();
+    }
+
+    var allAssociations =
+        associationService.getAllOf(
+            subDeclaredActivities.stream().map(DeclaredActivity::getId).toList(),
+            DeclaredActivity.class,
+            List.of(
+                EAssociationType.DECLARED_ACTIVITY_TRACE,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE));
+
+    List<Trace> traces =
+        traceService.findAllTracesById(
+            AssociationUtils.getIdsOf(
+                allAssociations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class));
+    List<SkillProgress> skillProgresses =
+        skillProgressService.findAllSkillProgressesByIds(
+            AssociationUtils.getIdsOf(
+                allAssociations,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
+                SkillProgress.class));
+    List<DeclaredExperience> declaredExperiences =
+        declaredExperienceService.findAllByIds(
+            AssociationUtils.getIdsOf(
+                allAssociations,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
+                DeclaredExperience.class));
+
+    return subDeclaredActivities.stream()
+        .map(
+            subDeclaredActivity -> {
+              var associations = associationsOf(subDeclaredActivity, allAssociations);
+              return new SubActivityAssociations(
+                  subDeclaredActivity.getActivity().getId(),
+                  elementsOf(
+                      traces,
+                      Trace::getId,
+                      AssociationUtils.getIdsOf(
+                          associations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class)),
+                  elementsOf(
+                      skillProgresses,
+                      SkillProgress::getId,
+                      AssociationUtils.getIdsOf(
+                          associations,
+                          EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
+                          SkillProgress.class)),
+                  elementsOf(
+                      declaredExperiences,
+                      DeclaredExperience::getId,
+                      AssociationUtils.getIdsOf(
+                          associations,
+                          EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
+                          DeclaredExperience.class)));
+            })
+        .toList();
+  }
+
+  private static List<Association> associationsOf(
+      DeclaredActivity declaredActivity, List<Association> associations) {
+    return associations.stream()
+        .filter(
+            association ->
+                declaredActivity
+                    .getId()
+                    .equals(
+                        association
+                            .getAssociationType()
+                            .idExtractorFor(DeclaredActivity.class)
+                            .apply(association)))
+        .toList();
+  }
+
+  private static <T> List<T> elementsOf(List<T> elements, Function<T, UUID> idOf, List<UUID> ids) {
+    var idSet = Set.copyOf(ids);
+    return elements.stream().filter(element -> idSet.contains(idOf.apply(element))).toList();
   }
 
   private DeclaredActivityAssociationsData toAssociationsData(FeedbackAssociations associations) {
@@ -150,7 +242,7 @@ public class FeedbackServiceImpl implements FeedbackService {
       switch (lastFeedback.getStatus()) {
         case IN_PROCESS -> throw new FeedbackInProcessException();
         case NEW -> {
-          FeedbackAssociations associations = getAssociations(declaredActivityId);
+          FeedbackAssociations associations = getAssociations(declaredActivity);
 
           lastFeedback.setReflexion(declaredActivity.getReflection());
           lastFeedback.setAssociations(associations);
@@ -166,7 +258,7 @@ public class FeedbackServiceImpl implements FeedbackService {
       }
     }
 
-    FeedbackAssociations associations = getAssociations(declaredActivityId);
+    FeedbackAssociations associations = getAssociations(declaredActivity);
     int iteration = existingFeedbacks.size() + 1;
 
     Feedback feedback =

@@ -9,8 +9,10 @@ import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.Aven
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
 import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
+import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.model.AssociationsJson;
 import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.model.DeclaredActivityEntity;
 import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.repository.DeclaredActivityJpaRepository;
+import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.repository.FeedbackJpaRepository;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -81,6 +83,7 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
   @Autowired private WebTestClient webTestClient;
   @Autowired private ObjectMapper objectMapper;
   @Autowired private DeclaredActivityJpaRepository declaredActivityJpaRepository;
+  @Autowired private FeedbackJpaRepository feedbackJpaRepository;
 
   @Value("${user.student.payload}")
   private String studentPayload;
@@ -1783,6 +1786,43 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
         BddLogger.then("the activity and its sub-activity should be disabled");
         assertSearchFlags(resultOf(results, declaredActivityId), true, false);
         assertSearchFlags(childOf(results), true, false);
+      }
+
+      @Test
+      void thenAskingForFeedbackShouldKeepTheAssociationsOfTheSubActivityInTheSnapshot()
+          throws Exception {
+        BddLogger.given("a trace associated with the sub-activity");
+        var traceId = createTrace("Trace de l'étape à commenter");
+        associateTraces(subDeclaredActivityId, List.of(traceId)).expectStatus().isOk();
+
+        BddLogger.when("the student asks for feedback on the activity");
+        var feedbackId = askForFeedback();
+
+        BddLogger.then("the snapshot should keep the trace under the sub-activity only");
+        var associations =
+            feedbackJpaRepository.findById(feedbackId).orElseThrow().getAssociations();
+        assertThat(associations.traces()).isEmpty();
+        assertThat(associations.subAssociations()).hasSize(1);
+        var subAssociations = associations.subAssociations().getFirst();
+        assertThat(subAssociations.subActivityId()).isEqualTo(subActivityId);
+        assertThat(subAssociations.traces())
+            .extracting(AssociationsJson.TraceSnapshot::id)
+            .containsExactly(traceId);
+      }
+
+      private UUID askForFeedback() throws Exception {
+        var body =
+            webTestClient
+                .post()
+                .uri(FEEDBACK_PATH + "/ask-for-feedback", declaredActivityId)
+                .headers(studentHeaders())
+                .exchange()
+                .expectStatus()
+                .isCreated()
+                .expectBody(String.class)
+                .returnResult()
+                .getResponseBody();
+        return UUID.fromString(readJson(body).get("id").asText());
       }
 
       private JsonNode subActivityDetails() throws Exception {
