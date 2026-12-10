@@ -2122,6 +2122,36 @@ class FeedbackServiceImplTest {
       verify(feedbackRepository)
           .findAttachmentIdsUsedByTraceSnapshots(declaredActivityIds, traceIds);
     }
+
+    @Test
+    void should_also_search_the_feedbacks_of_the_main_declared_activity_of_a_sub_one() {
+      BddLogger.given(
+          "a trace associated with a sub declared activity, whose feedbacks are on the main one");
+      Activity activity = ActivityFixture.create().toModel();
+      DeclaredActivity mainDeclaredActivity =
+          DeclaredActivity.create(
+              UUID.randomUUID(), student, activity, null, null, null, null, null);
+      DeclaredActivity subDeclaredActivity = subDeclaredActivityOf(activity);
+      List<UUID> traceIds = List.of(UUID.randomUUID());
+      Set<UUID> expectedAttachmentIds = Set.of(UUID.randomUUID());
+
+      when(declaredActivityService.findAllDeclaredActivitiesByIds(
+              List.of(subDeclaredActivity.getId())))
+          .thenReturn(List.of(subDeclaredActivity));
+      when(declaredActivityService.getMainDeclaredActivitiesOf(List.of(subDeclaredActivity)))
+          .thenReturn(Map.of(subDeclaredActivity.getId(), mainDeclaredActivity));
+      when(feedbackRepository.findAttachmentIdsUsedByTraceSnapshots(
+              List.of(subDeclaredActivity.getId(), mainDeclaredActivity.getId()), traceIds))
+          .thenReturn(expectedAttachmentIds);
+
+      BddLogger.when("findAttachmentIdsUsedByTraceSnapshots is called with the sub one");
+      Set<UUID> result =
+          service.findAttachmentIdsUsedByTraceSnapshots(
+              List.of(subDeclaredActivity.getId()), traceIds);
+
+      BddLogger.then("the snapshots of the feedbacks of the main one should be searched too");
+      assertThat(result).isEqualTo(expectedAttachmentIds);
+    }
   }
 
   @Nested
