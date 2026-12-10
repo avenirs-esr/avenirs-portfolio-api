@@ -44,6 +44,7 @@ import fr.avenirsesr.portfolio.student.activity.domain.exception.FeedbackSubmitt
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
 import fr.avenirsesr.portfolio.student.activity.domain.model.FeedbackAssociations;
+import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
@@ -69,6 +70,7 @@ import fr.avenirsesr.portfolio.user.infrastructure.fixture.UserFixture;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -306,7 +308,11 @@ class FeedbackServiceImplTest {
       assertThat(captured.getAssociations())
           .isEqualTo(
               new FeedbackAssociations(
-                  List.of(trace), List.of(skill), List.of(experience), List.of(program)));
+                  List.of(trace),
+                  List.of(skill),
+                  List.of(experience),
+                  List.of(program),
+                  List.of()));
     }
 
     @Test
@@ -583,7 +589,98 @@ class FeedbackServiceImplTest {
       assertThat(saved.getAssociations())
           .isEqualTo(
               new FeedbackAssociations(
-                  List.of(trace), List.of(skill), List.of(experience), List.of(program)));
+                  List.of(trace),
+                  List.of(skill),
+                  List.of(experience),
+                  List.of(program),
+                  List.of()));
+    }
+
+    @Test
+    void should_save_the_associations_of_each_sub_activity_in_their_order() {
+      BddLogger.given(
+          "A declared activity with two sub-activities, only the first one holding associations");
+      UUID declaredActivityId = UUID.randomUUID();
+      UUID traceId = UUID.randomUUID();
+      UUID skillId = UUID.randomUUID();
+      UUID experienceId = UUID.randomUUID();
+      Activity activity = ActivityFixture.create().toModel();
+      DeclaredActivity declaredActivity =
+          DeclaredActivity.create(
+              UUID.randomUUID(), student, activity, null, null, null, null, null);
+      DeclaredActivity firstSubDeclaredActivity = subDeclaredActivityOf(activity);
+      DeclaredActivity secondSubDeclaredActivity = subDeclaredActivityOf(activity);
+      Trace trace = mock(Trace.class);
+      SkillProgress skill = mock(SkillProgress.class);
+      DeclaredExperience experience = mock(DeclaredExperience.class);
+      when(trace.getId()).thenReturn(traceId);
+      when(skill.getId()).thenReturn(skillId);
+      when(experience.getId()).thenReturn(experienceId);
+
+      when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
+          .thenReturn(declaredActivity);
+      when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
+          .thenReturn(List.of());
+      when(associationService.getAllOf(
+              any(UUID.class), any(Class.class), ArgumentMatchers.<List<EAssociationType>>any()))
+          .thenReturn(List.of());
+      when(declaredActivityService.getSubDeclaredActivitiesOf(List.of(declaredActivity)))
+          .thenReturn(
+              Map.of(
+                  declaredActivity.getId(),
+                  List.of(firstSubDeclaredActivity, secondSubDeclaredActivity)));
+      when(associationService.getAllOf(
+              List.of(firstSubDeclaredActivity.getId(), secondSubDeclaredActivity.getId()),
+              DeclaredActivity.class,
+              List.of(
+                  EAssociationType.DECLARED_ACTIVITY_TRACE,
+                  EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
+                  EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE)))
+          .thenReturn(
+              List.of(
+                  Association.create(
+                      firstSubDeclaredActivity.getId(),
+                      traceId,
+                      EAssociationType.DECLARED_ACTIVITY_TRACE),
+                  Association.create(
+                      firstSubDeclaredActivity.getId(),
+                      skillId,
+                      EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL),
+                  Association.create(
+                      firstSubDeclaredActivity.getId(),
+                      experienceId,
+                      EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE)));
+      when(traceService.findAllTracesById(List.of())).thenReturn(List.of());
+      when(traceService.findAllTracesById(List.of(traceId))).thenReturn(List.of(trace));
+      when(skillProgressService.findAllSkillProgressesByIds(List.of())).thenReturn(List.of());
+      when(skillProgressService.findAllSkillProgressesByIds(List.of(skillId)))
+          .thenReturn(List.of(skill));
+      when(declaredExperienceService.findAllByIds(List.of())).thenReturn(List.of());
+      when(declaredExperienceService.findAllByIds(List.of(experienceId)))
+          .thenReturn(List.of(experience));
+      when(feedbackRepository.save(any(Feedback.class))).thenAnswer(i -> i.getArguments()[0]);
+
+      BddLogger.when("createFeedback is called");
+      service.createFeedback(declaredActivityId);
+
+      BddLogger.then(
+          "A group per sub-activity is kept in their order, apart from the activity, without"
+              + " declared programs");
+      verify(feedbackRepository).save(feedbackCaptor.capture());
+      FeedbackAssociations associations = feedbackCaptor.getValue().getAssociations();
+      assertThat(associations.traces()).isEmpty();
+      assertThat(associations.subAssociations())
+          .containsExactly(
+              new SubActivityAssociations(
+                  firstSubDeclaredActivity.getActivity().getId(),
+                  List.of(trace),
+                  List.of(skill),
+                  List.of(experience)),
+              new SubActivityAssociations(
+                  secondSubDeclaredActivity.getActivity().getId(),
+                  List.of(),
+                  List.of(),
+                  List.of()));
     }
 
     @Test
@@ -2564,5 +2661,11 @@ class FeedbackServiceImplTest {
         "uri/" + FILE_NAME,
         UserFixture.create().toModel().getId(),
         true);
+  }
+
+  private DeclaredActivity subDeclaredActivityOf(Activity mainActivity) {
+    Activity subActivity = ActivityFixture.create().toModel();
+    subActivity.attachAsSubActivity(mainActivity.getId(), mainActivity.getId());
+    return DeclaredActivity.createSubDeclaredActivity(student, subActivity);
   }
 }

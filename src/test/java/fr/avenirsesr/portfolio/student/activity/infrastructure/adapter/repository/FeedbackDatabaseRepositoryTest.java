@@ -8,17 +8,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import fr.avenirsesr.portfolio.activity.infrastructure.fixture.ActivityFixture;
+import fr.avenirsesr.portfolio.common.file.domain.model.File;
+import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.repository.FileJpaRepository;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.repository.SkillJpaRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
 import fr.avenirsesr.portfolio.student.activity.domain.model.FeedbackAssociations;
+import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.mapper.FeedbackMapper;
 import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.model.FeedbackEntity;
 import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
 import fr.avenirsesr.portfolio.student.experience.domain.model.enums.EExperienceType;
+import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
+import fr.avenirsesr.portfolio.student.trace.infrastructure.fixture.TraceFixture;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper.StudentMapper;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.model.StudentEntity;
@@ -73,6 +78,45 @@ class FeedbackDatabaseRepositoryTest {
     assertThatCode(() -> repository.save(loaded)).doesNotThrowAnyException();
   }
 
+  @Test
+  void findById_resolves_the_students_and_files_of_the_sub_activity_snapshots() {
+    UUID feedbackId = UUID.randomUUID();
+    Student student = StudentFixture.create().toModel();
+    Trace trace = TraceFixture.create().withStudent(student).toModel();
+    File attachment = trace.getAttachment().orElseThrow();
+    Feedback domain = aFeedbackWithDeclaredExperience(feedbackId, student);
+    DeclaredExperience declaredExperience =
+        domain.getAssociations().declaredExperiences().getFirst();
+    domain.setAssociations(
+        new FeedbackAssociations(
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(
+                new SubActivityAssociations(
+                    UUID.randomUUID(), List.of(trace), List.of(), List.of(declaredExperience)))));
+    FeedbackEntity entity = FeedbackMapper.INSTANCE.fromDomain(domain);
+
+    when(jpaRepository.findById(feedbackId)).thenReturn(Optional.of(entity));
+    when(studentJpaRepository.findAllById(anyIterable()))
+        .thenReturn(List.of(aStudentEntity(student)));
+    when(fileJpaRepository.findAllById(anyIterable()))
+        .thenReturn(List.of(FileMapper.INSTANCE.fromDomain(attachment)));
+
+    Feedback loaded = repository.findById(feedbackId).orElseThrow();
+
+    SubActivityAssociations subAssociations = loaded.getAssociations().subAssociations().get(0);
+    Trace loadedTrace = subAssociations.traces().get(0);
+    assertThat(loadedTrace.getStudent().getId()).isEqualTo(student.getId());
+    assertThat(loadedTrace.getAttachment()).map(File::getId).contains(attachment.getId());
+    assertThat(subAssociations.declaredExperiences().get(0).getStudent().getId())
+        .isEqualTo(student.getId());
+
+    when(jpaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    assertThatCode(() -> repository.save(loaded)).doesNotThrowAnyException();
+  }
+
   private Feedback aFeedbackWithDeclaredExperience(UUID feedbackId, Student student) {
     Activity activity = ActivityFixture.create().toModel();
 
@@ -97,7 +141,8 @@ class FeedbackDatabaseRepositoryTest {
             false);
 
     FeedbackAssociations associations =
-        new FeedbackAssociations(List.of(), List.of(), List.of(declaredExperience), List.of());
+        new FeedbackAssociations(
+            List.of(), List.of(), List.of(declaredExperience), List.of(), List.of());
 
     return Feedback.toDomain(
         feedbackId,

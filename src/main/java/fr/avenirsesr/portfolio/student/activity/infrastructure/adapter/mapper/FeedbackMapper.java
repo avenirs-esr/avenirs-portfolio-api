@@ -7,6 +7,7 @@ import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMap
 import fr.avenirsesr.portfolio.skill.domain.model.Skill;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
 import fr.avenirsesr.portfolio.student.activity.domain.model.FeedbackAssociations;
+import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.model.AssociationsJson;
 import fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.model.FeedbackEntity;
 import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
@@ -159,6 +160,39 @@ public class FeedbackMapper implements Mapper<FeedbackEntity, Feedback> {
         snapshot.updatedAt());
   }
 
+  private AssociationsJson.SubActivityAssociationsSnapshot subAssociationsToSnapshot(
+      SubActivityAssociations subAssociations) {
+    return new AssociationsJson.SubActivityAssociationsSnapshot(
+        subAssociations.subActivityId(),
+        subAssociations.traces().stream().map(this::traceToSnapshot).toList(),
+        subAssociations.skillProgresses().stream().map(this::skillProgressToSnapshot).toList(),
+        subAssociations.declaredExperiences().stream()
+            .map(this::declaredExperienceToSnapshot)
+            .toList());
+  }
+
+  private SubActivityAssociations snapshotToSubAssociations(
+      AssociationsJson.SubActivityAssociationsSnapshot snapshot,
+      Map<UUID, Student> students,
+      Map<UUID, Skill> skills,
+      Map<UUID, File> files) {
+    return new SubActivityAssociations(
+        snapshot.subActivityId(),
+        snapshot.traces().stream()
+            .map(traceSnapshot -> snapshotToTrace(traceSnapshot, students, files))
+            .toList(),
+        snapshot.skillProgresses().stream()
+            .map(
+                skillProgressSnapshot ->
+                    snapshotToSkillProgress(skillProgressSnapshot, students, skills))
+            .toList(),
+        snapshot.declaredExperiences().stream()
+            .map(
+                declaredExperienceSnapshot ->
+                    snapshotToDeclaredExperience(declaredExperienceSnapshot, students))
+            .toList());
+  }
+
   private AssociationsJson associationsToSnapshots(FeedbackAssociations associations) {
     return new AssociationsJson(
         associations.traces().stream().map(this::traceToSnapshot).toList(),
@@ -166,7 +200,8 @@ public class FeedbackMapper implements Mapper<FeedbackEntity, Feedback> {
         associations.declaredExperiences().stream()
             .map(this::declaredExperienceToSnapshot)
             .toList(),
-        associations.declaredPrograms().stream().map(this::declaredprogramSnapshot).toList());
+        associations.declaredPrograms().stream().map(this::declaredprogramSnapshot).toList(),
+        associations.subAssociations().stream().map(this::subAssociationsToSnapshot).toList());
   }
 
   private FeedbackAssociations snapshotsToAssociations(
@@ -186,6 +221,9 @@ public class FeedbackMapper implements Mapper<FeedbackEntity, Feedback> {
             .toList(),
         associationsJson.declaredPrograms().stream()
             .map(snapshot -> snapshotToDeclaredProgram(snapshot, students))
+            .toList(),
+        associationsJson.subAssociations().stream()
+            .map(snapshot -> snapshotToSubAssociations(snapshot, students, skills, files))
             .toList());
   }
 

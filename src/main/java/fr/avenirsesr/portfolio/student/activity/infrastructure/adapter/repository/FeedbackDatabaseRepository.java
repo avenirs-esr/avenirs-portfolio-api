@@ -199,7 +199,7 @@ public class FeedbackDatabaseRepository
 
   private Map<UUID, File> resolveFiles(AssociationsJson associations) {
     Set<UUID> ids =
-        associations.traces().stream()
+        allTraces(associations)
             .map(AssociationsJson.TraceSnapshot::attachmentId)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
@@ -213,10 +213,10 @@ public class FeedbackDatabaseRepository
   private Map<UUID, Student> resolveStudents(AssociationsJson associations) {
     Set<UUID> ids =
         Stream.of(
-                associations.traces().stream().map(AssociationsJson.TraceSnapshot::studentId),
-                associations.skillProgresses().stream()
+                allTraces(associations).map(AssociationsJson.TraceSnapshot::studentId),
+                allSkillProgresses(associations)
                     .map(AssociationsJson.SkillProgressSnapshot::studentId),
-                associations.declaredExperiences().stream()
+                allDeclaredExperiences(associations)
                     .map(AssociationsJson.DeclaredExperienceSnapshot::studentId),
                 associations.declaredPrograms().stream()
                     .map(AssociationsJson.DeclaredprogramSnapshot::studentId))
@@ -230,11 +230,31 @@ public class FeedbackDatabaseRepository
 
   private Map<UUID, Skill> resolveSkills(AssociationsJson associations) {
     Set<UUID> ids =
-        associations.skillProgresses().stream()
+        allSkillProgresses(associations)
             .map(AssociationsJson.SkillProgressSnapshot::skillId)
             .collect(Collectors.toSet());
 
     return skillJpaRepository.findAllById(ids).stream()
         .collect(Collectors.toMap(AvenirsBaseEntity::getId, SkillMapper.INSTANCE::toDomain));
+  }
+
+  private static Stream<AssociationsJson.TraceSnapshot> allTraces(AssociationsJson associations) {
+    return Stream.concat(
+        associations.traces().stream(),
+        associations.subAssociations().stream().flatMap(sub -> sub.traces().stream()));
+  }
+
+  private static Stream<AssociationsJson.SkillProgressSnapshot> allSkillProgresses(
+      AssociationsJson associations) {
+    return Stream.concat(
+        associations.skillProgresses().stream(),
+        associations.subAssociations().stream().flatMap(sub -> sub.skillProgresses().stream()));
+  }
+
+  private static Stream<AssociationsJson.DeclaredExperienceSnapshot> allDeclaredExperiences(
+      AssociationsJson associations) {
+    return Stream.concat(
+        associations.declaredExperiences().stream(),
+        associations.subAssociations().stream().flatMap(sub -> sub.declaredExperiences().stream()));
   }
 }

@@ -14,17 +14,25 @@ public record AssociationsJson(
     List<TraceSnapshot> traces,
     List<SkillProgressSnapshot> skillProgresses,
     List<DeclaredExperienceSnapshot> declaredExperiences,
-    List<DeclaredprogramSnapshot> declaredPrograms) {
+    List<DeclaredprogramSnapshot> declaredPrograms,
+    List<SubActivityAssociationsSnapshot> subAssociations) {
   public AssociationsJson {
     traces = traces == null ? List.of() : traces;
     skillProgresses = skillProgresses == null ? List.of() : skillProgresses;
     declaredExperiences = declaredExperiences == null ? List.of() : declaredExperiences;
     declaredPrograms = declaredPrograms == null ? List.of() : declaredPrograms;
+    subAssociations = subAssociations == null ? List.of() : subAssociations;
   }
 
   public static AssociationsJson empty() {
-    return new AssociationsJson(List.of(), List.of(), List.of(), List.of());
+    return new AssociationsJson(List.of(), List.of(), List.of(), List.of(), List.of());
   }
+
+  public record SubActivityAssociationsSnapshot(
+      UUID subActivityId,
+      List<TraceSnapshot> traces,
+      List<SkillProgressSnapshot> skillProgresses,
+      List<DeclaredExperienceSnapshot> declaredExperiences) {}
 
   public record TraceSnapshot(
       UUID id,

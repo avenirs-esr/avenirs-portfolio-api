@@ -10,7 +10,8 @@ public record FeedbackAssociations(
     List<Trace> traces,
     List<SkillProgress> skillProgresses,
     List<DeclaredExperience> declaredExperiences,
-    List<DeclaredProgram> declaredPrograms) {
+    List<DeclaredProgram> declaredPrograms,
+    List<SubActivityAssociations> subAssociations) {
 
   public FeedbackAssociations {
     traces = traces == null ? List.of() : List.copyOf(traces);
@@ -18,9 +19,10 @@ public record FeedbackAssociations(
     declaredExperiences =
         declaredExperiences == null ? List.of() : List.copyOf(declaredExperiences);
     declaredPrograms = declaredPrograms == null ? List.of() : List.copyOf(declaredPrograms);
+    subAssociations = subAssociations == null ? List.of() : List.copyOf(subAssociations);
   }
 
   public static FeedbackAssociations empty() {
-    return new FeedbackAssociations(List.of(), List.of(), List.of(), List.of());
+    return new FeedbackAssociations(List.of(), List.of(), List.of(), List.of(), List.of());
   }
 }
