@@ -6,8 +6,10 @@ import fr.avenirsesr.portfolio.student.trace.application.adapter.dto.TraceDetail
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
-@Schema(requiredProperties = {"traces", "skillProgresses", "declaredExperiences"})
+@Schema(
+    requiredProperties = {"traces", "skillProgresses", "declaredExperiences", "subAssociations"})
 public record DeclaredActivityAssociationsDTO(
     List<TraceDetailDTO> traces,
     List<SkillProgressDetailsDTO> skillProgresses,
-    List<DeclaredExperienceViewDTO> declaredExperiences) {}
+    List<DeclaredExperienceViewDTO> declaredExperiences,
+    List<SubActivityAssociationsDTO> subAssociations) {}

@@ -18,6 +18,9 @@ import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.file.application.adapter.mapper.FileDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityContentDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityContentDtoMapper;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.DeclaredActivityAssociationsDTO;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.FeedbackDashboardDTO;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.FeedbackDetailsDTO;
@@ -31,6 +34,7 @@ import fr.avenirsesr.portfolio.student.activity.application.adapter.mapper.Feedb
 import fr.avenirsesr.portfolio.student.activity.application.adapter.mapper.StudentFeedbackItemListDTOMapper;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackDashboardData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
+import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackService;
@@ -59,6 +63,7 @@ class FeedbackControllerTest {
 
   @Mock private FeedbackService feedbackService;
   @Mock private FeedbackDetailsDTOMapper feedbackDetailsDTOMapper;
+  @Mock private ActivityContentDtoMapper activityContentDtoMapper;
   @Mock private FeedbackStaffListItemDTOMapper feedbackStaffListItemDTOMapper;
   @Mock private StudentFeedbackItemListDTOMapper studentFeedbackItemListDTOMapper;
   @Mock private FeedbackOverviewDTOMapper feedbackOverviewDTOMapper;
@@ -73,6 +78,20 @@ class FeedbackControllerTest {
     principal = () -> "0a8700ab-90b6-4a38-8338-acbdd4fbcd3d";
   }
 
+  private ActivityContentDTO stubActivityContentOf(FeedbackData feedbackData) {
+    DeclaredActivity declaredActivity = mock(DeclaredActivity.class);
+    Activity activity = mock(Activity.class);
+    List<SubActivityOverviewData> subActivities =
+        List.of(new SubActivityOverviewData(UUID.randomUUID(), "Première étape", null, null, true));
+    ActivityContentDTO activityContent = mock(ActivityContentDTO.class);
+    when(feedbackData.declaredActivity()).thenReturn(declaredActivity);
+    when(declaredActivity.getActivity()).thenReturn(activity);
+    when(feedbackData.subActivities()).thenReturn(subActivities);
+    when(activityContentDtoMapper.toDTOWithSubActivities(activity, subActivities))
+        .thenReturn(activityContent);
+    return activityContent;
+  }
+
   @Nested
   class AskForFeedback {
 
@@ -84,16 +103,17 @@ class FeedbackControllerTest {
       UUID feedbackId = UUID.randomUUID();
       Feedback feedback = mock(Feedback.class);
       FeedbackData feedbackData = mock(FeedbackData.class);
+      ActivityContentDTO activityContent = stubActivityContentOf(feedbackData);
       FeedbackDetailsDTO expectedDto =
           new FeedbackDetailsDTO(
               UUID.randomUUID(),
               UUID.randomUUID(),
-              mock(ActivityContentDTO.class),
+              activityContent,
               null,
               "Ma réflexion",
               null,
               EFeedbackStatus.NEW,
-              new DeclaredActivityAssociationsDTO(List.of(), List.of(), List.of()),
+              new DeclaredActivityAssociationsDTO(List.of(), List.of(), List.of(), List.of()),
               List.of(),
               Instant.now(),
               Instant.now());
@@ -102,7 +122,7 @@ class FeedbackControllerTest {
       when(feedbackService.createFeedback(declaredActivityId)).thenReturn(feedback);
       when(feedbackService.getFeedbackDetails(feedbackId, EUserCategory.STUDENT))
           .thenReturn(feedbackData);
-      when(feedbackDetailsDTOMapper.toDTO(feedbackData)).thenReturn(expectedDto);
+      when(feedbackDetailsDTOMapper.toDTO(feedbackData, activityContent)).thenReturn(expectedDto);
 
       BddLogger.when("askForFeedback is called");
       ResponseEntity<FeedbackDetailsDTO> response =
@@ -116,7 +136,7 @@ class FeedbackControllerTest {
 
       verify(feedbackService).createFeedback(declaredActivityId);
       verify(feedbackService).getFeedbackDetails(feedbackId, EUserCategory.STUDENT);
-      verify(feedbackDetailsDTOMapper).toDTO(feedbackData);
+      verify(feedbackDetailsDTOMapper).toDTO(feedbackData, activityContent);
     }
 
     @Test
@@ -127,12 +147,14 @@ class FeedbackControllerTest {
       UUID feedbackId = UUID.randomUUID();
       Feedback feedback = mock(Feedback.class);
       FeedbackData feedbackData = mock(FeedbackData.class);
+      ActivityContentDTO activityContent = stubActivityContentOf(feedbackData);
 
       when(feedback.getId()).thenReturn(feedbackId);
       when(feedbackService.createFeedback(declaredActivityId)).thenReturn(feedback);
       when(feedbackService.getFeedbackDetails(feedbackId, EUserCategory.STUDENT))
           .thenReturn(feedbackData);
-      when(feedbackDetailsDTOMapper.toDTO(feedbackData)).thenReturn(mock(FeedbackDetailsDTO.class));
+      when(feedbackDetailsDTOMapper.toDTO(feedbackData, activityContent))
+          .thenReturn(mock(FeedbackDetailsDTO.class));
 
       BddLogger.when("askForFeedback is called");
       controller.askForFeedback(principal, declaredActivityId);
@@ -155,22 +177,23 @@ class FeedbackControllerTest {
       UUID feedbackId = UUID.randomUUID();
       EUserCategory userCategory = EUserCategory.STUDENT;
       FeedbackData feedbackData = mock(FeedbackData.class);
+      ActivityContentDTO activityContent = stubActivityContentOf(feedbackData);
       FeedbackDetailsDTO expectedDto =
           new FeedbackDetailsDTO(
               feedbackId,
               UUID.randomUUID(),
-              mock(ActivityContentDTO.class),
+              activityContent,
               null,
               null,
               null,
               EFeedbackStatus.NEW,
-              new DeclaredActivityAssociationsDTO(List.of(), List.of(), List.of()),
+              new DeclaredActivityAssociationsDTO(List.of(), List.of(), List.of(), List.of()),
               List.of(),
               Instant.now(),
               Instant.now());
 
       when(feedbackService.getFeedbackDetails(feedbackId, userCategory)).thenReturn(feedbackData);
-      when(feedbackDetailsDTOMapper.toDTO(feedbackData)).thenReturn(expectedDto);
+      when(feedbackDetailsDTOMapper.toDTO(feedbackData, activityContent)).thenReturn(expectedDto);
 
       BddLogger.when("getFeedbackDetails is called with STUDENT category");
       ResponseEntity<FeedbackDetailsDTO> response =
@@ -181,7 +204,7 @@ class FeedbackControllerTest {
       assertThat(response.getBody()).isSameAs(expectedDto);
 
       verify(feedbackService).getFeedbackDetails(feedbackId, userCategory);
-      verify(feedbackDetailsDTOMapper).toDTO(feedbackData);
+      verify(feedbackDetailsDTOMapper).toDTO(feedbackData, activityContent);
     }
 
     @Test
@@ -191,9 +214,11 @@ class FeedbackControllerTest {
       UUID feedbackId = UUID.randomUUID();
       EUserCategory userCategory = EUserCategory.STAFF;
       FeedbackData feedbackData = mock(FeedbackData.class);
+      ActivityContentDTO activityContent = stubActivityContentOf(feedbackData);
 
       when(feedbackService.getFeedbackDetails(feedbackId, userCategory)).thenReturn(feedbackData);
-      when(feedbackDetailsDTOMapper.toDTO(feedbackData)).thenReturn(mock(FeedbackDetailsDTO.class));
+      when(feedbackDetailsDTOMapper.toDTO(feedbackData, activityContent))
+          .thenReturn(mock(FeedbackDetailsDTO.class));
 
       BddLogger.when("getFeedbackDetails is called with STAFF category");
       controller.getFeedbackDetails(principal, feedbackId, userCategory);

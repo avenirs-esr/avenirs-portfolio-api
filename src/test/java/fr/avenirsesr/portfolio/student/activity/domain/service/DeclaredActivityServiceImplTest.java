@@ -1617,6 +1617,8 @@ class DeclaredActivityServiceImplTest {
     Activity activity = ActivityFixture.create().toModel();
     DeclaredActivity declaredActivity =
         DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+    List<SubActivityOverviewData> subActivities =
+        List.of(new SubActivityOverviewData(UUID.randomUUID(), "Première étape", null, null, true));
 
     Feedback feedback1 = mock(Feedback.class);
     Feedback feedback2 = mock(Feedback.class);
@@ -1628,9 +1630,10 @@ class DeclaredActivityServiceImplTest {
         .thenReturn(Optional.of(declaredActivity));
     when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
         .thenReturn(List.of(feedback1, feedback2));
-    when(feedbackService.getStudentFeedbackDetails(student.getUser(), feedback1))
+    when(activityService.getSubActivityOverviews(activity.getId())).thenReturn(subActivities);
+    when(feedbackService.getStudentFeedbackDetails(student.getUser(), feedback1, subActivities))
         .thenReturn(feedbackData1);
-    when(feedbackService.getStudentFeedbackDetails(student.getUser(), feedback2))
+    when(feedbackService.getStudentFeedbackDetails(student.getUser(), feedback2, subActivities))
         .thenReturn(feedbackData2);
 
     BddLogger.when("getDeclaredActivityDetails is called");
@@ -1638,12 +1641,13 @@ class DeclaredActivityServiceImplTest {
 
     BddLogger.then(
         "The result contains the declared activity and 2 FeedbackData mapped via"
-            + " getStudentFeedbackDetails");
+            + " getStudentFeedbackDetails, with the sub-activities loaded once");
     assertThat(result.declaredActivity()).isSameAs(declaredActivity);
     assertThat(result.feedbacks()).containsExactly(feedbackData1, feedbackData2);
     verify(feedbackRepository).findAllByDeclaredActivityId(declaredActivityId);
-    verify(feedbackService).getStudentFeedbackDetails(student.getUser(), feedback1);
-    verify(feedbackService).getStudentFeedbackDetails(student.getUser(), feedback2);
+    verify(activityService).getSubActivityOverviews(activity.getId());
+    verify(feedbackService).getStudentFeedbackDetails(student.getUser(), feedback1, subActivities);
+    verify(feedbackService).getStudentFeedbackDetails(student.getUser(), feedback2, subActivities);
   }
 
   @Test

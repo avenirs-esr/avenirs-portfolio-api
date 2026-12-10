@@ -8,9 +8,10 @@ import java.util.List;
 public record DeclaredActivityAssociationsData(
     List<Trace> traces,
     List<SkillProgressDetails> skillProgresses,
-    List<DeclaredExperience> declaredExperiences) {
+    List<DeclaredExperience> declaredExperiences,
+    List<SubActivityAssociationsData> subAssociations) {
 
   public static DeclaredActivityAssociationsData empty() {
-    return new DeclaredActivityAssociationsData(List.of(), List.of(), List.of());
+    return new DeclaredActivityAssociationsData(List.of(), List.of(), List.of(), List.of());
   }
 }

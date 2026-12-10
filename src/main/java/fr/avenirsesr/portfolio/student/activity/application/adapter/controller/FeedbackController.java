@@ -6,6 +6,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.file.application.adapter.dto.FileDTO;
 import fr.avenirsesr.portfolio.file.application.adapter.mapper.FileDtoMapper;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityContentDtoMapper;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.FeedbackDashboardDTO;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.FeedbackDetailsDTO;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.dto.FeedbackOverviewDTO;
@@ -16,6 +17,7 @@ import fr.avenirsesr.portfolio.student.activity.application.adapter.mapper.Feedb
 import fr.avenirsesr.portfolio.student.activity.application.adapter.mapper.FeedbackOverviewDTOMapper;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.mapper.FeedbackStaffListItemDTOMapper;
 import fr.avenirsesr.portfolio.student.activity.application.adapter.mapper.StudentFeedbackItemListDTOMapper;
+import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackService;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -53,6 +55,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class FeedbackController {
   private final FeedbackService feedbackService;
   private final FeedbackDetailsDTOMapper feedbackDetailsDTOMapper;
+  private final ActivityContentDtoMapper activityContentDtoMapper;
   private final FeedbackStaffListItemDTOMapper feedbackStaffListItemDTOMapper;
   private final StudentFeedbackItemListDTOMapper studentFeedbackItemListDTOMapper;
   private final FeedbackOverviewDTOMapper feedbackOverviewDTOMapper;
@@ -111,8 +114,7 @@ public class FeedbackController {
         principal.getName(),
         userCategory);
     return ResponseEntity.ok(
-        feedbackDetailsDTOMapper.toDTO(
-            feedbackService.getFeedbackDetails(feedbackId, userCategory)));
+        toDetailsDTO(feedbackService.getFeedbackDetails(feedbackId, userCategory)));
   }
 
   @PreAuthorize("hasAuthority('feedback:request:respond:assigned')")
@@ -138,8 +140,15 @@ public class FeedbackController {
     var feedback = feedbackService.createFeedback(declaredActivityId);
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(
-            feedbackDetailsDTOMapper.toDTO(
+            toDetailsDTO(
                 feedbackService.getFeedbackDetails(feedback.getId(), EUserCategory.STUDENT)));
+  }
+
+  private FeedbackDetailsDTO toDetailsDTO(FeedbackData details) {
+    return feedbackDetailsDTOMapper.toDTO(
+        details,
+        activityContentDtoMapper.toDTOWithSubActivities(
+            details.declaredActivity().getActivity(), details.subActivities()));
   }
 
   @PreAuthorize("hasAuthority('feedback:dashboard:read:contextual')")
