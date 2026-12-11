@@ -113,7 +113,7 @@ public class FeedbackDatabaseRepository
 <span class="fc" id="L113">            .and(FeedbackSpecification.isLatestOfItsDeclaredActivity());</span>
     // Status strings sort alphabetically in the required priority order:
     // &quot;IN_PROCESS&quot; &lt; &quot;NEW&quot; &lt; &quot;SUBMITTED&quot;
-<span class="fc" id="L116">    var sort = Sort.by(&quot;status&quot;).ascending().and(Sort.by(&quot;createdAt&quot;).ascending());</span>
+<span class="fc" id="L116">    var sort = Sort.by(&quot;status&quot;).ascending().and(Sort.by(&quot;createdAt&quot;).descending());</span>
 <span class="fc" id="L117">    return findAll(</span>
 <span class="fc" id="L118">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
   }
@@ -199,7 +199,7 @@ public class FeedbackDatabaseRepository
 
   private Map&lt;UUID, File&gt; resolveFiles(AssociationsJson associations) {
 <span class="fc" id="L201">    Set&lt;UUID&gt; ids =</span>
-<span class="fc" id="L202">        associations.traces().stream()</span>
+<span class="fc" id="L202">        allTraces(associations)</span>
 <span class="fc" id="L203">            .map(AssociationsJson.TraceSnapshot::attachmentId)</span>
 <span class="fc" id="L204">            .filter(Objects::nonNull)</span>
 <span class="fc" id="L205">            .collect(Collectors.toSet());</span>
@@ -213,10 +213,10 @@ public class FeedbackDatabaseRepository
   private Map&lt;UUID, Student&gt; resolveStudents(AssociationsJson associations) {
 <span class="fc" id="L214">    Set&lt;UUID&gt; ids =</span>
 <span class="fc" id="L215">        Stream.of(</span>
-<span class="fc" id="L216">                associations.traces().stream().map(AssociationsJson.TraceSnapshot::studentId),</span>
-<span class="fc" id="L217">                associations.skillProgresses().stream()</span>
+<span class="fc" id="L216">                allTraces(associations).map(AssociationsJson.TraceSnapshot::studentId),</span>
+<span class="fc" id="L217">                allSkillProgresses(associations)</span>
 <span class="fc" id="L218">                    .map(AssociationsJson.SkillProgressSnapshot::studentId),</span>
-<span class="fc" id="L219">                associations.declaredExperiences().stream()</span>
+<span class="fc" id="L219">                allDeclaredExperiences(associations)</span>
 <span class="fc" id="L220">                    .map(AssociationsJson.DeclaredExperienceSnapshot::studentId),</span>
 <span class="fc" id="L221">                associations.declaredPrograms().stream()</span>
 <span class="fc" id="L222">                    .map(AssociationsJson.DeclaredprogramSnapshot::studentId))</span>
@@ -230,12 +230,32 @@ public class FeedbackDatabaseRepository
 
   private Map&lt;UUID, Skill&gt; resolveSkills(AssociationsJson associations) {
 <span class="fc" id="L232">    Set&lt;UUID&gt; ids =</span>
-<span class="fc" id="L233">        associations.skillProgresses().stream()</span>
+<span class="fc" id="L233">        allSkillProgresses(associations)</span>
 <span class="fc" id="L234">            .map(AssociationsJson.SkillProgressSnapshot::skillId)</span>
 <span class="fc" id="L235">            .collect(Collectors.toSet());</span>
 
 <span class="fc" id="L237">    return skillJpaRepository.findAllById(ids).stream()</span>
 <span class="fc" id="L238">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, SkillMapper.INSTANCE::toDomain));</span>
+  }
+
+  private static Stream&lt;AssociationsJson.TraceSnapshot&gt; allTraces(AssociationsJson associations) {
+<span class="fc" id="L242">    return Stream.concat(</span>
+<span class="fc" id="L243">        associations.traces().stream(),</span>
+<span class="fc" id="L244">        associations.subAssociations().stream().flatMap(sub -&gt; sub.traces().stream()));</span>
+  }
+
+  private static Stream&lt;AssociationsJson.SkillProgressSnapshot&gt; allSkillProgresses(
+      AssociationsJson associations) {
+<span class="fc" id="L249">    return Stream.concat(</span>
+<span class="fc" id="L250">        associations.skillProgresses().stream(),</span>
+<span class="fc" id="L251">        associations.subAssociations().stream().flatMap(sub -&gt; sub.skillProgresses().stream()));</span>
+  }
+
+  private static Stream&lt;AssociationsJson.DeclaredExperienceSnapshot&gt; allDeclaredExperiences(
+      AssociationsJson associations) {
+<span class="fc" id="L256">    return Stream.concat(</span>
+<span class="fc" id="L257">        associations.declaredExperiences().stream(),</span>
+<span class="fc" id="L258">        associations.subAssociations().stream().flatMap(sub -&gt; sub.declaredExperiences().stream()));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
