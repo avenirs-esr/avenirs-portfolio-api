@@ -26,6 +26,9 @@ COPY --from=build /src/extracted/snapshot-dependencies/ ./
 COPY --from=build /src/extracted/application/ ./
 
 RUN mkdir -p target/storage logs
+# Contenus d'exemple des fichiers créés par les seeders (00000000-...<extension>).
+# Docker les recopie dans le volume de stockage quand celui-ci est vide.
+COPY seed-files/ target/storage/
 
 # La mémoire de la JVM suit la limite du conteneur au lieu d'un -Xmx fixe
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
