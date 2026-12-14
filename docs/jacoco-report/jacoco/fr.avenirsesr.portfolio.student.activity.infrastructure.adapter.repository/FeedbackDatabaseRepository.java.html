@@ -113,7 +113,7 @@ public class FeedbackDatabaseRepository
 <span class="fc" id="L113">            .and(FeedbackSpecification.isLatestOfItsDeclaredActivity());</span>
     // Status strings sort alphabetically in the required priority order:
     // &quot;IN_PROCESS&quot; &lt; &quot;NEW&quot; &lt; &quot;SUBMITTED&quot;
-<span class="fc" id="L116">    var sort = Sort.by(&quot;status&quot;).ascending().and(Sort.by(&quot;createdAt&quot;).ascending());</span>
+<span class="fc" id="L116">    var sort = Sort.by(&quot;status&quot;).ascending().and(Sort.by(&quot;createdAt&quot;).descending());</span>
 <span class="fc" id="L117">    return findAll(</span>
 <span class="fc" id="L118">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
   }
