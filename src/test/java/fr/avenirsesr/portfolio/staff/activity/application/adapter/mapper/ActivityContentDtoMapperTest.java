@@ -232,6 +232,26 @@ class ActivityContentDtoMapperTest {
   }
 
   @Test
+  void shouldMapTheGivenFilesAndSubActivitiesOfAnActivity() {
+    BddLogger.given("an activity, its files and its sub-activities");
+    Activity activity = ActivityFixture.create().toModel();
+    List<FileDTO> files =
+        List.of(new FileDTO(UUID.randomUUID(), "consigne.pdf", "/files/consigne.pdf"));
+    UUID subActivityId = UUID.randomUUID();
+    var subActivities =
+        List.of(new SubActivityOverviewData(subActivityId, "First step", null, null, true));
+
+    BddLogger.when("mapping to ActivityContentDTO with them");
+    ActivityContentDTO dto = mapper.toDTOWithSubActivities(activity, files, subActivities);
+
+    BddLogger.then("it should carry the given files and sub-activities");
+    assertEquals(files, dto.files());
+    assertEquals(
+        List.of(new SubActivityOverviewDTO(subActivityId, "First step", null, null, true)),
+        dto.subActivities());
+  }
+
+  @Test
   void shouldMapTheRightsOfTheLoggedInStaff() {
     BddLogger.given("an activity, a draft and the rights of the logged-in staff");
     Activity activity = ActivityFixture.create().toModel();

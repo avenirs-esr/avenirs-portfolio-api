@@ -774,14 +774,20 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
     DeclaredActivityAssessment assessment = openAssessmentByStaff(declaredActivity);
 
+    var subActivities =
+        activityService.getSubActivityOverviews(declaredActivity.getActivity().getId());
     return new DeclaredActivityAssessmentDetailsData(
-        declaredActivity, getAssociations(declaredActivityId), assessment.status());
+        declaredActivity,
+        subActivities,
+        getAssociations(declaredActivity, subActivities),
+        assessment.status());
   }
 
-  private DeclaredActivityAssociationsData getAssociations(UUID declaredActivityId) {
+  private DeclaredActivityAssociationsData getAssociations(
+      DeclaredActivity declaredActivity, List<SubActivityOverviewData> subActivities) {
     var associations =
         associationService.getAllOf(
-            declaredActivityId,
+            declaredActivity.getId(),
             DeclaredActivity.class,
             List.of(
                 EAssociationType.DECLARED_ACTIVITY_TRACE,
@@ -805,13 +811,12 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
                 EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
                 DeclaredExperience.class));
 
-    return new DeclaredActivityAssociationsData(
+    return getAssociationsDetails(
         traces,
-        skillProgresses.isEmpty()
-            ? List.of()
-            : skillProgressService.getSkillProgressDetails(skillProgresses),
+        skillProgresses,
         declaredExperiences,
-        List.of());
+        getSubAssociationsOf(declaredActivity),
+        subActivities);
   }
 
   private void validateActivityDates(LocalDate startDate, LocalDate endDate, Instant subscribedAt) {

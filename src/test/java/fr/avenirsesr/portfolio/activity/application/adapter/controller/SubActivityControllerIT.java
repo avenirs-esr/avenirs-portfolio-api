@@ -53,6 +53,8 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
       "/me/activity-progress/feedbacks/{declaredActivityId}";
   private static final String FEEDBACK_DETAILS_PATH =
       "/me/activity-progress/feedbacks/{userCategory}/{feedbackId}";
+  private static final String ASSESSMENT_DETAILS_PATH =
+      "/me/activity-progress/assessments/{declaredActivityId}";
   private static final String ASSOCIATIONS_PATH = "/me/associations/{contextType}/{elementId}";
 
   private static final UUID MAIN_ACTIVITY_ID =
@@ -1400,8 +1402,7 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
         expectSubActivityOperationNotAllowed(
             webTestClient
                 .get()
-                .uri(
-                    "/me/activity-progress/assessments/{declaredActivityId}", subDeclaredActivityId)
+                .uri(ASSESSMENT_DETAILS_PATH, subDeclaredActivityId)
                 .headers(staffHeaders()));
         expectSubActivityOperationNotAllowed(
             webTestClient
@@ -1496,8 +1497,13 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
 
       @BeforeEach
       void publishSubscribeAndReadTheSubActivity() throws Exception {
-        BddLogger.and("published with 1 trace allowed, and a sub-activity allowing 2");
-        patchDraft(mainDraftId, Map.of("traceAllowedAssociations", 1)).expectStatus().isOk();
+        BddLogger.and(
+            "published as assessable with 1 trace allowed, and a sub-activity allowing 2");
+        patchDraft(
+                mainDraftId,
+                Map.of("traceAllowedAssociations", 1, "assessment", Map.of("comment", true)))
+            .expectStatus()
+            .isOk();
         subActivityId = createPublishableSubActivity("Étape à documenter");
         patchDraft(subActivityId, Map.of("traceAllowedAssociations", 2)).expectStatus().isOk();
         publish(mainDraftId).expectStatus().isOk();
@@ -1839,6 +1845,35 @@ class SubActivityControllerIT extends ContainerConfigurationTest {
                     anotherStaffHeaders()));
         assertThat(content.get("mainActivityId").asText()).isEqualTo(mainDraftId.toString());
         assertThat(content.get("title").asText()).isEqualTo("Étape à documenter");
+
+        defineTheRightsOfAnotherStaff(List.of());
+      }
+
+      @Test
+      void thenTheAssessmentDetailsShouldListTheSubActivityWithItsTrace() throws Exception {
+        BddLogger.given("a submission with a trace associated with the sub-activity");
+        var traceId = createTrace("Trace de l'étape à évaluer");
+        associateTraces(subDeclaredActivityId, List.of(traceId)).expectStatus().isOk();
+        webTestClient
+            .put()
+            .uri(DECLARED_ACTIVITY_PATH + "/submit-for-assessment", declaredActivityId)
+            .headers(studentHeaders())
+            .exchange()
+            .expectStatus()
+            .isNoContent();
+
+        BddLogger.and("another staff holding only the evaluation right on the activity");
+        defineTheRightsOfAnotherStaff(List.of("EVALUATION"));
+
+        BddLogger.when("that staff reads the details of the submission");
+        var details =
+            readJson(
+                get(
+                    uri -> uri.path(ASSESSMENT_DETAILS_PATH).build(declaredActivityId),
+                    anotherStaffHeaders()));
+
+        BddLogger.then("they should list the sub-activity with the trace associated with it");
+        assertTheSubActivityHoldsTheTrace(details, traceId);
 
         defineTheRightsOfAnotherStaff(List.of());
       }
