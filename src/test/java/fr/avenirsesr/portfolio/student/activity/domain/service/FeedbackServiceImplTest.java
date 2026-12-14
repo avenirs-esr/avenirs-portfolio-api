@@ -32,9 +32,9 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
+import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackDashboardData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
-import fr.avenirsesr.portfolio.student.activity.domain.data.SubActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityLockedException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotFoundException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityUnsubscribedException;
@@ -59,7 +59,6 @@ import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperienc
 import fr.avenirsesr.portfolio.student.experience.domain.port.input.DeclaredExperienceService;
 import fr.avenirsesr.portfolio.student.program.domain.model.DeclaredProgram;
 import fr.avenirsesr.portfolio.student.program.domain.port.input.DeclaredProgramService;
-import fr.avenirsesr.portfolio.student.skill.domain.data.SkillProgressDetails;
 import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
 import fr.avenirsesr.portfolio.student.skill.domain.port.input.SkillProgressService;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
@@ -602,90 +601,37 @@ class FeedbackServiceImplTest {
     }
 
     @Test
-    void should_save_the_associations_of_each_sub_activity_in_their_order() {
-      BddLogger.given(
-          "A declared activity with two sub-activities, only the first one holding associations");
+    void should_save_the_associations_of_the_sub_activities_apart_from_the_activity() {
+      BddLogger.given("A declared activity with a sub-activity holding associations");
       UUID declaredActivityId = UUID.randomUUID();
-      UUID traceId = UUID.randomUUID();
-      UUID skillId = UUID.randomUUID();
-      UUID experienceId = UUID.randomUUID();
       Activity activity = ActivityFixture.create().toModel();
       DeclaredActivity declaredActivity =
           DeclaredActivity.create(
               UUID.randomUUID(), student, activity, null, null, null, null, null);
-      DeclaredActivity firstSubDeclaredActivity = subDeclaredActivityOf(activity);
-      DeclaredActivity secondSubDeclaredActivity = subDeclaredActivityOf(activity);
-      Trace trace = mock(Trace.class);
-      SkillProgress skill = mock(SkillProgress.class);
-      DeclaredExperience experience = mock(DeclaredExperience.class);
-      when(trace.getId()).thenReturn(traceId);
-      when(skill.getId()).thenReturn(skillId);
-      when(experience.getId()).thenReturn(experienceId);
+      List<SubActivityAssociations> subAssociations =
+          List.of(
+              new SubActivityAssociations(
+                  UUID.randomUUID(),
+                  List.of(mock(Trace.class)),
+                  List.of(mock(SkillProgress.class)),
+                  List.of(mock(DeclaredExperience.class))));
 
       when(declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId))
           .thenReturn(declaredActivity);
       when(feedbackRepository.findAllByDeclaredActivityId(declaredActivityId))
           .thenReturn(List.of());
-      when(associationService.getAllOf(
-              any(UUID.class), any(Class.class), ArgumentMatchers.<List<EAssociationType>>any()))
-          .thenReturn(List.of());
-      when(declaredActivityService.getSubDeclaredActivitiesOf(List.of(declaredActivity)))
-          .thenReturn(
-              Map.of(
-                  declaredActivity.getId(),
-                  List.of(firstSubDeclaredActivity, secondSubDeclaredActivity)));
-      when(associationService.getAllOf(
-              List.of(firstSubDeclaredActivity.getId(), secondSubDeclaredActivity.getId()),
-              DeclaredActivity.class,
-              List.of(
-                  EAssociationType.DECLARED_ACTIVITY_TRACE,
-                  EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
-                  EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE)))
-          .thenReturn(
-              List.of(
-                  Association.create(
-                      firstSubDeclaredActivity.getId(),
-                      traceId,
-                      EAssociationType.DECLARED_ACTIVITY_TRACE),
-                  Association.create(
-                      firstSubDeclaredActivity.getId(),
-                      skillId,
-                      EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL),
-                  Association.create(
-                      firstSubDeclaredActivity.getId(),
-                      experienceId,
-                      EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE)));
-      when(traceService.findAllTracesById(List.of())).thenReturn(List.of());
-      when(traceService.findAllTracesById(List.of(traceId))).thenReturn(List.of(trace));
-      when(skillProgressService.findAllSkillProgressesByIds(List.of())).thenReturn(List.of());
-      when(skillProgressService.findAllSkillProgressesByIds(List.of(skillId)))
-          .thenReturn(List.of(skill));
-      when(declaredExperienceService.findAllByIds(List.of())).thenReturn(List.of());
-      when(declaredExperienceService.findAllByIds(List.of(experienceId)))
-          .thenReturn(List.of(experience));
+      when(declaredActivityService.getSubAssociationsOf(declaredActivity))
+          .thenReturn(subAssociations);
       when(feedbackRepository.save(any(Feedback.class))).thenAnswer(i -> i.getArguments()[0]);
 
       BddLogger.when("createFeedback is called");
       service.createFeedback(declaredActivityId);
 
-      BddLogger.then(
-          "A group per sub-activity is kept in their order, apart from the activity, without"
-              + " declared programs");
+      BddLogger.then("The associations of the sub-activities are kept apart from the activity");
       verify(feedbackRepository).save(feedbackCaptor.capture());
       FeedbackAssociations associations = feedbackCaptor.getValue().getAssociations();
       assertThat(associations.traces()).isEmpty();
-      assertThat(associations.subAssociations())
-          .containsExactly(
-              new SubActivityAssociations(
-                  firstSubDeclaredActivity.getActivity().getId(),
-                  List.of(trace),
-                  List.of(skill),
-                  List.of(experience)),
-              new SubActivityAssociations(
-                  secondSubDeclaredActivity.getActivity().getId(),
-                  List.of(),
-                  List.of(),
-                  List.of()));
+      assertThat(associations.subAssociations()).isEqualTo(subAssociations);
     }
 
     @Test
@@ -1181,8 +1127,8 @@ class FeedbackServiceImplTest {
     void should_list_each_sub_activity_in_order_with_the_associations_kept_for_it(
         EUserCategory userCategory) {
       BddLogger.given(
-          "A feedback keeping associations for the second sub-activity, sharing a skill with the"
-              + " activity, and for a removed one, and nothing for the first sub-activity");
+          "A feedback keeping associations for the activity and for the second of its two"
+              + " sub-activities");
       UUID feedbackId = UUID.randomUUID();
       Activity activity = ActivityFixture.create().toModel();
       User authorUser = UserFixture.create().withId(activity.getAuthor().getId()).toModel();
@@ -1190,14 +1136,15 @@ class FeedbackServiceImplTest {
           new SubActivityOverviewData(UUID.randomUUID(), "Première étape", null, null, true);
       SubActivityOverviewData secondSubActivity =
           new SubActivityOverviewData(UUID.randomUUID(), "Deuxième étape", null, null, true);
-      SkillProgress skill = mock(SkillProgress.class);
-      SkillProgress subSkill = mock(SkillProgress.class);
-      when(skill.getId()).thenReturn(UUID.randomUUID());
-      when(subSkill.getId()).thenReturn(UUID.randomUUID());
-      SkillProgressDetails skillDetails = new SkillProgressDetails(skill, null, List.of());
-      SkillProgressDetails subSkillDetails = new SkillProgressDetails(subSkill, null, List.of());
-      Trace subTrace = mock(Trace.class);
-      DeclaredExperience subExperience = mock(DeclaredExperience.class);
+      FeedbackAssociations kept =
+          new FeedbackAssociations(
+              List.of(mock(Trace.class)),
+              List.of(mock(SkillProgress.class)),
+              List.of(mock(DeclaredExperience.class)),
+              List.of(),
+              List.of(
+                  new SubActivityAssociations(
+                      secondSubActivity.id(), List.of(mock(Trace.class)), List.of(), List.of())));
       Feedback feedback =
           Feedback.toDomain(
               feedbackId,
@@ -1209,49 +1156,29 @@ class FeedbackServiceImplTest {
               null,
               EFeedbackStatus.IN_PROCESS,
               1,
-              new FeedbackAssociations(
-                  List.of(),
-                  List.of(skill),
-                  List.of(),
-                  List.of(),
-                  List.of(
-                      new SubActivityAssociations(
-                          UUID.randomUUID(),
-                          List.of(mock(Trace.class)),
-                          List.of(mock(SkillProgress.class)),
-                          List.of()),
-                      new SubActivityAssociations(
-                          secondSubActivity.id(),
-                          List.of(subTrace),
-                          List.of(subSkill, skill),
-                          List.of(subExperience)))),
+              kept,
               List.of());
+      DeclaredActivityAssociationsData associations = DeclaredActivityAssociationsData.empty();
 
       when(feedbackRepository.findById(feedbackId)).thenReturn(Optional.of(feedback));
       when(loggedInUserService.getLoggedInUser())
           .thenReturn(userCategory == EUserCategory.STUDENT ? student.getUser() : authorUser);
       when(activityService.getSubActivityOverviews(activity.getId()))
           .thenReturn(List.of(firstSubActivity, secondSubActivity));
-      when(skillProgressService.getSkillProgressDetails(List.of(skill, subSkill, skill)))
-          .thenReturn(List.of(skillDetails, subSkillDetails, skillDetails));
+      when(declaredActivityService.getAssociationsDetails(
+              kept.traces(),
+              kept.skillProgresses(),
+              kept.declaredExperiences(),
+              kept.subAssociations(),
+              List.of(firstSubActivity, secondSubActivity)))
+          .thenReturn(associations);
 
       BddLogger.when("getFeedbackDetails is called with " + userCategory + " category");
       FeedbackData result = service.getFeedbackDetails(feedbackId, userCategory);
 
-      BddLogger.then(
-          "Each sub-activity is listed in order with what the request kept for it, the skills"
-              + " being enriched at once");
+      BddLogger.then("Each sub-activity is listed in order with what the request kept for it");
       assertThat(result.subActivities()).containsExactly(firstSubActivity, secondSubActivity);
-      assertThat(result.associations().skillProgresses()).containsExactly(skillDetails);
-      assertThat(result.associations().subAssociations())
-          .containsExactly(
-              new SubActivityAssociationsData(
-                  firstSubActivity.id(), List.of(), List.of(), List.of()),
-              new SubActivityAssociationsData(
-                  secondSubActivity.id(),
-                  List.of(subTrace),
-                  List.of(subSkillDetails, skillDetails),
-                  List.of(subExperience)));
+      assertThat(result.associations()).isSameAs(associations);
     }
   }
 

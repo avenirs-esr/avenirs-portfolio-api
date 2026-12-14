@@ -22,6 +22,7 @@ import fr.avenirsesr.portfolio.notification.domain.model.notification.Assessment
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityAssessmentException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityNotFoundException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityUnpublishedException;
@@ -40,6 +41,7 @@ import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAsse
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
+import fr.avenirsesr.portfolio.student.activity.domain.data.SubActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.SubDeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyExistException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyFinishedException;
@@ -53,17 +55,20 @@ import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivit
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivityAssessment;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
+import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAssessmentStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.DeclaredActivityRepository;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.FeedbackRepository;
+import fr.avenirsesr.portfolio.student.association.domain.model.Association;
 import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationType;
 import fr.avenirsesr.portfolio.student.association.domain.port.input.AssociationService;
 import fr.avenirsesr.portfolio.student.association.domain.utils.AssociationUtils;
 import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
 import fr.avenirsesr.portfolio.student.experience.domain.port.input.DeclaredExperienceService;
+import fr.avenirsesr.portfolio.student.skill.domain.data.SkillProgressDetails;
 import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
 import fr.avenirsesr.portfolio.student.skill.domain.port.input.SkillProgressService;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
@@ -80,6 +85,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -238,6 +244,157 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
         .stream()
         .map(subActivity -> subDeclaredActivityByActivityId.get(subActivity.getId()))
         .toList();
+  }
+
+  @Override
+  public List<SubActivityAssociations> getSubAssociationsOf(DeclaredActivity mainDeclaredActivity) {
+    var mainActivityId = mainDeclaredActivity.getActivity().getId();
+    List<DeclaredActivity> subDeclaredActivities =
+        orderedSubDeclaredActivities(
+            mainActivityId,
+            declaredActivityRepository.findAllByStudentAndMainActivityIds(
+                mainDeclaredActivity.getStudent(),
+                List.of(mainActivityId),
+                FetchGraph.init().fetch("activity")));
+    if (subDeclaredActivities.isEmpty()) {
+      return List.of();
+    }
+
+    var allAssociations =
+        associationService.getAllOf(
+            subDeclaredActivities.stream().map(DeclaredActivity::getId).toList(),
+            DeclaredActivity.class,
+            List.of(
+                EAssociationType.DECLARED_ACTIVITY_TRACE,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE));
+
+    List<Trace> traces =
+        traceService.findAllTracesById(
+            AssociationUtils.getIdsOf(
+                allAssociations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class));
+    List<SkillProgress> skillProgresses =
+        skillProgressService.findAllSkillProgressesByIds(
+            AssociationUtils.getIdsOf(
+                allAssociations,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
+                SkillProgress.class));
+    List<DeclaredExperience> declaredExperiences =
+        declaredExperienceService.findAllByIds(
+            AssociationUtils.getIdsOf(
+                allAssociations,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
+                DeclaredExperience.class));
+
+    return subDeclaredActivities.stream()
+        .map(
+            subDeclaredActivity -> {
+              var associations = associationsOf(subDeclaredActivity, allAssociations);
+              return new SubActivityAssociations(
+                  subDeclaredActivity.getActivity().getId(),
+                  elementsOf(
+                      traces,
+                      Trace::getId,
+                      AssociationUtils.getIdsOf(
+                          associations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class)),
+                  elementsOf(
+                      skillProgresses,
+                      SkillProgress::getId,
+                      AssociationUtils.getIdsOf(
+                          associations,
+                          EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
+                          SkillProgress.class)),
+                  elementsOf(
+                      declaredExperiences,
+                      DeclaredExperience::getId,
+                      AssociationUtils.getIdsOf(
+                          associations,
+                          EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
+                          DeclaredExperience.class)));
+            })
+        .toList();
+  }
+
+  private static List<Association> associationsOf(
+      DeclaredActivity declaredActivity, List<Association> associations) {
+    return associations.stream()
+        .filter(
+            association ->
+                declaredActivity
+                    .getId()
+                    .equals(
+                        association
+                            .getAssociationType()
+                            .idExtractorFor(DeclaredActivity.class)
+                            .apply(association)))
+        .toList();
+  }
+
+  private static <T> List<T> elementsOf(List<T> elements, Function<T, UUID> idOf, List<UUID> ids) {
+    return elements.stream().filter(element -> ids.contains(idOf.apply(element))).toList();
+  }
+
+  @Override
+  public DeclaredActivityAssociationsData getAssociationsDetails(
+      List<Trace> traces,
+      List<SkillProgress> skillProgresses,
+      List<DeclaredExperience> declaredExperiences,
+      List<SubActivityAssociations> subAssociations,
+      List<SubActivityOverviewData> subActivities) {
+    var subAssociationsBySubActivityId =
+        subAssociations.stream()
+            .collect(Collectors.toMap(SubActivityAssociations::subActivityId, Function.identity()));
+    var orderedSubAssociations =
+        subActivities.stream()
+            .map(
+                subActivity ->
+                    subAssociationsBySubActivityId.getOrDefault(
+                        subActivity.id(),
+                        new SubActivityAssociations(
+                            subActivity.id(), List.of(), List.of(), List.of())))
+            .toList();
+
+    var skillProgressDetails =
+        enrichSkillProgresses(
+            Stream.concat(
+                    Stream.of(skillProgresses),
+                    orderedSubAssociations.stream().map(SubActivityAssociations::skillProgresses))
+                .flatMap(List::stream)
+                .toList());
+    var skillProgressDetailsById =
+        skillProgressDetails.stream()
+            .collect(
+                Collectors.toMap(
+                    details -> details.skillProgress().getId(),
+                    Function.identity(),
+                    (first, second) -> first));
+
+    return new DeclaredActivityAssociationsData(
+        traces,
+        detailsOf(skillProgresses, skillProgressDetailsById),
+        declaredExperiences,
+        orderedSubAssociations.stream()
+            .map(
+                subAssociation ->
+                    new SubActivityAssociationsData(
+                        subAssociation.subActivityId(),
+                        subAssociation.traces(),
+                        detailsOf(subAssociation.skillProgresses(), skillProgressDetailsById),
+                        subAssociation.declaredExperiences()))
+            .toList());
+  }
+
+  private static List<SkillProgressDetails> detailsOf(
+      List<SkillProgress> skillProgresses, Map<UUID, SkillProgressDetails> detailsById) {
+    return skillProgresses.stream()
+        .map(skillProgress -> detailsById.get(skillProgress.getId()))
+        .toList();
+  }
+
+  private List<SkillProgressDetails> enrichSkillProgresses(List<SkillProgress> skillProgresses) {
+    return skillProgresses.isEmpty()
+        ? List.of()
+        : skillProgressService.getSkillProgressDetails(skillProgresses);
   }
 
   @Override
