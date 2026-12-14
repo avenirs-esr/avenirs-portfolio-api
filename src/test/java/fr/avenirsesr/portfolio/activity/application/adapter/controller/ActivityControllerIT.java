@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.activity.application.adapter.controller;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -2729,9 +2730,14 @@ class ActivityControllerIT extends ContainerConfigurationTest {
 
         for (JsonNode item : data) {
           if (activityId.toString().equals(item.get("activityId").asText())) {
-            assertTrue(
-                "UNPUBLISHED".equals(item.get("activityStatus").asText()),
-                "Expected UNPUBLISHED status but got: " + item.get("activityStatus").asText());
+            boolean hasUnpublished = false;
+            for (JsonNode state : item.get("states")) {
+              if ("UNPUBLISHED".equals(state.get("activityStatus").asText())) {
+                hasUnpublished = true;
+                break;
+              }
+            }
+            assertTrue(hasUnpublished, "Expected an UNPUBLISHED state");
             found = true;
             break;
           }
@@ -2796,6 +2802,71 @@ class ActivityControllerIT extends ContainerConfigurationTest {
 
     @Nested
     class WhenGettingStaffWorkingSpace {
+      private void createDraftFromPublishedActivity(UUID activityId, String newTitle)
+          throws Exception {
+        String created =
+            webTestClient
+                .post()
+                .uri(CREATE_DRAFT_PATH, activityId)
+                .headers(ActivityControllerIT.this::addStaffHeaders)
+                .exchange()
+                .expectStatus()
+                .is2xxSuccessful()
+                .expectBody(String.class)
+                .returnResult()
+                .getResponseBody();
+        UUID draftId = UUID.fromString(objectMapper.readTree(created).get("draftId").asText());
+        webTestClient
+            .patch()
+            .uri(DRAFT_UPDATE_PATH, draftId)
+            .headers(ActivityControllerIT.this::addStaffHeaders)
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"title\":\"" + newTitle + "\"}")
+            .exchange()
+            .expectStatus()
+            .is2xxSuccessful();
+      }
+
+      private String getWorkingSpace(int page, int pageSize, String status) {
+        return webTestClient
+            .get()
+            .uri(
+                uriBuilder -> {
+                  var b =
+                      uriBuilder
+                          .path(WORKING_SPACE_PATH)
+                          .queryParam("page", String.valueOf(page))
+                          .queryParam("pageSize", String.valueOf(pageSize));
+                  if (status != null) b.queryParam("status", status);
+                  return b.build();
+                })
+            .headers(ActivityControllerIT.this::addStaffHeaders)
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+      }
+
+      private JsonNode findByActivityId(JsonNode data, UUID activityId) {
+        for (JsonNode item : data) {
+          if (activityId.toString().equals(item.get("activityId").asText())) return item;
+        }
+        return null;
+      }
+
+      private static List<String> statusesOf(JsonNode item) {
+        List<String> statuses = new ArrayList<>();
+        for (JsonNode state : item.get("states"))
+          statuses.add(state.get("activityStatus").asText());
+        return statuses;
+      }
+
+      private long pageTotal(JsonNode root) {
+        return root.get("page").get("totalElements").asLong();
+      }
 
       @BeforeEach
       void setupWhen() {
@@ -2895,8 +2966,11 @@ class ActivityControllerIT extends ContainerConfigurationTest {
 
           JsonNode first = data.get(0);
           assertTrue(first.hasNonNull("activityId"));
-          assertTrue(first.hasNonNull("title"));
-          assertTrue(first.hasNonNull("activityStatus"));
+          JsonNode states = first.get("states");
+          assertTrue(states.isArray() && states.size() > 0);
+          JsonNode firstState = states.get(0);
+          assertTrue(firstState.hasNonNull("title"));
+          assertTrue(firstState.hasNonNull("activityStatus"));
         }
 
         @Test
@@ -2934,16 +3008,107 @@ class ActivityControllerIT extends ContainerConfigurationTest {
 
           for (JsonNode item : data) {
             assertTrue(item.hasNonNull("activityId"), "missing activityId");
-            assertTrue(item.hasNonNull("title"), "missing title");
-            assertTrue(item.hasNonNull("activityStatus"), "missing activityStatus");
+            JsonNode states = item.get("states");
+            assertTrue(states != null && states.isArray() && !states.isEmpty(), "missing states");
 
-            String status = item.get("activityStatus").asText();
-            assertTrue(
-                status.equals("DRAFT")
-                    || status.equals("PUBLISHED")
-                    || status.equals("UNPUBLISHED"),
-                "unexpected status: " + status);
+            for (JsonNode state : states) {
+              assertTrue(state.hasNonNull("title"), "missing title");
+              assertTrue(state.hasNonNull("activityStatus"), "missing status");
+
+              String status = state.get("activityStatus").asText();
+              assertTrue(
+                  status.equals("DRAFT")
+                      || status.equals("PUBLISHED")
+                      || status.equals("UNPUBLISHED"),
+                  "unexpected status: " + status);
+            }
           }
+        }
+
+        @Test
+        void thenPageSizeOneShouldReturnOneActivityWithItsOrderedStates() throws Exception {
+          BddLogger.and("given a published activity with an active draft");
+          UUID activityId = publishNewActivity("Activité avec brouillon");
+          subscribeStudentToActivity(activityId);
+          createDraftFromPublishedActivity(activityId, "Activité avec brouillon (v2)");
+
+          BddLogger.then("pageSize=1 returns one activity carrying its ordered states");
+          JsonNode data = objectMapper.readTree(getWorkingSpace(0, 1, null)).get("data");
+          assertEquals(1, data.size(), "pageSize=1 , une seule activité");
+          JsonNode item = data.get(0);
+          assertEquals(activityId.toString(), item.get("activityId").asText());
+
+          JsonNode states = item.get("states");
+          assertEquals(2, states.size());
+          assertEquals("PUBLISHED", states.get(0).get("activityStatus").asText());
+          assertEquals("DRAFT", states.get(1).get("activityStatus").asText());
+        }
+
+        @Test
+        void thenTotalShouldCountActivitiesNotRows() throws Exception {
+          BddLogger.and("given an activity with 2 BDD rows (published + draft)");
+          UUID activityId = publishNewActivity("Compte pour une");
+          subscribeStudentToActivity(activityId);
+          createDraftFromPublishedActivity(activityId, "Compte pour une (v2)");
+
+          BddLogger.then("total equals the number of activities, not rows");
+
+          JsonNode root = objectMapper.readTree(getWorkingSpace(0, 100, null));
+          JsonNode data = root.get("data");
+
+          boolean hasGrouped = false;
+          for (JsonNode item : data) {
+            if (item.get("states").size() >= 2) {
+              hasGrouped = true;
+              break;
+            }
+          }
+          assertTrue(
+              hasGrouped, "au moins une activité à 2 états (donc 2 lignes BDD pour 1 activité)");
+          assertEquals(
+              data.size(), pageTotal(root), "total doit compter les activités, pas les lignes");
+        }
+
+        @Test
+        void thenStatusPublishedShouldStillIncludeTheDraft() throws Exception {
+          BddLogger.and("given a published activity with an active draft");
+          UUID activityId = publishNewActivity("Publiée filtrée");
+          subscribeStudentToActivity(activityId);
+          createDraftFromPublishedActivity(activityId, "Publiée filtrée (v2)");
+
+          BddLogger.then(
+              "filtering on PUBLISHED still returns the activity grouped with its draft");
+
+          JsonNode data = objectMapper.readTree(getWorkingSpace(0, 100, "PUBLISHED")).get("data");
+
+          JsonNode item = findByActivityId(data, activityId);
+          assertNotNull(item, "l'activité doit apparaître avec le filtre PUBLISHED");
+
+          var statuses = statusesOf(item);
+          assertTrue(statuses.contains("PUBLISHED"));
+          assertTrue(
+              statuses.contains("DRAFT"),
+              "le brouillon doit être inclus malgré le filtre PUBLISHED");
+        }
+
+        @Test
+        void thenAStaffWithOnlyFeedbackRightShouldNotSeeTheDraft() throws Exception {
+          BddLogger.and("given a published activity with a draft, shared as FEEDBACK only");
+          UUID activityId = publishNewActivity("Partagée en feedback");
+          subscribeStudentToActivity(activityId);
+          createDraftFromPublishedActivity(activityId, "Partagée en feedback (v2)");
+          shareWith("PUBLISHED", activityId, EActivityRight.FEEDBACK);
+
+          BddLogger.then("the other staff sees the published activity but NOT its draft");
+
+          JsonNode item = findInOtherStaffWorkingSpace(activityId, "PUBLISHED");
+          assertNotNull(item, "l'autre staff doit voir la version publiée");
+
+          var statuses = statusesOf(item);
+          assertTrue(statuses.contains("PUBLISHED"));
+          assertFalse(
+              statuses.contains("DRAFT"),
+              "un droit FEEDBACK sur la version publiée ne doit pas donner accès au brouillon");
         }
 
         @Test
@@ -3044,7 +3209,16 @@ class ActivityControllerIT extends ContainerConfigurationTest {
           assertTrue(data.size() > 0);
 
           for (JsonNode item : data) {
-            assertEquals("DRAFT", item.get("activityStatus").asText());
+            JsonNode states = item.get("states");
+            assertTrue(states.isArray() && states.size() > 0, "missing states");
+            boolean hasDraft = false;
+            for (JsonNode state : states) {
+              if ("DRAFT".equals(state.get("activityStatus").asText())) {
+                hasDraft = true;
+                break;
+              }
+            }
+            assertTrue(hasDraft, "chaque activité retournée doit posséder un état DRAFT");
           }
         }
       }
@@ -3089,12 +3263,59 @@ class ActivityControllerIT extends ContainerConfigurationTest {
 
           assertTrue(data.isArray());
           assertTrue(data.size() > 0);
-
           for (JsonNode item : data) {
-            assertEquals("PUBLISHED", item.get("activityStatus").asText());
+            JsonNode states = item.get("states");
+            assertTrue(states.isArray() && states.size() > 0);
+
+            boolean hasPublished = false;
+            for (JsonNode state : states) {
+              if ("PUBLISHED".equals(state.get("activityStatus").asText())) {
+                hasPublished = true;
+                break;
+              }
+            }
+            assertTrue(hasPublished, "chaque activité retournée doit posséder un état PUBLISHED");
           }
         }
       }
+    }
+
+    private void shareWith(String activityStatus, UUID activityId, EActivityRight... rights)
+        throws Exception {
+      defineAuthorizationsAsStaff(activityStatus, activityId, leaderAndReviewer(rights));
+    }
+
+    private JsonNode findInOtherStaffWorkingSpace(UUID activityId, String status) throws Exception {
+      String body =
+          webTestClient
+              .get()
+              .uri(
+                  uriBuilder ->
+                      uriBuilder
+                          .path(WORKING_SPACE_PATH)
+                          .queryParam("pageSize", 100)
+                          .queryParamIfPresent("status", java.util.Optional.ofNullable(status))
+                          .build())
+              .headers(ActivityControllerIT.this::addOtherStaffHeaders)
+              .accept(MediaType.APPLICATION_JSON)
+              .exchange()
+              .expectStatus()
+              .isOk()
+              .expectBody(String.class)
+              .returnResult()
+              .getResponseBody();
+      JsonNode data = objectMapper.readTree(body).get("data");
+      for (JsonNode item : data) {
+        if (!activityId.toString().equals(item.get("activityId").asText())) {
+          continue;
+        }
+        for (JsonNode state : item.get("states")) {
+          if (status == null || status.equals(state.get("activityStatus").asText())) {
+            return item;
+          }
+        }
+      }
+      return null;
     }
 
     @Nested
@@ -3103,39 +3324,6 @@ class ActivityControllerIT extends ContainerConfigurationTest {
       @BeforeEach
       void setupWhen() {
         BddLogger.when("performing a GET on " + WORKING_SPACE_PATH + " as a delegated staff");
-      }
-
-      private void shareWith(String activityStatus, UUID activityId, EActivityRight... rights)
-          throws Exception {
-        defineAuthorizationsAsStaff(activityStatus, activityId, leaderAndReviewer(rights));
-      }
-
-      private JsonNode findInOtherStaffWorkingSpace(UUID activityId, String status)
-          throws Exception {
-        String body =
-            webTestClient
-                .get()
-                .uri(
-                    uriBuilder ->
-                        uriBuilder
-                            .path(WORKING_SPACE_PATH)
-                            .queryParam("pageSize", 100)
-                            .queryParamIfPresent("status", java.util.Optional.ofNullable(status))
-                            .build())
-                .headers(ActivityControllerIT.this::addOtherStaffHeaders)
-                .accept(MediaType.APPLICATION_JSON)
-                .exchange()
-                .expectStatus()
-                .isOk()
-                .expectBody(String.class)
-                .returnResult()
-                .getResponseBody();
-        for (JsonNode item : objectMapper.readTree(body).get("data")) {
-          if (activityId.toString().equals(item.get("activityId").asText())) {
-            return item;
-          }
-        }
-        return null;
       }
 
       @Test
@@ -3206,7 +3394,7 @@ class ActivityControllerIT extends ContainerConfigurationTest {
         shareWith("PUBLISHED", activityId, EActivityRight.FEEDBACK);
 
         BddLogger.then("only the leader is listed on the item");
-        JsonNode item = findInOtherStaffWorkingSpace(activityId, null);
+        JsonNode item = findInOtherStaffWorkingSpace(activityId, "PUBLISHED");
         assertNotNull(item);
         Set<String> leaderIds = new HashSet<>();
         item.get("leaders").forEach(r -> leaderIds.add(r.get("id").asText()));
@@ -4386,7 +4574,14 @@ class ActivityControllerIT extends ContainerConfigurationTest {
 
         for (JsonNode item : data) {
           if (activityId.toString().equals(item.get("activityId").asText())) {
-            assertEquals("PUBLISHED", item.get("activityStatus").asText());
+            boolean isPublished = false;
+            for (JsonNode state : item.get("states")) {
+              if ("PUBLISHED".equals(state.get("activityStatus").asText())) {
+                isPublished = true;
+                break;
+              }
+            }
+            assertTrue(isPublished, "source should still be PUBLISHED");
             found = true;
             break;
           }

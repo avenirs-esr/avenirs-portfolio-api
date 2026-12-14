@@ -16,6 +16,7 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityFe
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityNavigationDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityOverviewDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityPresentationDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityStaffLibraryDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityStaffOverviewDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.InactiveStudentDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.StaffCandidateDTO;
@@ -25,6 +26,7 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.Activit
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityNavigationMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityOverviewDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityPresentationDtoMapper;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityStaffLibraryDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityStaffOverviewDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.InactiveStudentDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.StaffInfoDtoMapper;
@@ -35,6 +37,7 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.Activi
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.response.ActivityDraftCreationResponse;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.response.ActivityDraftUpdateResponse;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.InactiveStudentData;
@@ -94,6 +97,7 @@ public class ActivityController {
   private final ActivityNavigationMapper activityNavigationMapper;
   private final ActivityOverviewDtoMapper activityOverviewDtoMapper;
   private final ActivityStaffOverviewDtoMapper activityStaffOverviewDtoMapper;
+  private final ActivityStaffLibraryDtoMapper activityStaffLibraryDtoMapper;
   private final ActivityFeedbacksPreviewMapper activityFeedbacksPreviewMapper;
   private final InactiveStudentDtoMapper inactiveStudentDtoMapper;
   private final ActivityAuthorizationDtoMapper activityAuthorizationDtoMapper;
@@ -230,7 +234,7 @@ public class ActivityController {
 
   @PreAuthorize("hasAuthority('activity:library:staff:read')")
   @GetMapping("/staff/library")
-  public ResponseEntity<PagedResponse<ActivityStaffOverviewDTO>> getStaffActivityLibrary(
+  public ResponseEntity<PagedResponse<ActivityStaffLibraryDTO>> getStaffActivityLibrary(
       Principal principal,
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer pageSize,
@@ -244,12 +248,12 @@ public class ActivityController {
         pageCriteria.page(),
         pageCriteria.pageSize());
 
-    PagedResult<ActivityStaffOverviewData> pagedResult =
+    PagedResult<ActivityStaffLibraryData> pagedResult =
         activityService.staffActivityLibrary(thematic, pageCriteria);
 
     var viewResponse =
         new PagedResponse<>(
-            pagedResult.content().stream().map(activityStaffOverviewDtoMapper::toDTO).toList(),
+            pagedResult.content().stream().map(activityStaffLibraryDtoMapper::toDTO).toList(),
             PageInfoDTO.fromDomain(pagedResult.pageInfo()));
 
     return ResponseEntity.ok(viewResponse);

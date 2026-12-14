@@ -59,6 +59,7 @@ import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.InactiveStudentData;
@@ -3282,6 +3283,10 @@ class ActivityServiceImplTest {
       PageInfo pageInfo;
       Staff staff;
 
+      private static ActivityStaffOverviewData group(ActivityStaffLibraryData state) {
+        return new ActivityStaffOverviewData(state.activityId(), List.of(), List.of(state));
+      }
+
       @BeforeEach
       void setupWhen() {
         BddLogger.when("getting staff activity working space");
@@ -3295,8 +3300,8 @@ class ActivityServiceImplTest {
       void thenItShouldReturnPagedResult() {
         BddLogger.then("a paged result should be returned");
 
-        ActivityStaffOverviewData overviewData =
-            new ActivityStaffOverviewData(
+        ActivityStaffLibraryData overviewData =
+            new ActivityStaffLibraryData(
                 UUID.randomUUID(),
                 "Mon activité",
                 EActivityThematic.EXPERIENCES,
@@ -3306,7 +3311,7 @@ class ActivityServiceImplTest {
 
         when(staffActivityOverviewRepository.findAllAccessibleByStaffAndStatus(
                 staff, null, pageCriteria))
-            .thenReturn(new PagedResult<>(List.of(overviewData), pageInfo));
+            .thenReturn(new PagedResult<>(List.of(group(overviewData)), pageInfo));
 
         var result = activityService.staffActivityWorkingSpace(pageCriteria, null);
 
@@ -3335,29 +3340,32 @@ class ActivityServiceImplTest {
         BddLogger.then("multiple activities should be returned");
 
         ActivityStaffOverviewData draft =
-            new ActivityStaffOverviewData(
-                UUID.randomUUID(),
-                "Brouillon",
-                EActivityThematic.RESUMES,
-                List.of(),
-                EActivityStatus.DRAFT,
-                Instant.now());
+            group(
+                new ActivityStaffLibraryData(
+                    UUID.randomUUID(),
+                    "Brouillon",
+                    EActivityThematic.RESUMES,
+                    List.of(),
+                    EActivityStatus.DRAFT,
+                    Instant.now()));
         ActivityStaffOverviewData published =
-            new ActivityStaffOverviewData(
-                UUID.randomUUID(),
-                "Publiée",
-                EActivityThematic.EXPERIENCES,
-                List.of(),
-                EActivityStatus.PUBLISHED,
-                Instant.now().minusSeconds(3600));
+            group(
+                new ActivityStaffLibraryData(
+                    UUID.randomUUID(),
+                    "Publiée",
+                    EActivityThematic.EXPERIENCES,
+                    List.of(),
+                    EActivityStatus.PUBLISHED,
+                    Instant.now().minusSeconds(3600)));
         ActivityStaffOverviewData unpublished =
-            new ActivityStaffOverviewData(
-                UUID.randomUUID(),
-                "Dépubliée",
-                EActivityThematic.SELF_KNOWLEDGE,
-                List.of(),
-                EActivityStatus.UNPUBLISHED,
-                Instant.now().minusSeconds(7200));
+            group(
+                new ActivityStaffLibraryData(
+                    UUID.randomUUID(),
+                    "Dépubliée",
+                    EActivityThematic.SELF_KNOWLEDGE,
+                    List.of(),
+                    EActivityStatus.UNPUBLISHED,
+                    Instant.now().minusSeconds(7200)));
 
         when(staffActivityOverviewRepository.findAllAccessibleByStaffAndStatus(
                 staff, null, pageCriteria))
@@ -3368,7 +3376,7 @@ class ActivityServiceImplTest {
 
         assertEquals(3, result.content().size());
         var statuses =
-            result.content().stream().map(ActivityStaffOverviewData::activityStatus).toList();
+            result.content().stream().map(g -> g.states().getFirst().activityStatus()).toList();
         assertTrue(statuses.contains(EActivityStatus.DRAFT));
         assertTrue(statuses.contains(EActivityStatus.PUBLISHED));
         assertTrue(statuses.contains(EActivityStatus.UNPUBLISHED));
@@ -3399,8 +3407,8 @@ class ActivityServiceImplTest {
         Instant expectedUpdatedAt = Instant.parse("2024-01-15T10:00:00Z");
         Staff leader = mock(Staff.class);
 
-        ActivityStaffOverviewData overviewData =
-            new ActivityStaffOverviewData(
+        ActivityStaffLibraryData overviewData =
+            new ActivityStaffLibraryData(
                 expectedId,
                 "Titre précis",
                 EActivityThematic.SELF_KNOWLEDGE,
@@ -3410,7 +3418,7 @@ class ActivityServiceImplTest {
 
         when(staffActivityOverviewRepository.findAllAccessibleByStaffAndStatus(
                 staff, null, pageCriteria))
-            .thenReturn(new PagedResult<>(List.of(overviewData), pageInfo));
+            .thenReturn(new PagedResult<>(List.of(group(overviewData)), pageInfo));
         when(activityAuthorizationService.getLeadersByDraftIds(List.of(expectedId)))
             .thenReturn(Map.of(expectedId, List.of(leader)));
 
@@ -3418,19 +3426,21 @@ class ActivityServiceImplTest {
         var data = result.content().getFirst();
 
         assertEquals(expectedId, data.activityId());
-        assertEquals("Titre précis", data.title());
-        assertEquals(EActivityThematic.SELF_KNOWLEDGE, data.thematic());
         assertEquals(List.of(leader), data.leaders());
-        assertEquals(EActivityStatus.DRAFT, data.activityStatus());
-        assertEquals(expectedUpdatedAt, data.updatedAt());
+
+        var firstState = data.states().getFirst();
+        assertEquals("Titre précis", firstState.title());
+        assertEquals(EActivityThematic.SELF_KNOWLEDGE, firstState.thematic());
+        assertEquals(EActivityStatus.DRAFT, firstState.activityStatus());
+        assertEquals(expectedUpdatedAt, firstState.updatedAt());
       }
 
       @Test
       void thenItShouldLeaveTheLeadersEmptyWhenNobodyIsLeader() {
         BddLogger.then("an activity without leader should carry an empty list");
 
-        ActivityStaffOverviewData overviewData =
-            new ActivityStaffOverviewData(
+        ActivityStaffLibraryData overviewData =
+            new ActivityStaffLibraryData(
                 UUID.randomUUID(),
                 "Sans responsable",
                 EActivityThematic.EXPERIENCES,
@@ -3440,7 +3450,7 @@ class ActivityServiceImplTest {
 
         when(staffActivityOverviewRepository.findAllAccessibleByStaffAndStatus(
                 staff, null, pageCriteria))
-            .thenReturn(new PagedResult<>(List.of(overviewData), pageInfo));
+            .thenReturn(new PagedResult<>(List.of(group(overviewData)), pageInfo));
         when(activityAuthorizationService.getLeadersByActivityIds(anyCollection()))
             .thenReturn(Map.of());
         when(activityAuthorizationService.getLeadersByDraftIds(anyCollection()))
@@ -3469,8 +3479,8 @@ class ActivityServiceImplTest {
 
         Staff staff = mock(Staff.class);
         PageInfo pageInfo = new PageInfo(0, 8, 1);
-        ActivityStaffOverviewData overviewData =
-            new ActivityStaffOverviewData(
+        ActivityStaffLibraryData overviewData =
+            new ActivityStaffLibraryData(
                 UUID.randomUUID(),
                 "Mon activité",
                 EActivityThematic.EXPERIENCES,
@@ -3516,8 +3526,8 @@ class ActivityServiceImplTest {
 
         UUID activityId = UUID.randomUUID();
         Staff leader = mock(Staff.class);
-        ActivityStaffOverviewData overviewData =
-            new ActivityStaffOverviewData(
+        ActivityStaffLibraryData overviewData =
+            new ActivityStaffLibraryData(
                 activityId,
                 "Activité de la bibliothèque",
                 EActivityThematic.EXPERIENCES,

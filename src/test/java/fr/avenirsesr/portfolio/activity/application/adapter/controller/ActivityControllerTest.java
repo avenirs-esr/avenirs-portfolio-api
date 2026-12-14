@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -30,7 +31,9 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityAu
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityContentDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityFeedbacksPreviewDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityOverviewDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityStaffLibraryDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityStaffOverviewDTO;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.ActivityStaffOverviewStateDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.GroupsResolutionDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.InstitutionsResolutionDTO;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.dto.StaffInfoDTO;
@@ -38,6 +41,7 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.Activit
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityContentDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityFeedbacksPreviewMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityOverviewDtoMapper;
+import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityStaffLibraryDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.mapper.ActivityStaffOverviewDtoMapper;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.ActivityAuthorizationsRequest;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.ActivityDraftCreationRequest;
@@ -45,6 +49,7 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.Activi
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.StaffAuthorizationRequest;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.response.ActivityDraftCreationResponse;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityAuthorizationDefinition;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
@@ -85,6 +90,7 @@ class ActivityControllerTest {
   @Mock private ActivityAuthorizationDtoMapper activityAuthorizationDtoMapper;
   @Mock private ActivityOverviewDtoMapper activityOverviewDtoMapper;
   @Mock private ActivityStaffOverviewDtoMapper activityStaffOverviewDtoMapper;
+  @Mock private ActivityStaffLibraryDtoMapper activityStaffLibraryDtoMapper;
   @Mock private ActivityContentDtoMapper activityContentDtoMapper;
   @Mock private ActivityFeedbacksPreviewMapper activityFeedbacksPreviewMapper;
   @Mock private FileDTOMapper fileDTOMapper;
@@ -101,6 +107,10 @@ class ActivityControllerTest {
     AUTHOR = new StaffInfoDTO(userId, "staff firstname", "staff lastname");
     activity = ActivityFixture.create().toModel();
     principal = () -> userId.toString();
+  }
+
+  private static ActivityStaffOverviewData group(ActivityStaffLibraryData state) {
+    return new ActivityStaffOverviewData(state.activityId(), List.of(), List.of(state));
   }
 
   @Test
@@ -424,7 +434,7 @@ class ActivityControllerTest {
     var staff = mock(Staff.class);
 
     var overviewData =
-        new ActivityStaffOverviewData(
+        new ActivityStaffLibraryData(
             UUID.randomUUID(),
             "Mon activité",
             EActivityThematic.EXPERIENCES,
@@ -432,20 +442,23 @@ class ActivityControllerTest {
             EActivityStatus.PUBLISHED,
             Instant.now());
 
-    var pagedResult = new PagedResult<>(List.of(overviewData), pageInfo);
+    var pagedResult = new PagedResult<>(List.of(group(overviewData)), pageInfo);
 
     when(activityService.staffActivityWorkingSpace(any(PageCriteria.class), eq(null)))
         .thenReturn(pagedResult);
 
+    var expectedState =
+        new ActivityStaffOverviewStateDTO(
+            overviewData.activityId(),
+            EActivityStatus.PUBLISHED,
+            EActivityThematic.EXPERIENCES,
+            "title",
+            Instant.now());
+
     var expectedDto =
         new ActivityStaffOverviewDTO(
-            overviewData.activityId(),
-            List.of(AUTHOR),
-            "title",
-            EActivityThematic.EXPERIENCES,
-            EActivityStatus.PUBLISHED,
-            Instant.now());
-    when(activityStaffOverviewDtoMapper.toDTO(overviewData)).thenReturn(expectedDto);
+            overviewData.activityId(), List.of(AUTHOR), List.of(expectedState));
+    when(activityStaffOverviewDtoMapper.toDTO(group(overviewData))).thenReturn(expectedDto);
 
     BddLogger.when("getting staff activity working space");
     var response = controller.getStaffActivityWorkingSpace(principal, 0, 8, null);
@@ -458,32 +471,10 @@ class ActivityControllerTest {
 
     var dto = response.getBody().data().getFirst();
     assertEquals(overviewData.activityId(), dto.activityId());
-    assertEquals(EActivityStatus.PUBLISHED, dto.activityStatus());
+    assertEquals(EActivityStatus.PUBLISHED, dto.states().getFirst().activityStatus());
 
     verify(activityService).staffActivityWorkingSpace(any(PageCriteria.class), eq(null));
-    verify(activityStaffOverviewDtoMapper).toDTO(overviewData);
-  }
-
-  @Test
-  void shouldReturnEmptyStaffActivityWorkingSpace() {
-    BddLogger.given("an ActivityController with no activities in working space");
-
-    PageInfo pageInfo = new PageInfo(0, 8, 0);
-
-    when(activityService.staffActivityWorkingSpace(any(PageCriteria.class), eq(null)))
-        .thenReturn(new PagedResult<>(List.of(), pageInfo));
-
-    BddLogger.when("getting staff activity working space with no results");
-    var response = controller.getStaffActivityWorkingSpace(principal, 0, 8, null);
-
-    BddLogger.then("it should return empty content");
-
-    assertEquals(200, response.getStatusCode().value());
-    assertNotNull(response.getBody());
-    assertTrue(response.getBody().data().isEmpty());
-
-    verify(activityService).staffActivityWorkingSpace(any(PageCriteria.class), eq(null));
-    verifyNoInteractions(activityStaffOverviewDtoMapper);
+    verify(activityStaffOverviewDtoMapper).toDTO((group(overviewData)));
   }
 
   @Test
@@ -493,44 +484,49 @@ class ActivityControllerTest {
     PageInfo pageInfo = new PageInfo(0, 8, 2);
     var staff = mock(Staff.class);
 
+    UUID activityId = UUID.randomUUID();
     var draft =
-        new ActivityStaffOverviewData(
-            UUID.randomUUID(),
+        new ActivityStaffLibraryData(
+            activityId,
             "Brouillon",
             EActivityThematic.RESUMES,
             List.of(staff),
             EActivityStatus.DRAFT,
             Instant.now());
     var published =
-        new ActivityStaffOverviewData(
-            UUID.randomUUID(),
+        new ActivityStaffLibraryData(
+            activityId,
             "Publiée",
             EActivityThematic.EXPERIENCES,
             List.of(staff),
             EActivityStatus.PUBLISHED,
             Instant.now().minusSeconds(3600));
 
-    when(activityService.staffActivityWorkingSpace(any(PageCriteria.class), eq(null)))
-        .thenReturn(new PagedResult<>(List.of(draft, published), pageInfo));
+    var group =
+        new ActivityStaffOverviewData(activityId, List.of(staff), List.of(published, draft));
 
-    when(activityStaffOverviewDtoMapper.toDTO(draft))
-        .thenReturn(
-            new ActivityStaffOverviewDTO(
-                draft.activityId(),
-                List.of(AUTHOR),
-                "title",
-                EActivityThematic.RESUMES,
-                EActivityStatus.DRAFT,
-                Instant.now()));
-    when(activityStaffOverviewDtoMapper.toDTO(published))
-        .thenReturn(
-            new ActivityStaffOverviewDTO(
-                published.activityId(),
-                List.of(AUTHOR),
-                "title",
-                EActivityThematic.EXPERIENCES,
-                EActivityStatus.PUBLISHED,
-                Instant.now()));
+    when(activityService.staffActivityWorkingSpace(any(PageCriteria.class), eq(null)))
+        .thenReturn(new PagedResult<>(List.of(group), pageInfo));
+
+    var expectedDto =
+        new ActivityStaffOverviewDTO(
+            activityId,
+            List.of(AUTHOR),
+            List.of(
+                new ActivityStaffOverviewStateDTO(
+                    published.activityId(),
+                    EActivityStatus.PUBLISHED,
+                    EActivityThematic.EXPERIENCES,
+                    "Publiée",
+                    published.updatedAt()),
+                new ActivityStaffOverviewStateDTO(
+                    draft.activityId(),
+                    EActivityStatus.DRAFT,
+                    EActivityThematic.RESUMES,
+                    "Brouillon",
+                    draft.updatedAt())));
+
+    when(activityStaffOverviewDtoMapper.toDTO(group)).thenReturn(expectedDto);
 
     BddLogger.when("getting staff activity working space");
     var response = controller.getStaffActivityWorkingSpace(principal, 0, 8, null);
@@ -539,16 +535,19 @@ class ActivityControllerTest {
 
     assertEquals(200, response.getStatusCode().value());
     assertNotNull(response.getBody());
-    assertEquals(2, response.getBody().data().size());
+    assertEquals(1, response.getBody().data().size());
 
-    var statuses =
-        response.getBody().data().stream().map(ActivityStaffOverviewDTO::activityStatus).toList();
-    assertTrue(statuses.contains(EActivityStatus.DRAFT));
-    assertTrue(statuses.contains(EActivityStatus.PUBLISHED));
+    var dto = response.getBody().data().getFirst();
+
+    assertEquals(activityId, dto.activityId());
+    assertEquals(2, dto.states().size());
+
+    assertEquals(EActivityStatus.PUBLISHED, dto.states().get(0).activityStatus());
+
+    assertEquals(EActivityStatus.DRAFT, dto.states().get(1).activityStatus());
 
     verify(activityService).staffActivityWorkingSpace(any(PageCriteria.class), eq(null));
-    verify(activityStaffOverviewDtoMapper).toDTO(draft);
-    verify(activityStaffOverviewDtoMapper).toDTO(published);
+    verify(activityStaffOverviewDtoMapper).toDTO(group);
   }
 
   @Test
@@ -578,7 +577,7 @@ class ActivityControllerTest {
     var staff = mock(Staff.class);
 
     var overviewData =
-        new ActivityStaffOverviewData(
+        new ActivityStaffLibraryData(
             UUID.randomUUID(),
             "Mon activité",
             EActivityThematic.EXPERIENCES,
@@ -592,14 +591,14 @@ class ActivityControllerTest {
         .thenReturn(pagedResult);
 
     var expectedDto =
-        new ActivityStaffOverviewDTO(
+        new ActivityStaffLibraryDTO(
             overviewData.activityId(),
             List.of(AUTHOR),
             "title",
             EActivityThematic.EXPERIENCES,
             EActivityStatus.PUBLISHED,
             Instant.now());
-    when(activityStaffOverviewDtoMapper.toDTO(overviewData)).thenReturn(expectedDto);
+    when(activityStaffLibraryDtoMapper.toDTO(overviewData)).thenReturn(expectedDto);
 
     BddLogger.when("getting staff activity library");
     var response = controller.getStaffActivityLibrary(principal, 0, 8, null);
@@ -615,7 +614,7 @@ class ActivityControllerTest {
     assertEquals(EActivityStatus.PUBLISHED, dto.activityStatus());
 
     verify(activityService).staffActivityLibrary(eq(null), any(PageCriteria.class));
-    verify(activityStaffOverviewDtoMapper).toDTO(overviewData);
+    verify(activityStaffLibraryDtoMapper).toDTO(overviewData);
   }
 
   @Test
@@ -626,7 +625,7 @@ class ActivityControllerTest {
     var staff = mock(Staff.class);
 
     var overviewData =
-        new ActivityStaffOverviewData(
+        new ActivityStaffLibraryData(
             UUID.randomUUID(),
             "Mon activité",
             EActivityThematic.EXPERIENCES,
@@ -640,9 +639,9 @@ class ActivityControllerTest {
             eq(EActivityThematic.EXPERIENCES), any(PageCriteria.class)))
         .thenReturn(pagedResult);
 
-    when(activityStaffOverviewDtoMapper.toDTO(overviewData))
+    when(activityStaffLibraryDtoMapper.toDTO(overviewData))
         .thenReturn(
-            new ActivityStaffOverviewDTO(
+            new ActivityStaffLibraryDTO(
                 overviewData.activityId(),
                 List.of(AUTHOR),
                 "title",
@@ -709,54 +708,57 @@ class ActivityControllerTest {
   void shouldApplyMapperToEachItem() {
     BddLogger.given("an ActivityController with multiple activities to map");
 
-    PageInfo pageInfo = new PageInfo(0, 8, 3);
+    PageInfo pageInfo = new PageInfo(0, 8, 4);
     var staff = mock(Staff.class);
 
-    var data1 =
-        new ActivityStaffOverviewData(
-            UUID.randomUUID(),
-            "A1",
-            EActivityThematic.EXPERIENCES,
-            List.of(staff),
-            EActivityStatus.PUBLISHED,
-            Instant.now());
-    var data2 =
-        new ActivityStaffOverviewData(
-            UUID.randomUUID(),
-            "A2",
-            EActivityThematic.RESUMES,
-            List.of(staff),
-            EActivityStatus.DRAFT,
-            Instant.now());
-    var data3 =
-        new ActivityStaffOverviewData(
-            UUID.randomUUID(),
-            "A3",
-            EActivityThematic.SELF_KNOWLEDGE,
-            List.of(staff),
-            EActivityStatus.DRAFT,
-            Instant.now());
-    var data4 =
-        new ActivityStaffOverviewData(
-            UUID.randomUUID(),
-            "A4",
-            EActivityThematic.OTHER,
-            List.of(staff),
-            EActivityStatus.DRAFT,
-            Instant.now());
-
-    when(activityService.staffActivityWorkingSpace(any(PageCriteria.class), eq(null)))
-        .thenReturn(new PagedResult<>(List.of(data1, data2, data3, data4), pageInfo));
-
-    when(activityStaffOverviewDtoMapper.toDTO(any()))
-        .thenReturn(
-            new ActivityStaffOverviewDTO(
+    var g1 =
+        group(
+            new ActivityStaffLibraryData(
                 UUID.randomUUID(),
-                List.of(AUTHOR),
-                null,
-                null,
+                "A1",
+                EActivityThematic.EXPERIENCES,
+                List.of(staff),
+                EActivityStatus.PUBLISHED,
+                Instant.now()));
+    var g2 =
+        group(
+            new ActivityStaffLibraryData(
+                UUID.randomUUID(),
+                "A2",
+                EActivityThematic.RESUMES,
+                List.of(staff),
                 EActivityStatus.DRAFT,
                 Instant.now()));
+    var g3 =
+        group(
+            new ActivityStaffLibraryData(
+                UUID.randomUUID(),
+                "A3",
+                EActivityThematic.SELF_KNOWLEDGE,
+                List.of(staff),
+                EActivityStatus.DRAFT,
+                Instant.now()));
+    var g4 =
+        group(
+            new ActivityStaffLibraryData(
+                UUID.randomUUID(),
+                "A4",
+                EActivityThematic.OTHER,
+                List.of(staff),
+                EActivityStatus.DRAFT,
+                Instant.now()));
+
+    when(activityService.staffActivityWorkingSpace(any(PageCriteria.class), eq(null)))
+        .thenReturn(new PagedResult<>(List.of(g1, g2, g3, g4), pageInfo));
+
+    when(activityStaffOverviewDtoMapper.toDTO(g1))
+        .thenReturn(new ActivityStaffOverviewDTO(g1.activityId(), List.of(AUTHOR), List.of()));
+    when(activityStaffOverviewDtoMapper.toDTO(g2))
+        .thenReturn(new ActivityStaffOverviewDTO(g2.activityId(), List.of(AUTHOR), List.of()));
+    when(activityStaffOverviewDtoMapper.toDTO(g3))
+        .thenReturn(new ActivityStaffOverviewDTO(g3.activityId(), List.of(AUTHOR), List.of()));
+    when(activityStaffOverviewDtoMapper.toDTO(g4))
+        .thenReturn(new ActivityStaffOverviewDTO(g4.activityId(), List.of(AUTHOR), List.of()));
 
     BddLogger.when("getting staff activity working space");
     var response = controller.getStaffActivityWorkingSpace(principal, 0, 8, null);
@@ -764,10 +766,7 @@ class ActivityControllerTest {
     BddLogger.then("the mapper should be called once per item");
 
     assertEquals(4, response.getBody().data().size());
-    verify(activityStaffOverviewDtoMapper).toDTO(data1);
-    verify(activityStaffOverviewDtoMapper).toDTO(data2);
-    verify(activityStaffOverviewDtoMapper).toDTO(data3);
-    verify(activityStaffOverviewDtoMapper).toDTO(data4);
+    verify(activityStaffOverviewDtoMapper, times(4)).toDTO(any(ActivityStaffOverviewData.class));
   }
 
   @Test

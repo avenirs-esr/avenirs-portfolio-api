@@ -7,6 +7,7 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
@@ -194,7 +195,7 @@ public class TransactionalActivityService implements ActivityService {
   }
 
   @Override
-  public PagedResult<ActivityStaffOverviewData> staffActivityLibrary(
+  public PagedResult<ActivityStaffLibraryData> staffActivityLibrary(
       EActivityThematic thematic, PageCriteria pageCriteria) {
     return delegate.staffActivityLibrary(thematic, pageCriteria);
   }

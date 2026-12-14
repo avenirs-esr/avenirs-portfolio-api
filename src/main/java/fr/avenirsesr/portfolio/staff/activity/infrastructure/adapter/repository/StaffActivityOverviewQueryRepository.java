@@ -3,6 +3,7 @@ package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.repository
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
@@ -19,8 +20,11 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -111,7 +115,7 @@ public class StaffActivityOverviewQueryRepository implements StaffActivityOvervi
   public PagedResult<ActivityStaffOverviewData> findAllAccessibleByStaffAndStatus(
       Staff staff, EActivityStatus activityStatus, PageCriteria pageCriteria) {
 
-    String unified =
+    String filteredTarget =
         switch (activityStatus) {
           case PUBLISHED -> PUBLISHED_SELECT;
           case UNPUBLISHED -> UNPUBLISHED_SELECT;
@@ -120,36 +124,91 @@ public class StaffActivityOverviewQueryRepository implements StaffActivityOvervi
               String.join(" UNION ALL ", PUBLISHED_SELECT, UNPUBLISHED_SELECT, DRAFT_SELECT);
         };
 
-    String dataSql = "SELECT * FROM (" + unified + ") AS unified ORDER BY updated_at DESC";
-    String countSql = "SELECT COUNT(*) FROM (" + unified + ") AS total";
+    String allStates =
+        String.join(
+            " UNION ALL ",
+            restrictToPage(PUBLISHED_SELECT),
+            restrictToPage(UNPUBLISHED_SELECT),
+            restrictToPage(DRAFT_SELECT));
+
+    long offset = (long) pageCriteria.page() * pageCriteria.pageSize();
+
+    String dataSql =
+        "WITH page AS ("
+            + "  SELECT activity_id, MAX(updated_at) AS activity_updated_at "
+            + "  FROM ("
+            + filteredTarget
+            + ") f "
+            + "  GROUP BY activity_id "
+            + "  ORDER BY activity_updated_at DESC, activity_id "
+            + "  LIMIT :pageSize OFFSET :offset"
+            + "), states AS ("
+            + allStates
+            + ") "
+            + "SELECT s.* "
+            + "FROM states s "
+            + "JOIN page p ON p.activity_id = s.activity_id "
+            + "ORDER BY p.activity_updated_at DESC, p.activity_id, "
+            + "         CASE s.status WHEN 'DRAFT' THEN 1 ELSE 0 END";
+
+    String countSql =
+        "SELECT COUNT(*) FROM (SELECT DISTINCT activity_id FROM (" + filteredTarget + ") f) t";
 
     Query dataQuery =
-        bindParameters(em.createNativeQuery(dataSql), staff, activityStatus)
-            .setFirstResult(pageCriteria.page() * pageCriteria.pageSize())
-            .setMaxResults(pageCriteria.pageSize());
-    Query countQuery = bindParameters(em.createNativeQuery(countSql), staff, activityStatus);
+        bindParameters(em.createNativeQuery(dataSql), staff, true)
+            .setParameter("pageSize", pageCriteria.pageSize())
+            .setParameter("offset", offset);
+    Query countQuery =
+        bindParameters(
+            em.createNativeQuery(countSql), staff, activityStatus != EActivityStatus.PUBLISHED);
 
-    List<Object[]> rows = dataQuery.getResultList();
+    List<ActivityStaffLibraryData> rows =
+        ((List<Object[]>) dataQuery.getResultList()).stream().map(this::mapRow).toList();
     long total = ((Number) countQuery.getSingleResult()).longValue();
 
-    List<ActivityStaffOverviewData> content = rows.stream().map(this::mapRow).toList();
+    List<ActivityStaffOverviewData> content =
+        rows.stream()
+            .collect(
+                Collectors.groupingBy(
+                    ActivityStaffLibraryData::activityId, LinkedHashMap::new, Collectors.toList()))
+            .values()
+            .stream()
+            .map(this::toOverview)
+            .toList();
 
     return new PagedResult<>(
         content, new PageInfo(pageCriteria.page(), pageCriteria.pageSize(), total));
   }
 
-  private Query bindParameters(Query query, Staff staff, EActivityStatus activityStatus) {
+  private ActivityStaffOverviewData toOverview(List<ActivityStaffLibraryData> states) {
+    List<ActivityStaffLibraryData> ordered =
+        states.stream().sorted(Comparator.comparingInt(this::precedence)).toList();
+
+    return new ActivityStaffOverviewData(ordered.getFirst().activityId(), List.of(), ordered);
+  }
+
+  private int precedence(ActivityStaffLibraryData d) {
+    return d.activityStatus() == EActivityStatus.DRAFT ? 1 : 0;
+  }
+
+  private static String restrictToPage(String select) {
+    return "SELECT x.* FROM ("
+        + select
+        + ") x WHERE x.activity_id IN (SELECT activity_id FROM page)";
+  }
+
+  private Query bindParameters(Query query, Staff staff, boolean needsManagementRights) {
     query.setParameter("staffId", staff.getId());
-    if (activityStatus != EActivityStatus.PUBLISHED) {
+    if (needsManagementRights) {
       query.setParameter(
           "managementRights", EActivityRight.MANAGEMENT_RIGHTS.stream().map(Enum::name).toList());
     }
     return query;
   }
 
-  private ActivityStaffOverviewData mapRow(Object[] row) {
+  private ActivityStaffLibraryData mapRow(Object[] row) {
     String thematic = toNullableString(row[2]);
-    return new ActivityStaffOverviewData(
+    return new ActivityStaffLibraryData(
         toUUID(row[0]),
         toString(row[1]),
         thematic == null ? null : EActivityThematic.valueOf(thematic),
