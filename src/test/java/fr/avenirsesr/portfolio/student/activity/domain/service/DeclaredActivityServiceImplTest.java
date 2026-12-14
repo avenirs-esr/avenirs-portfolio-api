@@ -1392,6 +1392,56 @@ class DeclaredActivityServiceImplTest {
   }
 
   @Test
+  void getAssessmentDetails_should_list_the_sub_activities_with_the_associations_of_the_student() {
+    BddLogger.given("A submission of an activity whose sub-activity holds a trace");
+    Staff staff = StaffFixture.create().toModel();
+    Activity activity =
+        ActivityFixture.create().withAssessment(new ActivityAssessment(true, null, null)).toModel();
+    DeclaredActivity declaredActivity =
+        declaredActivityWith(activity, DeclaredActivityAssessment.requested(Instant.now()));
+    Activity subActivity = subActivityOf(activity);
+    SubActivityOverviewData subActivityOverview =
+        new SubActivityOverviewData(subActivity.getId(), "Première étape", null, null, true);
+    DeclaredActivity subDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(student, subActivity);
+    UUID traceId = UUID.randomUUID();
+    Trace trace = mock(Trace.class);
+    when(trace.getId()).thenReturn(traceId);
+
+    when(loggedInUserService.getLoggedInStaff()).thenReturn(staff);
+    when(declaredActivityRepository.findById(eq(declaredActivityId), any(FetchGraph.class)))
+        .thenReturn(Optional.of(declaredActivity));
+    when(activityService.getSubActivityOverviews(activity.getId()))
+        .thenReturn(List.of(subActivityOverview));
+    when(associationService.getAllOf(eq(declaredActivityId), eq(DeclaredActivity.class), anyList()))
+        .thenReturn(List.of());
+    when(declaredActivityRepository.findAllByStudentAndMainActivityIds(
+            eq(student), eq(List.of(activity.getId())), any(FetchGraph.class)))
+        .thenReturn(List.of(subDeclaredActivity));
+    when(associationService.getAllOf(
+            eq(List.of(subDeclaredActivity.getId())), eq(DeclaredActivity.class), anyList()))
+        .thenReturn(
+            List.of(
+                Association.create(
+                    subDeclaredActivity.getId(),
+                    traceId,
+                    EAssociationType.DECLARED_ACTIVITY_TRACE)));
+    when(traceService.findAllTracesById(List.of())).thenReturn(List.of());
+    when(traceService.findAllTracesById(List.of(traceId))).thenReturn(List.of(trace));
+
+    BddLogger.when("A staff gets the assessment details");
+    var details = service.getAssessmentDetails(declaredActivityId);
+
+    BddLogger.then("The sub-activity is listed with the trace the student associated with it");
+    assertThat(details.subActivities()).containsExactly(subActivityOverview);
+    assertThat(details.associations().subAssociations())
+        .containsExactly(
+            new SubActivityAssociationsData(
+                subActivity.getId(), List.of(trace), List.of(), List.of()));
+    verify(loggedInUserService, never()).getLoggedInStudent();
+  }
+
+  @Test
   void getAssessmentDetails_should_mark_a_new_assessment_as_opened() {
     BddLogger.given("A submission whose assessment no staff has opened yet");
     Instant requestedAt = Instant.now().minus(Duration.ofDays(1));

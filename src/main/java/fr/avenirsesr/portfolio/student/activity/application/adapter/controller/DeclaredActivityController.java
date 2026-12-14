@@ -274,8 +274,10 @@ public class DeclaredActivityController {
     return ResponseEntity.ok(
         declaredActivityAssessmentDetailsDTOMapper.toDTO(
             details,
-            activityContentDtoMapper.toDTO(
-                activity, fileDTOMapper.toFileDTOs(activity.getFiles(), baseUrl))));
+            activityContentDtoMapper.toDTOWithSubActivities(
+                activity,
+                fileDTOMapper.toFileDTOs(activity.getFiles(), baseUrl),
+                details.subActivities())));
   }
 
   @PreAuthorize("hasAuthority('declared-activity:update:own')")
