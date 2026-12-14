@@ -120,79 +120,98 @@ import org.springframework.stereotype.Repository;
 <span class="fc" id="L120">              String.join(&quot; UNION ALL &quot;, PUBLISHED_SELECT, UNPUBLISHED_SELECT, DRAFT_SELECT);</span>
 <span class="fc" id="L121">        };</span>
 
-<span class="fc" id="L123">    String dataSql = &quot;SELECT * FROM (&quot; + unified + &quot;) AS unified ORDER BY updated_at DESC&quot;;</span>
-<span class="fc" id="L124">    String countSql = &quot;SELECT COUNT(*) FROM (&quot; + unified + &quot;) AS total&quot;;</span>
+<span class="fc" id="L123">    long offset = (long) pageCriteria.page() * pageCriteria.pageSize();</span>
 
-<span class="fc" id="L126">    Query dataQuery =</span>
-<span class="fc" id="L127">        bindParameters(em.createNativeQuery(dataSql), staff, activityStatus)</span>
-<span class="fc" id="L128">            .setFirstResult(pageCriteria.page() * pageCriteria.pageSize())</span>
-<span class="fc" id="L129">            .setMaxResults(pageCriteria.pageSize());</span>
-<span class="fc" id="L130">    Query countQuery = bindParameters(em.createNativeQuery(countSql), staff, activityStatus);</span>
+<span class="fc" id="L125">    String dataSql =</span>
+        &quot;WITH unified AS (&quot;
+            + unified
+            + &quot;), &quot;
+            + &quot;activities AS (&quot;
+            + &quot;  SELECT activity_id, MAX(updated_at) AS activity_updated_at &quot;
+            + &quot;  FROM unified &quot;
+            + &quot;  GROUP BY activity_id &quot;
+            + &quot;  ORDER BY activity_updated_at DESC, activity_id &quot;
+            + &quot;  LIMIT :pageSize OFFSET :offset&quot;
+            + &quot;) &quot;
+            + &quot;SELECT u.* &quot;
+            + &quot;FROM unified u &quot;
+            + &quot;JOIN activities a ON a.activity_id = u.activity_id &quot;
+            + &quot;ORDER BY a.activity_updated_at DESC, a.activity_id, &quot;
+            + &quot;         CASE u.status WHEN 'DRAFT' THEN 1 ELSE 0 END&quot;;
 
-<span class="fc" id="L132">    List&lt;Object[]&gt; rows = dataQuery.getResultList();</span>
-<span class="fc" id="L133">    long total = ((Number) countQuery.getSingleResult()).longValue();</span>
+<span class="fc" id="L142">    String countSql =</span>
+        &quot;SELECT COUNT(*) FROM (SELECT DISTINCT activity_id FROM (&quot; + unified + &quot;) AS u) AS total&quot;;
 
-<span class="fc" id="L135">    List&lt;ActivityStaffOverviewData&gt; content = rows.stream().map(this::mapRow).toList();</span>
+<span class="fc" id="L145">    Query dataQuery =</span>
+<span class="fc" id="L146">        bindParameters(em.createNativeQuery(dataSql), staff, activityStatus)</span>
+<span class="fc" id="L147">            .setParameter(&quot;pageSize&quot;, pageCriteria.pageSize())</span>
+<span class="fc" id="L148">            .setParameter(&quot;offset&quot;, offset);</span>
+<span class="fc" id="L149">    Query countQuery = bindParameters(em.createNativeQuery(countSql), staff, activityStatus);</span>
 
-<span class="fc" id="L137">    return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L138">        content, new PageInfo(pageCriteria.page(), pageCriteria.pageSize(), total));</span>
+<span class="fc" id="L151">    List&lt;Object[]&gt; rows = dataQuery.getResultList();</span>
+<span class="fc" id="L152">    long total = ((Number) countQuery.getSingleResult()).longValue();</span>
+
+<span class="fc" id="L154">    List&lt;ActivityStaffOverviewData&gt; content = rows.stream().map(this::mapRow).toList();</span>
+
+<span class="fc" id="L156">    return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L157">        content, new PageInfo(pageCriteria.page(), pageCriteria.pageSize(), total));</span>
   }
 
   private Query bindParameters(Query query, Staff staff, EActivityStatus activityStatus) {
-<span class="fc" id="L142">    query.setParameter(&quot;staffId&quot;, staff.getId());</span>
-<span class="fc bfc" id="L143" title="All 2 branches covered.">    if (activityStatus != EActivityStatus.PUBLISHED) {</span>
-<span class="fc" id="L144">      query.setParameter(</span>
-<span class="fc" id="L145">          &quot;managementRights&quot;, EActivityRight.MANAGEMENT_RIGHTS.stream().map(Enum::name).toList());</span>
+<span class="fc" id="L161">    query.setParameter(&quot;staffId&quot;, staff.getId());</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">    if (activityStatus != EActivityStatus.PUBLISHED) {</span>
+<span class="fc" id="L163">      query.setParameter(</span>
+<span class="fc" id="L164">          &quot;managementRights&quot;, EActivityRight.MANAGEMENT_RIGHTS.stream().map(Enum::name).toList());</span>
     }
-<span class="fc" id="L147">    return query;</span>
+<span class="fc" id="L166">    return query;</span>
   }
 
   private ActivityStaffOverviewData mapRow(Object[] row) {
-<span class="fc" id="L151">    String thematic = toNullableString(row[2]);</span>
-<span class="fc" id="L152">    return new ActivityStaffOverviewData(</span>
-<span class="fc" id="L153">        toUUID(row[0]),</span>
-<span class="fc" id="L154">        toString(row[1]),</span>
-<span class="fc bfc" id="L155" title="All 2 branches covered.">        thematic == null ? null : EActivityThematic.valueOf(thematic),</span>
-<span class="fc" id="L156">        List.of(),</span>
-<span class="fc" id="L157">        EActivityStatus.valueOf(toString(row[3])),</span>
-<span class="fc" id="L158">        toInstant(row[4]));</span>
+<span class="fc" id="L170">    String thematic = toNullableString(row[2]);</span>
+<span class="fc" id="L171">    return new ActivityStaffOverviewData(</span>
+<span class="fc" id="L172">        toUUID(row[0]),</span>
+<span class="fc" id="L173">        toString(row[1]),</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        thematic == null ? null : EActivityThematic.valueOf(thematic),</span>
+<span class="fc" id="L175">        List.of(),</span>
+<span class="fc" id="L176">        EActivityStatus.valueOf(toString(row[3])),</span>
+<span class="fc" id="L177">        toInstant(row[4]));</span>
   }
 
   private String toString(Object value) {
-<span class="pc bpc" id="L162" title="2 of 3 branches missed.">    return switch (value) {</span>
-<span class="fc" id="L163">      case String s -&gt; s;</span>
-<span class="nc" id="L164">      case byte[] b -&gt; new String(b, StandardCharsets.UTF_8);</span>
+<span class="pc bpc" id="L181" title="2 of 3 branches missed.">    return switch (value) {</span>
+<span class="fc" id="L182">      case String s -&gt; s;</span>
+<span class="nc" id="L183">      case byte[] b -&gt; new String(b, StandardCharsets.UTF_8);</span>
       default -&gt;
-<span class="nc" id="L166">          throw new IllegalArgumentException(&quot;Type inattendu pour String : &quot; + value.getClass());</span>
+<span class="nc" id="L185">          throw new IllegalArgumentException(&quot;Type inattendu pour String : &quot; + value.getClass());</span>
     };
   }
 
   private String toNullableString(Object value) {
-<span class="fc bfc" id="L171" title="All 2 branches covered.">    return value == null ? null : toString(value);</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">    return value == null ? null : toString(value);</span>
   }
 
   private UUID toUUID(Object value) {
-<span class="pc bpc" id="L175" title="3 of 4 branches missed.">    return switch (value) {</span>
-<span class="nc" id="L176">      case UUID u -&gt; u;</span>
-<span class="nc" id="L177">      case String s -&gt; UUID.fromString(s);</span>
-<span class="fc" id="L178">      case byte[] b -&gt; {</span>
-<span class="fc" id="L179">        ByteBuffer bb = ByteBuffer.wrap(b);</span>
-<span class="fc" id="L180">        yield new UUID(bb.getLong(), bb.getLong());</span>
+<span class="pc bpc" id="L194" title="3 of 4 branches missed.">    return switch (value) {</span>
+<span class="nc" id="L195">      case UUID u -&gt; u;</span>
+<span class="nc" id="L196">      case String s -&gt; UUID.fromString(s);</span>
+<span class="fc" id="L197">      case byte[] b -&gt; {</span>
+<span class="fc" id="L198">        ByteBuffer bb = ByteBuffer.wrap(b);</span>
+<span class="fc" id="L199">        yield new UUID(bb.getLong(), bb.getLong());</span>
       }
       default -&gt;
-<span class="nc" id="L183">          throw new IllegalArgumentException(&quot;Type inattendu pour UUID : &quot; + value.getClass());</span>
+<span class="nc" id="L202">          throw new IllegalArgumentException(&quot;Type inattendu pour UUID : &quot; + value.getClass());</span>
     };
   }
 
   private Instant toInstant(Object value) {
-<span class="pc bpc" id="L188" title="5 of 6 branches missed.">    return switch (value) {</span>
-<span class="nc" id="L189">      case Instant i -&gt; i;</span>
-<span class="nc" id="L190">      case Timestamp ts -&gt; ts.getTimestamp().toInstant();</span>
-<span class="fc" id="L191">      case OffsetDateTime odt -&gt; odt.toInstant();</span>
-<span class="nc" id="L192">      case LocalDateTime ldt -&gt; ldt.toInstant(ZoneOffset.UTC);</span>
-<span class="nc" id="L193">      case byte[] b -&gt; Instant.parse(new String(b, StandardCharsets.UTF_8));</span>
+<span class="pc bpc" id="L207" title="5 of 6 branches missed.">    return switch (value) {</span>
+<span class="nc" id="L208">      case Instant i -&gt; i;</span>
+<span class="nc" id="L209">      case Timestamp ts -&gt; ts.getTimestamp().toInstant();</span>
+<span class="fc" id="L210">      case OffsetDateTime odt -&gt; odt.toInstant();</span>
+<span class="nc" id="L211">      case LocalDateTime ldt -&gt; ldt.toInstant(ZoneOffset.UTC);</span>
+<span class="nc" id="L212">      case byte[] b -&gt; Instant.parse(new String(b, StandardCharsets.UTF_8));</span>
       default -&gt;
-<span class="nc" id="L195">          throw new IllegalArgumentException(&quot;Type inattendu pour Instant : &quot; + value.getClass());</span>
+<span class="nc" id="L214">          throw new IllegalArgumentException(&quot;Type inattendu pour Instant : &quot; + value.getClass());</span>
     };
   }
 }
