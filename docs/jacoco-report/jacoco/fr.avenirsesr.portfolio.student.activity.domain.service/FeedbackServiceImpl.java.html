@@ -27,7 +27,6 @@ import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackDashboardData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
-import fr.avenirsesr.portfolio.student.activity.domain.data.SubActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityLockedException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityNotFoundException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityUnsubscribedException;
@@ -39,14 +38,12 @@ import fr.avenirsesr.portfolio.student.activity.domain.exception.FeedbackSubmitt
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
 import fr.avenirsesr.portfolio.student.activity.domain.model.FeedbackAssociations;
-import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.DeclaredActivityRepository;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.FeedbackRepository;
-import fr.avenirsesr.portfolio.student.association.domain.model.Association;
 import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationType;
 import fr.avenirsesr.portfolio.student.association.domain.port.input.AssociationService;
 import fr.avenirsesr.portfolio.student.association.domain.utils.AssociationUtils;
@@ -54,20 +51,17 @@ import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperienc
 import fr.avenirsesr.portfolio.student.experience.domain.port.input.DeclaredExperienceService;
 import fr.avenirsesr.portfolio.student.program.domain.model.DeclaredProgram;
 import fr.avenirsesr.portfolio.student.program.domain.port.input.DeclaredProgramService;
-import fr.avenirsesr.portfolio.student.skill.domain.data.SkillProgressDetails;
 import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
 import fr.avenirsesr.portfolio.student.skill.domain.port.input.SkillProgressService;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
 import fr.avenirsesr.portfolio.student.trace.domain.port.input.TraceService;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-<span class="fc" id="L70">@Slf4j</span>
+<span class="fc" id="L64">@Slf4j</span>
 @AllArgsConstructor
 public class FeedbackServiceImpl implements FeedbackService {
   private final FeedbackRepository feedbackRepository;
@@ -86,571 +80,439 @@ public class FeedbackServiceImpl implements FeedbackService {
   private final StatisticEventEmitter statisticEventEmitter;
 
   private FeedbackAssociations getAssociations(DeclaredActivity mainDeclaredActivity) {
-<span class="fc" id="L89">    var allAssociations =</span>
-<span class="fc" id="L90">        associationService.getAllOf(</span>
-<span class="fc" id="L91">            mainDeclaredActivity.getId(),</span>
+<span class="fc" id="L83">    var allAssociations =</span>
+<span class="fc" id="L84">        associationService.getAllOf(</span>
+<span class="fc" id="L85">            mainDeclaredActivity.getId(),</span>
             DeclaredActivity.class,
-<span class="fc" id="L93">            List.of(</span>
+<span class="fc" id="L87">            List.of(</span>
                 EAssociationType.DECLARED_ACTIVITY_TRACE,
                 EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
                 EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
                 EAssociationType.DECLARED_PROGRAM_DECLARED_ACTIVITY));
 
-<span class="fc" id="L99">    var traceIds =</span>
-<span class="fc" id="L100">        AssociationUtils.getIdsOf(</span>
+<span class="fc" id="L93">    var traceIds =</span>
+<span class="fc" id="L94">        AssociationUtils.getIdsOf(</span>
             allAssociations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class);
-<span class="fc" id="L102">    var skillProgressIds =</span>
-<span class="fc" id="L103">        AssociationUtils.getIdsOf(</span>
+<span class="fc" id="L96">    var skillProgressIds =</span>
+<span class="fc" id="L97">        AssociationUtils.getIdsOf(</span>
             allAssociations,
             EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
             SkillProgress.class);
-<span class="fc" id="L107">    var declaredExperiencesIds =</span>
-<span class="fc" id="L108">        AssociationUtils.getIdsOf(</span>
+<span class="fc" id="L101">    var declaredExperiencesIds =</span>
+<span class="fc" id="L102">        AssociationUtils.getIdsOf(</span>
             allAssociations,
             EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
             DeclaredExperience.class);
-<span class="fc" id="L112">    var declaredProgrammesIds =</span>
-<span class="fc" id="L113">        AssociationUtils.getIdsOf(</span>
+<span class="fc" id="L106">    var declaredProgrammesIds =</span>
+<span class="fc" id="L107">        AssociationUtils.getIdsOf(</span>
             allAssociations,
             EAssociationType.DECLARED_PROGRAM_DECLARED_ACTIVITY,
             DeclaredProgram.class);
 
-<span class="fc" id="L118">    List&lt;Trace&gt; traces = traceService.findAllTracesById(traceIds);</span>
-<span class="fc" id="L119">    List&lt;SkillProgress&gt; skillProgresses =</span>
-<span class="fc" id="L120">        skillProgressService.findAllSkillProgressesByIds(skillProgressIds);</span>
-<span class="fc" id="L121">    List&lt;DeclaredExperience&gt; declaredExperiences =</span>
-<span class="fc" id="L122">        declaredExperienceService.findAllByIds(declaredExperiencesIds);</span>
-<span class="fc" id="L123">    List&lt;DeclaredProgram&gt; declaredPrograms =</span>
-<span class="fc" id="L124">        declaredProgramService.findAllByIds(declaredProgrammesIds);</span>
-<span class="fc" id="L125">    return new FeedbackAssociations(</span>
+<span class="fc" id="L112">    List&lt;Trace&gt; traces = traceService.findAllTracesById(traceIds);</span>
+<span class="fc" id="L113">    List&lt;SkillProgress&gt; skillProgresses =</span>
+<span class="fc" id="L114">        skillProgressService.findAllSkillProgressesByIds(skillProgressIds);</span>
+<span class="fc" id="L115">    List&lt;DeclaredExperience&gt; declaredExperiences =</span>
+<span class="fc" id="L116">        declaredExperienceService.findAllByIds(declaredExperiencesIds);</span>
+<span class="fc" id="L117">    List&lt;DeclaredProgram&gt; declaredPrograms =</span>
+<span class="fc" id="L118">        declaredProgramService.findAllByIds(declaredProgrammesIds);</span>
+<span class="fc" id="L119">    return new FeedbackAssociations(</span>
         traces,
         skillProgresses,
         declaredExperiences,
         declaredPrograms,
-<span class="fc" id="L130">        getSubAssociations(mainDeclaredActivity));</span>
-  }
-
-  private List&lt;SubActivityAssociations&gt; getSubAssociations(DeclaredActivity mainDeclaredActivity) {
-<span class="fc" id="L134">    List&lt;DeclaredActivity&gt; subDeclaredActivities =</span>
-        declaredActivityService
-<span class="fc" id="L136">            .getSubDeclaredActivitiesOf(List.of(mainDeclaredActivity))</span>
-<span class="fc" id="L137">            .getOrDefault(mainDeclaredActivity.getId(), List.of());</span>
-<span class="fc bfc" id="L138" title="All 2 branches covered.">    if (subDeclaredActivities.isEmpty()) {</span>
-<span class="fc" id="L139">      return List.of();</span>
-    }
-
-<span class="fc" id="L142">    var allAssociations =</span>
-<span class="fc" id="L143">        associationService.getAllOf(</span>
-<span class="fc" id="L144">            subDeclaredActivities.stream().map(DeclaredActivity::getId).toList(),</span>
-            DeclaredActivity.class,
-<span class="fc" id="L146">            List.of(</span>
-                EAssociationType.DECLARED_ACTIVITY_TRACE,
-                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
-                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE));
-
-<span class="fc" id="L151">    List&lt;Trace&gt; traces =</span>
-<span class="fc" id="L152">        traceService.findAllTracesById(</span>
-<span class="fc" id="L153">            AssociationUtils.getIdsOf(</span>
-                allAssociations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class));
-<span class="fc" id="L155">    List&lt;SkillProgress&gt; skillProgresses =</span>
-<span class="fc" id="L156">        skillProgressService.findAllSkillProgressesByIds(</span>
-<span class="fc" id="L157">            AssociationUtils.getIdsOf(</span>
-                allAssociations,
-                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
-                SkillProgress.class));
-<span class="fc" id="L161">    List&lt;DeclaredExperience&gt; declaredExperiences =</span>
-<span class="fc" id="L162">        declaredExperienceService.findAllByIds(</span>
-<span class="fc" id="L163">            AssociationUtils.getIdsOf(</span>
-                allAssociations,
-                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
-                DeclaredExperience.class));
-
-<span class="fc" id="L168">    return subDeclaredActivities.stream()</span>
-<span class="fc" id="L169">        .map(</span>
-            subDeclaredActivity -&gt; {
-<span class="fc" id="L171">              var associations = associationsOf(subDeclaredActivity, allAssociations);</span>
-<span class="fc" id="L172">              return new SubActivityAssociations(</span>
-<span class="fc" id="L173">                  subDeclaredActivity.getActivity().getId(),</span>
-<span class="fc" id="L174">                  elementsOf(</span>
-                      traces,
-                      Trace::getId,
-<span class="fc" id="L177">                      AssociationUtils.getIdsOf(</span>
-                          associations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class)),
-<span class="fc" id="L179">                  elementsOf(</span>
-                      skillProgresses,
-                      SkillProgress::getId,
-<span class="fc" id="L182">                      AssociationUtils.getIdsOf(</span>
-                          associations,
-                          EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
-                          SkillProgress.class)),
-<span class="fc" id="L186">                  elementsOf(</span>
-                      declaredExperiences,
-                      DeclaredExperience::getId,
-<span class="fc" id="L189">                      AssociationUtils.getIdsOf(</span>
-                          associations,
-                          EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
-                          DeclaredExperience.class)));
-            })
-<span class="fc" id="L194">        .toList();</span>
-  }
-
-  private static List&lt;Association&gt; associationsOf(
-      DeclaredActivity declaredActivity, List&lt;Association&gt; associations) {
-<span class="fc" id="L199">    return associations.stream()</span>
-<span class="fc" id="L200">        .filter(</span>
-            association -&gt;
-<span class="fc" id="L202">                declaredActivity</span>
-<span class="fc" id="L203">                    .getId()</span>
-<span class="fc" id="L204">                    .equals(</span>
-                        association
-<span class="fc" id="L206">                            .getAssociationType()</span>
-<span class="fc" id="L207">                            .idExtractorFor(DeclaredActivity.class)</span>
-<span class="fc" id="L208">                            .apply(association)))</span>
-<span class="fc" id="L209">        .toList();</span>
-  }
-
-  private static &lt;T&gt; List&lt;T&gt; elementsOf(List&lt;T&gt; elements, Function&lt;T, UUID&gt; idOf, List&lt;UUID&gt; ids) {
-<span class="fc" id="L213">    var idSet = Set.copyOf(ids);</span>
-<span class="fc" id="L214">    return elements.stream().filter(element -&gt; idSet.contains(idOf.apply(element))).toList();</span>
+<span class="fc" id="L124">        declaredActivityService.getSubAssociationsOf(mainDeclaredActivity));</span>
   }
 
   private DeclaredActivityAssociationsData toAssociationsData(
       FeedbackAssociations associations, List&lt;SubActivityOverviewData&gt; subActivities) {
-<span class="fc" id="L219">    var keptBySubActivityId =</span>
-<span class="fc" id="L220">        associations.subAssociations().stream()</span>
-<span class="fc" id="L221">            .collect(Collectors.toMap(SubActivityAssociations::subActivityId, Function.identity()));</span>
-<span class="fc" id="L222">    var subAssociations =</span>
-<span class="fc" id="L223">        subActivities.stream()</span>
-<span class="fc" id="L224">            .map(</span>
-                subActivity -&gt;
-<span class="fc" id="L226">                    keptBySubActivityId.getOrDefault(</span>
-<span class="fc" id="L227">                        subActivity.id(),</span>
-                        new SubActivityAssociations(
-<span class="fc" id="L229">                            subActivity.id(), List.of(), List.of(), List.of())))</span>
-<span class="fc" id="L230">            .toList();</span>
-
-<span class="fc" id="L232">    var skillProgressDetails =</span>
-<span class="fc" id="L233">        enrichSkillProgresses(</span>
-<span class="fc" id="L234">            Stream.concat(</span>
-<span class="fc" id="L235">                    Stream.of(associations.skillProgresses()),</span>
-<span class="fc" id="L236">                    subAssociations.stream().map(SubActivityAssociations::skillProgresses))</span>
-<span class="fc" id="L237">                .flatMap(List::stream)</span>
-<span class="fc" id="L238">                .toList());</span>
-<span class="fc" id="L239">    var skillProgressDetailsById =</span>
-<span class="fc" id="L240">        skillProgressDetails.stream()</span>
-<span class="fc" id="L241">            .collect(</span>
-<span class="fc" id="L242">                Collectors.toMap(</span>
-<span class="fc" id="L243">                    details -&gt; details.skillProgress().getId(),</span>
-<span class="fc" id="L244">                    Function.identity(),</span>
-<span class="fc" id="L245">                    (first, second) -&gt; first));</span>
-
-<span class="fc" id="L247">    return new DeclaredActivityAssociationsData(</span>
-<span class="fc" id="L248">        associations.traces(),</span>
-<span class="fc" id="L249">        detailsOf(associations.skillProgresses(), skillProgressDetailsById),</span>
-<span class="fc" id="L250">        associations.declaredExperiences(),</span>
-<span class="fc" id="L251">        subAssociations.stream()</span>
-<span class="fc" id="L252">            .map(</span>
-                subAssociation -&gt;
-<span class="fc" id="L254">                    new SubActivityAssociationsData(</span>
-<span class="fc" id="L255">                        subAssociation.subActivityId(),</span>
-<span class="fc" id="L256">                        subAssociation.traces(),</span>
-<span class="fc" id="L257">                        detailsOf(subAssociation.skillProgresses(), skillProgressDetailsById),</span>
-<span class="fc" id="L258">                        subAssociation.declaredExperiences()))</span>
-<span class="fc" id="L259">            .toList());</span>
-  }
-
-  private static List&lt;SkillProgressDetails&gt; detailsOf(
-      List&lt;SkillProgress&gt; skillProgresses, Map&lt;UUID, SkillProgressDetails&gt; detailsById) {
-<span class="fc" id="L264">    return skillProgresses.stream()</span>
-<span class="fc" id="L265">        .map(skillProgress -&gt; detailsById.get(skillProgress.getId()))</span>
-<span class="fc" id="L266">        .toList();</span>
+<span class="fc" id="L129">    return declaredActivityService.toAssociationsData(</span>
+<span class="fc" id="L130">        associations.traces(),</span>
+<span class="fc" id="L131">        associations.skillProgresses(),</span>
+<span class="fc" id="L132">        associations.declaredExperiences(),</span>
+<span class="fc" id="L133">        associations.subAssociations(),</span>
+        subActivities);
   }
 
   @Override
   public Feedback createFeedback(UUID declaredActivityId) {
-<span class="fc" id="L271">    DeclaredActivity declaredActivity =</span>
-<span class="fc" id="L272">        declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId);</span>
+<span class="fc" id="L139">    DeclaredActivity declaredActivity =</span>
+<span class="fc" id="L140">        declaredActivityService.fetchOwnMainDeclaredActivity(declaredActivityId);</span>
 
-<span class="fc bfc" id="L274" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
-<span class="fc" id="L275">      throw new DeclaredActivityUnsubscribedException();</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
+<span class="fc" id="L143">      throw new DeclaredActivityUnsubscribedException();</span>
     }
 
-<span class="fc bfc" id="L278" title="All 2 branches covered.">    if (declaredActivityService.getDeclaredActivityStatus(declaredActivity)</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">    if (declaredActivityService.getDeclaredActivityStatus(declaredActivity)</span>
         == EDeclaredActivityStatus.SUBMITTED_FOR_ASSESSMENT) {
-<span class="fc" id="L280">      throw new DeclaredActivityLockedException();</span>
+<span class="fc" id="L148">      throw new DeclaredActivityLockedException();</span>
     }
 
-<span class="fc" id="L283">    validateOptionalEnrichedTextMaxLength(</span>
-<span class="fc" id="L284">        &quot;reflexion&quot;, declaredActivity.getReflection(), RICH_DESCRIPTION_LENGTH);</span>
+<span class="fc" id="L151">    validateOptionalEnrichedTextMaxLength(</span>
+<span class="fc" id="L152">        &quot;reflexion&quot;, declaredActivity.getReflection(), RICH_DESCRIPTION_LENGTH);</span>
 
-<span class="fc" id="L286">    List&lt;Feedback&gt; existingFeedbacks =</span>
-<span class="fc" id="L287">        feedbackRepository.findAllByDeclaredActivityId(declaredActivityId);</span>
+<span class="fc" id="L154">    List&lt;Feedback&gt; existingFeedbacks =</span>
+<span class="fc" id="L155">        feedbackRepository.findAllByDeclaredActivityId(declaredActivityId);</span>
 
-<span class="fc bfc" id="L289" title="All 2 branches covered.">    if (!existingFeedbacks.isEmpty()) {</span>
-<span class="fc" id="L290">      Feedback lastFeedback = existingFeedbacks.getFirst();</span>
-<span class="pc bpc" id="L291" title="1 of 4 branches missed.">      switch (lastFeedback.getStatus()) {</span>
-<span class="fc" id="L292">        case IN_PROCESS -&gt; throw new FeedbackInProcessException();</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">    if (!existingFeedbacks.isEmpty()) {</span>
+<span class="fc" id="L158">      Feedback lastFeedback = existingFeedbacks.getFirst();</span>
+<span class="pc bpc" id="L159" title="1 of 4 branches missed.">      switch (lastFeedback.getStatus()) {</span>
+<span class="fc" id="L160">        case IN_PROCESS -&gt; throw new FeedbackInProcessException();</span>
         case NEW -&gt; {
-<span class="fc" id="L294">          FeedbackAssociations associations = getAssociations(declaredActivity);</span>
+<span class="fc" id="L162">          FeedbackAssociations associations = getAssociations(declaredActivity);</span>
 
-<span class="fc" id="L296">          lastFeedback.setReflexion(declaredActivity.getReflection());</span>
-<span class="fc" id="L297">          lastFeedback.setAssociations(associations);</span>
+<span class="fc" id="L164">          lastFeedback.setReflexion(declaredActivity.getReflection());</span>
+<span class="fc" id="L165">          lastFeedback.setAssociations(associations);</span>
 
-<span class="fc" id="L299">          return feedbackRepository.save(lastFeedback);</span>
+<span class="fc" id="L167">          return feedbackRepository.save(lastFeedback);</span>
         }
         case SUBMITTED, SEEN -&gt; {
-<span class="fc" id="L302">          int maxIterations = declaredActivity.getActivity().getFeedbackAllowedIterations();</span>
-<span class="pc bpc" id="L303" title="1 of 4 branches missed.">          if (maxIterations != -1 &amp;&amp; existingFeedbacks.size() &gt;= maxIterations) {</span>
-<span class="fc" id="L304">            throw new FeedbackMaximumIterationReachedException();</span>
+<span class="fc" id="L170">          int maxIterations = declaredActivity.getActivity().getFeedbackAllowedIterations();</span>
+<span class="pc bpc" id="L171" title="1 of 4 branches missed.">          if (maxIterations != -1 &amp;&amp; existingFeedbacks.size() &gt;= maxIterations) {</span>
+<span class="fc" id="L172">            throw new FeedbackMaximumIterationReachedException();</span>
           }
         }
       }
     }
 
-<span class="fc" id="L310">    FeedbackAssociations associations = getAssociations(declaredActivity);</span>
-<span class="fc" id="L311">    int iteration = existingFeedbacks.size() + 1;</span>
+<span class="fc" id="L178">    FeedbackAssociations associations = getAssociations(declaredActivity);</span>
+<span class="fc" id="L179">    int iteration = existingFeedbacks.size() + 1;</span>
 
-<span class="fc" id="L313">    Feedback feedback =</span>
-<span class="fc" id="L314">        Feedback.create(</span>
-<span class="fc" id="L315">            declaredActivity, declaredActivity.getReflection(), associations, iteration);</span>
+<span class="fc" id="L181">    Feedback feedback =</span>
+<span class="fc" id="L182">        Feedback.create(</span>
+<span class="fc" id="L183">            declaredActivity, declaredActivity.getReflection(), associations, iteration);</span>
 
-<span class="fc" id="L317">    var savedFeedback = feedbackRepository.save(feedback);</span>
-<span class="fc" id="L318">    notificationService.notifyAll(</span>
+<span class="fc" id="L185">    var savedFeedback = feedbackRepository.save(feedback);</span>
+<span class="fc" id="L186">    notificationService.notifyAll(</span>
         activityAuthorizationService
-<span class="fc" id="L320">            .getStaffsWithRight(</span>
-<span class="fc" id="L321">                savedFeedback.getDeclaredActivity().getActivity().getId(), EActivityRight.FEEDBACK)</span>
-<span class="fc" id="L322">            .stream()</span>
-<span class="fc" id="L323">            .map(staff -&gt; new AskForFeedbackNotification(staff.getUser(), savedFeedback))</span>
-<span class="fc" id="L324">            .toList());</span>
-<span class="fc" id="L325">    statisticEventEmitter.emit(</span>
+<span class="fc" id="L188">            .getStaffsWithRight(</span>
+<span class="fc" id="L189">                savedFeedback.getDeclaredActivity().getActivity().getId(), EActivityRight.FEEDBACK)</span>
+<span class="fc" id="L190">            .stream()</span>
+<span class="fc" id="L191">            .map(staff -&gt; new AskForFeedbackNotification(staff.getUser(), savedFeedback))</span>
+<span class="fc" id="L192">            .toList());</span>
+<span class="fc" id="L193">    statisticEventEmitter.emit(</span>
         EStatisticEventType.FEEDBACK_REQUESTED,
-<span class="fc" id="L327">        declaredActivity.getStudent().getUser(),</span>
+<span class="fc" id="L195">        declaredActivity.getStudent().getUser(),</span>
         EUserCategory.STUDENT,
         &quot;FEEDBACK&quot;,
-<span class="fc" id="L330">        savedFeedback.getId());</span>
+<span class="fc" id="L198">        savedFeedback.getId());</span>
 
-<span class="fc" id="L332">    return savedFeedback;</span>
+<span class="fc" id="L200">    return savedFeedback;</span>
   }
 
   @Override
   public FeedbackData getFeedbackDetails(UUID feedbackId, EUserCategory userCategory) {
-<span class="fc" id="L337">    var user = loggedInUserService.getLoggedInUser();</span>
-<span class="fc" id="L338">    Feedback feedback =</span>
-<span class="fc" id="L339">        feedbackRepository.findById(feedbackId).orElseThrow(FeedbackNotFoundException::new);</span>
+<span class="fc" id="L205">    var user = loggedInUserService.getLoggedInUser();</span>
+<span class="fc" id="L206">    Feedback feedback =</span>
+<span class="fc" id="L207">        feedbackRepository.findById(feedbackId).orElseThrow(FeedbackNotFoundException::new);</span>
 
-<span class="fc bfc" id="L341" title="All 2 branches covered.">    return switch (userCategory) {</span>
-<span class="fc" id="L342">      case STUDENT -&gt; getStudentFeedbackDetails(user, feedback, subActivitiesOf(feedback));</span>
-<span class="fc" id="L343">      case STAFF -&gt; getStaffFeedbackDetails(user, feedback);</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">    return switch (userCategory) {</span>
+<span class="fc" id="L210">      case STUDENT -&gt; getStudentFeedbackDetails(user, feedback, subActivitiesOf(feedback));</span>
+<span class="fc" id="L211">      case STAFF -&gt; getStaffFeedbackDetails(user, feedback);</span>
     };
   }
 
   private FeedbackData getStaffFeedbackDetails(User loggedInUser, Feedback feedback) {
-<span class="fc" id="L348">    requireFeedbackRight(feedback);</span>
+<span class="fc" id="L216">    requireFeedbackRight(feedback);</span>
 
-<span class="fc bfc" id="L350" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.NEW) {</span>
-<span class="fc" id="L351">      feedback.setStatus(EFeedbackStatus.IN_PROCESS);</span>
-<span class="fc" id="L352">      feedbackRepository.save(feedback);</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.NEW) {</span>
+<span class="fc" id="L219">      feedback.setStatus(EFeedbackStatus.IN_PROCESS);</span>
+<span class="fc" id="L220">      feedbackRepository.save(feedback);</span>
     }
 
-<span class="fc" id="L355">    var subActivities = subActivitiesOf(feedback);</span>
-<span class="fc" id="L356">    return new FeedbackData(</span>
-<span class="fc" id="L357">        feedback.getId(),</span>
-<span class="fc" id="L358">        feedback.getCreatedAt(),</span>
-<span class="fc" id="L359">        feedback.getUpdatedAt(),</span>
-<span class="fc" id="L360">        feedback.getDeclaredActivity(),</span>
-<span class="fc" id="L361">        feedback.getReflexion().orElse(null),</span>
-<span class="fc" id="L362">        feedback.getFeedback().orElse(null),</span>
-<span class="fc" id="L363">        feedback.getStatus(),</span>
-<span class="fc" id="L364">        feedback.getIteration(),</span>
-<span class="fc" id="L365">        toAssociationsData(feedback.getAssociations(), subActivities),</span>
-<span class="fc" id="L366">        feedback.getAttachments(),</span>
+<span class="fc" id="L223">    var subActivities = subActivitiesOf(feedback);</span>
+<span class="fc" id="L224">    return new FeedbackData(</span>
+<span class="fc" id="L225">        feedback.getId(),</span>
+<span class="fc" id="L226">        feedback.getCreatedAt(),</span>
+<span class="fc" id="L227">        feedback.getUpdatedAt(),</span>
+<span class="fc" id="L228">        feedback.getDeclaredActivity(),</span>
+<span class="fc" id="L229">        feedback.getReflexion().orElse(null),</span>
+<span class="fc" id="L230">        feedback.getFeedback().orElse(null),</span>
+<span class="fc" id="L231">        feedback.getStatus(),</span>
+<span class="fc" id="L232">        feedback.getIteration(),</span>
+<span class="fc" id="L233">        toAssociationsData(feedback.getAssociations(), subActivities),</span>
+<span class="fc" id="L234">        feedback.getAttachments(),</span>
         subActivities);
   }
 
   @Override
   public FeedbackData getStudentFeedbackDetails(
       User loggedInUser, Feedback feedback, List&lt;SubActivityOverviewData&gt; subActivities) {
-<span class="fc bfc" id="L373" title="All 2 branches covered.">    if (!loggedInUser.equals(feedback.getDeclaredActivity().getStudent().getUser())) {</span>
-<span class="fc" id="L374">      throw new UserNotAuthorizedException();</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">    if (!loggedInUser.equals(feedback.getDeclaredActivity().getStudent().getUser())) {</span>
+<span class="fc" id="L242">      throw new UserNotAuthorizedException();</span>
     }
 
-<span class="fc bfc" id="L377" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.SUBMITTED) {</span>
-<span class="fc" id="L378">      feedback.setStatus(EFeedbackStatus.SEEN);</span>
-<span class="fc" id="L379">      feedbackRepository.save(feedback);</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.SUBMITTED) {</span>
+<span class="fc" id="L246">      feedback.setStatus(EFeedbackStatus.SEEN);</span>
+<span class="fc" id="L247">      feedbackRepository.save(feedback);</span>
     }
 
-<span class="fc bfc" id="L382" title="All 2 branches covered.">    boolean canBeViewed = feedback.getStatus() == EFeedbackStatus.SEEN;</span>
-<span class="fc bfc" id="L383" title="All 2 branches covered.">    String feedbackText = canBeViewed ? feedback.getFeedback().orElse(null) : null;</span>
-<span class="fc bfc" id="L384" title="All 2 branches covered.">    List&lt;File&gt; attachments = canBeViewed ? feedback.getAttachments() : List.of();</span>
-<span class="fc" id="L385">    return new FeedbackData(</span>
-<span class="fc" id="L386">        feedback.getId(),</span>
-<span class="fc" id="L387">        feedback.getCreatedAt(),</span>
-<span class="fc" id="L388">        feedback.getUpdatedAt(),</span>
-<span class="fc" id="L389">        feedback.getDeclaredActivity(),</span>
-<span class="fc" id="L390">        feedback.getReflexion().orElse(null),</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">    boolean canBeViewed = feedback.getStatus() == EFeedbackStatus.SEEN;</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">    String feedbackText = canBeViewed ? feedback.getFeedback().orElse(null) : null;</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">    List&lt;File&gt; attachments = canBeViewed ? feedback.getAttachments() : List.of();</span>
+<span class="fc" id="L253">    return new FeedbackData(</span>
+<span class="fc" id="L254">        feedback.getId(),</span>
+<span class="fc" id="L255">        feedback.getCreatedAt(),</span>
+<span class="fc" id="L256">        feedback.getUpdatedAt(),</span>
+<span class="fc" id="L257">        feedback.getDeclaredActivity(),</span>
+<span class="fc" id="L258">        feedback.getReflexion().orElse(null),</span>
         feedbackText,
-<span class="fc" id="L392">        feedback.getStatus(),</span>
-<span class="fc" id="L393">        feedback.getIteration(),</span>
-<span class="fc" id="L394">        toAssociationsData(feedback.getAssociations(), subActivities),</span>
+<span class="fc" id="L260">        feedback.getStatus(),</span>
+<span class="fc" id="L261">        feedback.getIteration(),</span>
+<span class="fc" id="L262">        toAssociationsData(feedback.getAssociations(), subActivities),</span>
         attachments,
         subActivities);
   }
 
-  private List&lt;SkillProgressDetails&gt; enrichSkillProgresses(List&lt;SkillProgress&gt; skillProgresses) {
-<span class="fc bfc" id="L400" title="All 2 branches covered.">    return skillProgresses.isEmpty()</span>
-<span class="fc" id="L401">        ? List.of()</span>
-<span class="fc" id="L402">        : skillProgressService.getSkillProgressDetails(skillProgresses);</span>
-  }
-
   private List&lt;SubActivityOverviewData&gt; subActivitiesOf(Feedback feedback) {
-<span class="fc" id="L406">    return activityService.getSubActivityOverviews(</span>
-<span class="fc" id="L407">        feedback.getDeclaredActivity().getActivity().getId());</span>
+<span class="fc" id="L268">    return activityService.getSubActivityOverviews(</span>
+<span class="fc" id="L269">        feedback.getDeclaredActivity().getActivity().getId());</span>
   }
 
   @Override
   public void updateFeedback(UUID feedbackId, String feedback) {
-<span class="fc" id="L412">    Feedback feedbackToUpdate = fetchFeedbackAndCheckFeedbackRight(feedbackId);</span>
+<span class="fc" id="L274">    Feedback feedbackToUpdate = fetchFeedbackAndCheckFeedbackRight(feedbackId);</span>
 
-<span class="fc bfc" id="L414" title="All 2 branches covered.">    if (feedbackToUpdate.getStatus() == EFeedbackStatus.SEEN) {</span>
-<span class="fc" id="L415">      throw new FeedbackSeenException();</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">    if (feedbackToUpdate.getStatus() == EFeedbackStatus.SEEN) {</span>
+<span class="fc" id="L277">      throw new FeedbackSeenException();</span>
     }
 
-<span class="fc" id="L418">    validateOptionalTextMaxLength(&quot;feedback&quot;, feedback, RICH_DESCRIPTION_LENGTH);</span>
+<span class="fc" id="L280">    validateOptionalTextMaxLength(&quot;feedback&quot;, feedback, RICH_DESCRIPTION_LENGTH);</span>
 
-<span class="fc" id="L420">    feedbackToUpdate.setFeedback(feedback);</span>
-<span class="fc" id="L421">    feedbackRepository.save(feedbackToUpdate);</span>
-<span class="fc" id="L422">  }</span>
+<span class="fc" id="L282">    feedbackToUpdate.setFeedback(feedback);</span>
+<span class="fc" id="L283">    feedbackRepository.save(feedbackToUpdate);</span>
+<span class="fc" id="L284">  }</span>
 
   @Override
   public PagedResult&lt;Feedback&gt; getStaffFeedbacks(
       List&lt;EFeedbackStatus&gt; statuses, UUID activityId, PageCriteria pageCriteria) {
-<span class="fc" id="L427">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L289">    var staff = loggedInUserService.getLoggedInStaff();</span>
     var statusArray =
-<span class="fc bfc" id="L429" title="All 2 branches covered.">        statuses == null ? new EFeedbackStatus[0] : statuses.toArray(new EFeedbackStatus[0]);</span>
-<span class="fc" id="L430">    return feedbackRepository.findByStaff(staff.getId(), activityId, pageCriteria, statusArray);</span>
+<span class="fc bfc" id="L291" title="All 2 branches covered.">        statuses == null ? new EFeedbackStatus[0] : statuses.toArray(new EFeedbackStatus[0]);</span>
+<span class="fc" id="L292">    return feedbackRepository.findByStaff(staff.getId(), activityId, pageCriteria, statusArray);</span>
   }
 
   @Override
   public List&lt;Feedback&gt; getFeedbacksByActivity(UUID activityId) {
-<span class="fc" id="L435">    var staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L297">    var staff = loggedInUserService.getLoggedInStaff();</span>
 
-<span class="fc" id="L437">    return feedbackRepository.findLatestFeedbacksByStaffAndActivityForEachStudent(</span>
-<span class="fc" id="L438">        staff.getId(), activityId);</span>
+<span class="fc" id="L299">    return feedbackRepository.findLatestFeedbacksByStaffAndActivityForEachStudent(</span>
+<span class="fc" id="L300">        staff.getId(), activityId);</span>
   }
 
   @Override
   public List&lt;Feedback&gt; getFeedbackHistory(UUID declaredActivityId) {
-<span class="fc" id="L443">    Staff loggedInStaff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L444">    DeclaredActivity declaredActivity =</span>
+<span class="fc" id="L305">    Staff loggedInStaff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L306">    DeclaredActivity declaredActivity =</span>
         declaredActivityRepository
-<span class="fc" id="L446">            .findById(declaredActivityId)</span>
-<span class="fc" id="L447">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
+<span class="fc" id="L308">            .findById(declaredActivityId)</span>
+<span class="fc" id="L309">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
 
-<span class="fc" id="L449">    activityService.requireMainActivity(declaredActivity.getActivity());</span>
-<span class="fc" id="L450">    activityAuthorizationService.checkRight(</span>
-<span class="fc" id="L451">        loggedInStaff, declaredActivity.getActivity().getId(), EActivityRight.FEEDBACK);</span>
-<span class="fc" id="L452">    return feedbackRepository.findAllByDeclaredActivityId(</span>
+<span class="fc" id="L311">    activityService.requireMainActivity(declaredActivity.getActivity());</span>
+<span class="fc" id="L312">    activityAuthorizationService.checkRight(</span>
+<span class="fc" id="L313">        loggedInStaff, declaredActivity.getActivity().getId(), EActivityRight.FEEDBACK);</span>
+<span class="fc" id="L314">    return feedbackRepository.findAllByDeclaredActivityId(</span>
         declaredActivityId, EFeedbackStatus.SUBMITTED, EFeedbackStatus.SEEN);
   }
 
   @Override
   public void submitFeedback(UUID feedbackId) {
-<span class="fc" id="L458">    Feedback feedback = fetchFeedbackAndCheckFeedbackRight(feedbackId);</span>
+<span class="fc" id="L320">    Feedback feedback = fetchFeedbackAndCheckFeedbackRight(feedbackId);</span>
 
-<span class="fc bfc" id="L460" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.SUBMITTED</span>
-<span class="fc bfc" id="L461" title="All 2 branches covered.">        || feedback.getStatus() == EFeedbackStatus.SEEN) {</span>
-<span class="fc" id="L462">      throw new FeedbackSubmittedException();</span>
+<span class="fc bfc" id="L322" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.SUBMITTED</span>
+<span class="fc bfc" id="L323" title="All 2 branches covered.">        || feedback.getStatus() == EFeedbackStatus.SEEN) {</span>
+<span class="fc" id="L324">      throw new FeedbackSubmittedException();</span>
     }
 
-<span class="fc" id="L465">    requireNotNull(&quot;feedback&quot;, feedback.getFeedback().orElse(null));</span>
+<span class="fc" id="L327">    requireNotNull(&quot;feedback&quot;, feedback.getFeedback().orElse(null));</span>
 
-<span class="fc" id="L467">    feedback.setStatus(EFeedbackStatus.SUBMITTED);</span>
-<span class="fc" id="L468">    feedbackRepository.save(feedback);</span>
-<span class="fc" id="L469">    statisticEventEmitter.emit(</span>
+<span class="fc" id="L329">    feedback.setStatus(EFeedbackStatus.SUBMITTED);</span>
+<span class="fc" id="L330">    feedbackRepository.save(feedback);</span>
+<span class="fc" id="L331">    statisticEventEmitter.emit(</span>
         EStatisticEventType.FEEDBACK_SUBMITTED,
-<span class="fc" id="L471">        loggedInUserService.getLoggedInStaff().getUser(),</span>
+<span class="fc" id="L333">        loggedInUserService.getLoggedInStaff().getUser(),</span>
         EUserCategory.STAFF,
         &quot;FEEDBACK&quot;,
-<span class="fc" id="L474">        feedback.getId());</span>
-<span class="fc" id="L475">  }</span>
+<span class="fc" id="L336">        feedback.getId());</span>
+<span class="fc" id="L337">  }</span>
 
   @Override
   public File uploadAttachment(
       UUID feedbackId, String fileName, String mimeType, long size, FileContent content) {
-<span class="fc" id="L480">    Feedback feedback = fetchFeedbackAndCheckFeedbackRight(feedbackId);</span>
+<span class="fc" id="L342">    Feedback feedback = fetchFeedbackAndCheckFeedbackRight(feedbackId);</span>
 
-<span class="fc bfc" id="L482" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.SEEN) {</span>
-<span class="fc" id="L483">      throw new FeedbackSeenException();</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.SEEN) {</span>
+<span class="fc" id="L345">      throw new FeedbackSeenException();</span>
     }
 
-<span class="fc" id="L486">    File file = fileResourceService.upload(fileName, mimeType, size, content, true);</span>
-<span class="fc" id="L487">    feedback.addAttachment(file);</span>
-<span class="fc" id="L488">    feedbackRepository.save(feedback);</span>
+<span class="fc" id="L348">    File file = fileResourceService.upload(fileName, mimeType, size, content, true);</span>
+<span class="fc" id="L349">    feedback.addAttachment(file);</span>
+<span class="fc" id="L350">    feedbackRepository.save(feedback);</span>
 
-<span class="fc" id="L490">    return file;</span>
+<span class="fc" id="L352">    return file;</span>
   }
 
   @Override
   public void deleteAttachment(UUID feedbackId, UUID attachmentId) {
-<span class="fc" id="L495">    Feedback feedback = fetchFeedbackAndCheckFeedbackRight(feedbackId);</span>
+<span class="fc" id="L357">    Feedback feedback = fetchFeedbackAndCheckFeedbackRight(feedbackId);</span>
 
-<span class="fc bfc" id="L497" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.SEEN) {</span>
-<span class="fc" id="L498">      throw new FeedbackSeenException();</span>
+<span class="fc bfc" id="L359" title="All 2 branches covered.">    if (feedback.getStatus() == EFeedbackStatus.SEEN) {</span>
+<span class="fc" id="L360">      throw new FeedbackSeenException();</span>
     }
 
-<span class="fc" id="L501">    feedback.findAttachment(attachmentId).orElseThrow(FileNotFoundException::new);</span>
-<span class="fc" id="L502">    feedback.removeAttachment(attachmentId);</span>
-<span class="fc" id="L503">    feedbackRepository.save(feedback);</span>
-<span class="fc" id="L504">    fileResourceService.delete(attachmentId);</span>
-<span class="fc" id="L505">  }</span>
+<span class="fc" id="L363">    feedback.findAttachment(attachmentId).orElseThrow(FileNotFoundException::new);</span>
+<span class="fc" id="L364">    feedback.removeAttachment(attachmentId);</span>
+<span class="fc" id="L365">    feedbackRepository.save(feedback);</span>
+<span class="fc" id="L366">    fileResourceService.delete(attachmentId);</span>
+<span class="fc" id="L367">  }</span>
 
   @Override
   public FileDownload downloadAttachment(UUID feedbackId, UUID attachmentId) {
-<span class="fc" id="L509">    Feedback feedback =</span>
-<span class="fc" id="L510">        feedbackRepository.findById(feedbackId).orElseThrow(FeedbackNotFoundException::new);</span>
-<span class="fc" id="L511">    User loggedInUser = loggedInUserService.getLoggedInUser();</span>
+<span class="fc" id="L371">    Feedback feedback =</span>
+<span class="fc" id="L372">        feedbackRepository.findById(feedbackId).orElseThrow(FeedbackNotFoundException::new);</span>
+<span class="fc" id="L373">    User loggedInUser = loggedInUserService.getLoggedInUser();</span>
 
-<span class="fc" id="L513">    boolean hasFeedbackRight =</span>
+<span class="fc" id="L375">    boolean hasFeedbackRight =</span>
         activityAuthorizationService
-<span class="fc" id="L515">            .getLoggedInStaffRights(feedback.getDeclaredActivity().getActivity().getId())</span>
-<span class="fc" id="L516">            .contains(EActivityRight.FEEDBACK);</span>
-<span class="fc" id="L517">    boolean isOwningStudent =</span>
-<span class="fc bfc" id="L518" title="All 2 branches covered.">        loggedInUser.equals(feedback.getDeclaredActivity().getStudent().getUser())</span>
-<span class="fc bfc" id="L519" title="All 2 branches covered.">            &amp;&amp; (feedback.getStatus() == EFeedbackStatus.SUBMITTED</span>
-<span class="fc bfc" id="L520" title="All 2 branches covered.">                || feedback.getStatus() == EFeedbackStatus.SEEN);</span>
+<span class="fc" id="L377">            .getLoggedInStaffRights(feedback.getDeclaredActivity().getActivity().getId())</span>
+<span class="fc" id="L378">            .contains(EActivityRight.FEEDBACK);</span>
+<span class="fc" id="L379">    boolean isOwningStudent =</span>
+<span class="fc bfc" id="L380" title="All 2 branches covered.">        loggedInUser.equals(feedback.getDeclaredActivity().getStudent().getUser())</span>
+<span class="fc bfc" id="L381" title="All 2 branches covered.">            &amp;&amp; (feedback.getStatus() == EFeedbackStatus.SUBMITTED</span>
+<span class="fc bfc" id="L382" title="All 2 branches covered.">                || feedback.getStatus() == EFeedbackStatus.SEEN);</span>
 
-<span class="fc bfc" id="L522" title="All 4 branches covered.">    if (!hasFeedbackRight &amp;&amp; !isOwningStudent) {</span>
-<span class="fc" id="L523">      throw new UserNotAuthorizedException();</span>
+<span class="fc bfc" id="L384" title="All 4 branches covered.">    if (!hasFeedbackRight &amp;&amp; !isOwningStudent) {</span>
+<span class="fc" id="L385">      throw new UserNotAuthorizedException();</span>
     }
 
-<span class="fc" id="L526">    feedback.findAttachment(attachmentId).orElseThrow(FileNotFoundException::new);</span>
+<span class="fc" id="L388">    feedback.findAttachment(attachmentId).orElseThrow(FileNotFoundException::new);</span>
 
-<span class="fc" id="L528">    return fileResourceService.download(attachmentId);</span>
+<span class="fc" id="L390">    return fileResourceService.download(attachmentId);</span>
   }
 
   private Feedback fetchFeedbackAndCheckFeedbackRight(UUID feedbackId) {
-<span class="fc" id="L532">    Feedback feedback =</span>
-<span class="fc" id="L533">        feedbackRepository.findById(feedbackId).orElseThrow(FeedbackNotFoundException::new);</span>
-<span class="fc" id="L534">    requireFeedbackRight(feedback);</span>
-<span class="fc" id="L535">    return feedback;</span>
+<span class="fc" id="L394">    Feedback feedback =</span>
+<span class="fc" id="L395">        feedbackRepository.findById(feedbackId).orElseThrow(FeedbackNotFoundException::new);</span>
+<span class="fc" id="L396">    requireFeedbackRight(feedback);</span>
+<span class="fc" id="L397">    return feedback;</span>
   }
 
   private void requireFeedbackRight(Feedback feedback) {
-<span class="fc" id="L539">    activityAuthorizationService.checkRight(</span>
-<span class="fc" id="L540">        loggedInUserService.getLoggedInStaff(),</span>
-<span class="fc" id="L541">        feedback.getDeclaredActivity().getActivity().getId(),</span>
+<span class="fc" id="L401">    activityAuthorizationService.checkRight(</span>
+<span class="fc" id="L402">        loggedInUserService.getLoggedInStaff(),</span>
+<span class="fc" id="L403">        feedback.getDeclaredActivity().getActivity().getId(),</span>
         EActivityRight.FEEDBACK);
-<span class="fc" id="L543">  }</span>
+<span class="fc" id="L405">  }</span>
 
   @Override
   public Set&lt;UUID&gt; findAttachmentIdsUsedByTraceSnapshots(
       List&lt;UUID&gt; declaredActivityIds, List&lt;UUID&gt; traceIds) {
-<span class="fc bfc" id="L548" title="All 4 branches covered.">    if (declaredActivityIds.isEmpty() || traceIds.isEmpty()) {</span>
-<span class="fc" id="L549">      return Set.of();</span>
+<span class="fc bfc" id="L410" title="All 4 branches covered.">    if (declaredActivityIds.isEmpty() || traceIds.isEmpty()) {</span>
+<span class="fc" id="L411">      return Set.of();</span>
     }
 
-<span class="fc" id="L552">    return feedbackRepository.findAttachmentIdsUsedByTraceSnapshots(</span>
-<span class="fc" id="L553">        withMainDeclaredActivityIds(declaredActivityIds), traceIds);</span>
+<span class="fc" id="L414">    return feedbackRepository.findAttachmentIdsUsedByTraceSnapshots(</span>
+<span class="fc" id="L415">        withMainDeclaredActivityIds(declaredActivityIds), traceIds);</span>
   }
 
   private List&lt;UUID&gt; withMainDeclaredActivityIds(List&lt;UUID&gt; declaredActivityIds) {
-<span class="fc" id="L557">    var mainDeclaredActivityIds =</span>
+<span class="fc" id="L419">    var mainDeclaredActivityIds =</span>
         declaredActivityService
-<span class="fc" id="L559">            .getMainDeclaredActivitiesOf(</span>
-<span class="fc" id="L560">                declaredActivityService.findAllDeclaredActivitiesByIds(declaredActivityIds))</span>
-<span class="fc" id="L561">            .values()</span>
-<span class="fc" id="L562">            .stream()</span>
-<span class="fc" id="L563">            .map(DeclaredActivity::getId);</span>
+<span class="fc" id="L421">            .getMainDeclaredActivitiesOf(</span>
+<span class="fc" id="L422">                declaredActivityService.findAllDeclaredActivitiesByIds(declaredActivityIds))</span>
+<span class="fc" id="L423">            .values()</span>
+<span class="fc" id="L424">            .stream()</span>
+<span class="fc" id="L425">            .map(DeclaredActivity::getId);</span>
 
-<span class="fc" id="L565">    return Stream.concat(declaredActivityIds.stream(), mainDeclaredActivityIds).distinct().toList();</span>
+<span class="fc" id="L427">    return Stream.concat(declaredActivityIds.stream(), mainDeclaredActivityIds).distinct().toList();</span>
   }
 
   @Override
   public FeedbackDashboardData getFeedbackDashboard(UUID activityId) {
-<span class="fc" id="L570">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L432">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
 
-<span class="fc bfc" id="L572" title="All 2 branches covered.">    var activity = activityId != null ? activityService.getActivityById(activityId) : null;</span>
-<span class="fc bfc" id="L573" title="All 2 branches covered.">    if (activity != null) {</span>
-<span class="fc" id="L574">      activityAuthorizationService.checkRight(staff, activity.getId(), EActivityRight.FEEDBACK);</span>
+<span class="fc bfc" id="L434" title="All 2 branches covered.">    var activity = activityId != null ? activityService.getActivityById(activityId) : null;</span>
+<span class="fc bfc" id="L435" title="All 2 branches covered.">    if (activity != null) {</span>
+<span class="fc" id="L436">      activityAuthorizationService.checkRight(staff, activity.getId(), EActivityRight.FEEDBACK);</span>
     }
 
-<span class="fc" id="L577">    int newCount = feedbackRepository.countByStatus(staff, activity, EFeedbackStatus.NEW);</span>
-<span class="fc" id="L578">    int inProcessCount =</span>
-<span class="fc" id="L579">        feedbackRepository.countByStatus(staff, activity, EFeedbackStatus.IN_PROCESS);</span>
-<span class="fc" id="L580">    int submittedCount =</span>
-<span class="fc" id="L581">        feedbackRepository.countByStatus(staff, activity, EFeedbackStatus.SUBMITTED);</span>
-<span class="fc" id="L582">    int seenCount = feedbackRepository.countByStatus(staff, activity, EFeedbackStatus.SEEN);</span>
+<span class="fc" id="L439">    int newCount = feedbackRepository.countByStatus(staff, activity, EFeedbackStatus.NEW);</span>
+<span class="fc" id="L440">    int inProcessCount =</span>
+<span class="fc" id="L441">        feedbackRepository.countByStatus(staff, activity, EFeedbackStatus.IN_PROCESS);</span>
+<span class="fc" id="L442">    int submittedCount =</span>
+<span class="fc" id="L443">        feedbackRepository.countByStatus(staff, activity, EFeedbackStatus.SUBMITTED);</span>
+<span class="fc" id="L444">    int seenCount = feedbackRepository.countByStatus(staff, activity, EFeedbackStatus.SEEN);</span>
 
-<span class="fc" id="L584">    int pendingFeedbacks = newCount + inProcessCount;</span>
-<span class="fc" id="L585">    int processedFeedbacks = submittedCount + seenCount;</span>
-<span class="fc" id="L586">    int totalFeedbacks = processedFeedbacks + pendingFeedbacks;</span>
+<span class="fc" id="L446">    int pendingFeedbacks = newCount + inProcessCount;</span>
+<span class="fc" id="L447">    int processedFeedbacks = submittedCount + seenCount;</span>
+<span class="fc" id="L448">    int totalFeedbacks = processedFeedbacks + pendingFeedbacks;</span>
 
-<span class="fc" id="L588">    return new FeedbackDashboardData(</span>
+<span class="fc" id="L450">    return new FeedbackDashboardData(</span>
         newCount, pendingFeedbacks, processedFeedbacks, totalFeedbacks);
   }
 
   @Override
   public void deletePendingFeedbacks(List&lt;UUID&gt; declaredActivityIds) {
-<span class="fc bfc" id="L594" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
-<span class="fc" id="L595">      return;</span>
+<span class="fc bfc" id="L456" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
+<span class="fc" id="L457">      return;</span>
     }
 
-<span class="fc" id="L598">    List&lt;Feedback&gt; pendingFeedbacks =</span>
-<span class="fc" id="L599">        declaredActivityIds.stream()</span>
-<span class="fc" id="L600">            .flatMap(</span>
+<span class="fc" id="L460">    List&lt;Feedback&gt; pendingFeedbacks =</span>
+<span class="fc" id="L461">        declaredActivityIds.stream()</span>
+<span class="fc" id="L462">            .flatMap(</span>
                 declaredActivityId -&gt;
-<span class="fc" id="L602">                    feedbackRepository</span>
-<span class="fc" id="L603">                        .findAllByDeclaredActivityId(</span>
+<span class="fc" id="L464">                    feedbackRepository</span>
+<span class="fc" id="L465">                        .findAllByDeclaredActivityId(</span>
                             declaredActivityId, EFeedbackStatus.NEW, EFeedbackStatus.IN_PROCESS)
-<span class="fc" id="L605">                        .stream())</span>
-<span class="fc" id="L606">            .toList();</span>
+<span class="fc" id="L467">                        .stream())</span>
+<span class="fc" id="L468">            .toList();</span>
 
-<span class="fc bfc" id="L608" title="All 2 branches covered.">    if (pendingFeedbacks.isEmpty()) {</span>
-<span class="fc" id="L609">      return;</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">    if (pendingFeedbacks.isEmpty()) {</span>
+<span class="fc" id="L471">      return;</span>
     }
 
-<span class="fc" id="L612">    List&lt;UUID&gt; attachmentIds =</span>
-<span class="fc" id="L613">        pendingFeedbacks.stream()</span>
-<span class="fc" id="L614">            .flatMap(feedback -&gt; feedback.getAttachments().stream())</span>
-<span class="fc" id="L615">            .map(File::getId)</span>
-<span class="fc" id="L616">            .toList();</span>
+<span class="fc" id="L474">    List&lt;UUID&gt; attachmentIds =</span>
+<span class="fc" id="L475">        pendingFeedbacks.stream()</span>
+<span class="fc" id="L476">            .flatMap(feedback -&gt; feedback.getAttachments().stream())</span>
+<span class="fc" id="L477">            .map(File::getId)</span>
+<span class="fc" id="L478">            .toList();</span>
 
-<span class="fc" id="L618">    feedbackRepository.removeAllFromDatabase(pendingFeedbacks);</span>
-<span class="fc" id="L619">    attachmentIds.forEach(fileResourceService::delete);</span>
-<span class="fc" id="L620">  }</span>
+<span class="fc" id="L480">    feedbackRepository.removeAllFromDatabase(pendingFeedbacks);</span>
+<span class="fc" id="L481">    attachmentIds.forEach(fileResourceService::delete);</span>
+<span class="fc" id="L482">  }</span>
 
   @Override
   public void deleteByDeclaredActivityId(DeclaredActivity declaredActivity) {
-<span class="fc" id="L624">    feedbackRepository.deleteByDeclaredActivityId(declaredActivity);</span>
-<span class="fc" id="L625">  }</span>
+<span class="fc" id="L486">    feedbackRepository.deleteByDeclaredActivityId(declaredActivity);</span>
+<span class="fc" id="L487">  }</span>
 
   @Override
   public List&lt;UUID&gt; deleteAllOfDeclaredActivities(List&lt;UUID&gt; declaredActivityIds) {
-<span class="pc bpc" id="L629" title="1 of 2 branches missed.">    if (declaredActivityIds.isEmpty()) {</span>
-<span class="nc" id="L630">      return List.of();</span>
+<span class="pc bpc" id="L491" title="1 of 2 branches missed.">    if (declaredActivityIds.isEmpty()) {</span>
+<span class="nc" id="L492">      return List.of();</span>
     }
 
-<span class="fc" id="L633">    List&lt;Feedback&gt; feedbacks =</span>
-<span class="fc" id="L634">        declaredActivityIds.stream()</span>
-<span class="fc" id="L635">            .flatMap(</span>
+<span class="fc" id="L495">    List&lt;Feedback&gt; feedbacks =</span>
+<span class="fc" id="L496">        declaredActivityIds.stream()</span>
+<span class="fc" id="L497">            .flatMap(</span>
                 declaredActivityId -&gt;
-<span class="fc" id="L637">                    feedbackRepository.findAllByDeclaredActivityId(declaredActivityId).stream())</span>
-<span class="fc" id="L638">            .toList();</span>
+<span class="fc" id="L499">                    feedbackRepository.findAllByDeclaredActivityId(declaredActivityId).stream())</span>
+<span class="fc" id="L500">            .toList();</span>
 
-<span class="pc bpc" id="L640" title="1 of 2 branches missed.">    if (feedbacks.isEmpty()) {</span>
-<span class="fc" id="L641">      return List.of();</span>
+<span class="pc bpc" id="L502" title="1 of 2 branches missed.">    if (feedbacks.isEmpty()) {</span>
+<span class="fc" id="L503">      return List.of();</span>
     }
 
-<span class="nc" id="L644">    List&lt;UUID&gt; attachmentIds =</span>
-<span class="nc" id="L645">        feedbacks.stream()</span>
-<span class="nc" id="L646">            .flatMap(feedback -&gt; feedback.getAttachments().stream())</span>
-<span class="nc" id="L647">            .map(File::getId)</span>
-<span class="nc" id="L648">            .toList();</span>
+<span class="nc" id="L506">    List&lt;UUID&gt; attachmentIds =</span>
+<span class="nc" id="L507">        feedbacks.stream()</span>
+<span class="nc" id="L508">            .flatMap(feedback -&gt; feedback.getAttachments().stream())</span>
+<span class="nc" id="L509">            .map(File::getId)</span>
+<span class="nc" id="L510">            .toList();</span>
 
-<span class="nc" id="L650">    feedbackRepository.removeAllFromDatabase(feedbacks);</span>
-<span class="nc" id="L651">    attachmentIds.forEach(fileResourceService::delete);</span>
+<span class="nc" id="L512">    feedbackRepository.removeAllFromDatabase(feedbacks);</span>
+<span class="nc" id="L513">    attachmentIds.forEach(fileResourceService::delete);</span>
 
-<span class="nc" id="L653">    return feedbacks.stream().map(Feedback::getId).toList();</span>
+<span class="nc" id="L515">    return feedbacks.stream().map(Feedback::getId).toList();</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
