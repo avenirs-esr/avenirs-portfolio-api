@@ -3,16 +3,22 @@ package fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.service;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssessmentDetailsData;
+import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.SubDeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
+import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAssessmentStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
+import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
+import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
+import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
 import java.time.Instant;
@@ -70,6 +76,22 @@ public class TransactionalDeclaredActivityService implements DeclaredActivitySer
   public Map<UUID, List<DeclaredActivity>> getSubDeclaredActivitiesOf(
       List<DeclaredActivity> mainDeclaredActivities) {
     return delegate.getSubDeclaredActivitiesOf(mainDeclaredActivities);
+  }
+
+  @Override
+  public List<SubActivityAssociations> getSubAssociationsOf(DeclaredActivity mainDeclaredActivity) {
+    return delegate.getSubAssociationsOf(mainDeclaredActivity);
+  }
+
+  @Override
+  public DeclaredActivityAssociationsData getAssociationsDetails(
+      List<Trace> traces,
+      List<SkillProgress> skillProgresses,
+      List<DeclaredExperience> declaredExperiences,
+      List<SubActivityAssociations> subAssociations,
+      List<SubActivityOverviewData> subActivities) {
+    return delegate.getAssociationsDetails(
+        traces, skillProgresses, declaredExperiences, subAssociations, subActivities);
   }
 
   @Transactional

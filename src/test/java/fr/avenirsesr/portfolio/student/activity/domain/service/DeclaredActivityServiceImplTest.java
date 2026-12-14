@@ -50,6 +50,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthoriz
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
+import fr.avenirsesr.portfolio.student.activity.domain.data.SubActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyExistException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyFinishedException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityDatesException;
@@ -62,15 +63,22 @@ import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivit
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivityAssessment;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
+import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAssessmentStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.DeclaredActivityRepository;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.FeedbackRepository;
+import fr.avenirsesr.portfolio.student.association.domain.model.Association;
+import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationType;
 import fr.avenirsesr.portfolio.student.association.domain.port.input.AssociationService;
+import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
 import fr.avenirsesr.portfolio.student.experience.domain.port.input.DeclaredExperienceService;
+import fr.avenirsesr.portfolio.student.skill.domain.data.SkillProgressDetails;
+import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
 import fr.avenirsesr.portfolio.student.skill.domain.port.input.SkillProgressService;
+import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
 import fr.avenirsesr.portfolio.student.trace.domain.port.input.TraceService;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
@@ -2224,6 +2232,147 @@ class DeclaredActivityServiceImplTest {
             () -> service.getSubDeclaredActivitiesOf(List.of(declaredActivity, declaredActivity)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(declaredActivity.getId().toString());
+  }
+
+  @Test
+  void getSubAssociationsOf_should_give_the_associations_of_each_sub_activity_in_their_order() {
+    BddLogger.given(
+        "A declared activity with two sub-activities, only the first one holding associations");
+    Activity activity = ActivityFixture.create().toModel();
+    Activity firstSubActivity = subActivityOf(activity);
+    Activity secondSubActivity = ActivityFixture.create().toModel();
+    secondSubActivity.attachAsSubActivity(activity.getId(), firstSubActivity.getId());
+    DeclaredActivity declaredActivity =
+        DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+    DeclaredActivity firstSubDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(student, firstSubActivity);
+    DeclaredActivity secondSubDeclaredActivity =
+        DeclaredActivity.createSubDeclaredActivity(student, secondSubActivity);
+    UUID traceId = UUID.randomUUID();
+    UUID skillId = UUID.randomUUID();
+    UUID experienceId = UUID.randomUUID();
+    Trace trace = mock(Trace.class);
+    SkillProgress skill = mock(SkillProgress.class);
+    DeclaredExperience experience = mock(DeclaredExperience.class);
+    when(trace.getId()).thenReturn(traceId);
+    when(skill.getId()).thenReturn(skillId);
+    when(experience.getId()).thenReturn(experienceId);
+
+    when(declaredActivityRepository.findAllByStudentAndMainActivityIds(
+            eq(student), eq(List.of(activity.getId())), any(FetchGraph.class)))
+        .thenReturn(List.of(secondSubDeclaredActivity, firstSubDeclaredActivity));
+    when(associationService.getAllOf(
+            List.of(firstSubDeclaredActivity.getId(), secondSubDeclaredActivity.getId()),
+            DeclaredActivity.class,
+            List.of(
+                EAssociationType.DECLARED_ACTIVITY_TRACE,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
+                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE)))
+        .thenReturn(
+            List.of(
+                Association.create(
+                    firstSubDeclaredActivity.getId(),
+                    traceId,
+                    EAssociationType.DECLARED_ACTIVITY_TRACE),
+                Association.create(
+                    firstSubDeclaredActivity.getId(),
+                    skillId,
+                    EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL),
+                Association.create(
+                    firstSubDeclaredActivity.getId(),
+                    experienceId,
+                    EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE)));
+    when(traceService.findAllTracesById(List.of(traceId))).thenReturn(List.of(trace));
+    when(skillProgressService.findAllSkillProgressesByIds(List.of(skillId)))
+        .thenReturn(List.of(skill));
+    when(declaredExperienceService.findAllByIds(List.of(experienceId)))
+        .thenReturn(List.of(experience));
+
+    BddLogger.when("The associations of its sub-activities are fetched");
+    var result = service.getSubAssociationsOf(declaredActivity);
+
+    BddLogger.then("A group per sub-activity is given in their order, whoever is logged in");
+    assertThat(result)
+        .containsExactly(
+            new SubActivityAssociations(
+                firstSubActivity.getId(), List.of(trace), List.of(skill), List.of(experience)),
+            new SubActivityAssociations(
+                secondSubActivity.getId(), List.of(), List.of(), List.of()));
+    verifyNoInteractions(loggedInUserService);
+  }
+
+  @Test
+  void getSubAssociationsOf_should_not_look_for_any_association_without_sub_activity() {
+    BddLogger.given("A declared activity of an activity without sub-activity");
+    Activity activity = ActivityFixture.create().toModel();
+    DeclaredActivity declaredActivity =
+        DeclaredActivity.create(UUID.randomUUID(), student, activity, null, null, null, null, null);
+
+    BddLogger.when("The associations of its sub-activities are fetched");
+    var result = service.getSubAssociationsOf(declaredActivity);
+
+    BddLogger.then("Nothing is given, without looking for any association");
+    assertThat(result).isEmpty();
+    verifyNoInteractions(
+        associationService, traceService, skillProgressService, declaredExperienceService);
+  }
+
+  @Test
+  void getAssociationsDetails_should_list_each_sub_activity_in_order_with_its_associations() {
+    BddLogger.given(
+        "Associations for the second sub-activity, sharing a skill with the activity, and for a"
+            + " removed one, and nothing for the first sub-activity");
+    SubActivityOverviewData firstSubActivity =
+        new SubActivityOverviewData(UUID.randomUUID(), "Première étape", null, null, true);
+    SubActivityOverviewData secondSubActivity =
+        new SubActivityOverviewData(UUID.randomUUID(), "Deuxième étape", null, null, true);
+    Trace trace = mock(Trace.class);
+    Trace subTrace = mock(Trace.class);
+    SkillProgress skill = mock(SkillProgress.class);
+    SkillProgress subSkill = mock(SkillProgress.class);
+    when(skill.getId()).thenReturn(UUID.randomUUID());
+    when(subSkill.getId()).thenReturn(UUID.randomUUID());
+    SkillProgressDetails skillDetails = new SkillProgressDetails(skill, null, List.of());
+    SkillProgressDetails subSkillDetails = new SkillProgressDetails(subSkill, null, List.of());
+    DeclaredExperience experience = mock(DeclaredExperience.class);
+    DeclaredExperience subExperience = mock(DeclaredExperience.class);
+
+    when(skillProgressService.getSkillProgressDetails(List.of(skill, subSkill, skill)))
+        .thenReturn(List.of(skillDetails, subSkillDetails, skillDetails));
+
+    BddLogger.when("They are presented against the current sub-activities");
+    var result =
+        service.getAssociationsDetails(
+            List.of(trace),
+            List.of(skill),
+            List.of(experience),
+            List.of(
+                new SubActivityAssociations(
+                    UUID.randomUUID(),
+                    List.of(mock(Trace.class)),
+                    List.of(mock(SkillProgress.class)),
+                    List.of()),
+                new SubActivityAssociations(
+                    secondSubActivity.id(),
+                    List.of(subTrace),
+                    List.of(subSkill, skill),
+                    List.of(subExperience))),
+            List.of(firstSubActivity, secondSubActivity));
+
+    BddLogger.then(
+        "Each sub-activity is listed in order with its associations, the skills being enriched"
+            + " at once");
+    assertThat(result.traces()).containsExactly(trace);
+    assertThat(result.skillProgresses()).containsExactly(skillDetails);
+    assertThat(result.declaredExperiences()).containsExactly(experience);
+    assertThat(result.subAssociations())
+        .containsExactly(
+            new SubActivityAssociationsData(firstSubActivity.id(), List.of(), List.of(), List.of()),
+            new SubActivityAssociationsData(
+                secondSubActivity.id(),
+                List.of(subTrace),
+                List.of(subSkillDetails, skillDetails),
+                List.of(subExperience)));
   }
 
   @Test
