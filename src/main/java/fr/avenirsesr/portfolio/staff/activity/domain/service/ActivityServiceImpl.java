@@ -2,7 +2,7 @@ package fr.avenirsesr.portfolio.staff.activity.domain.service;
 
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.ACTIVITY_RECOMMENDED_COMPLETION_CONTEXTS;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.LINK_LENGTH;
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_DESCRIPTION_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.SUMMARY_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.TITLE_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.requireNotBlankAndEnrichedMaxLength;
@@ -165,7 +165,7 @@ public class ActivityServiceImpl implements ActivityService {
     requireNotBlankAndMaxLength("title", title, TITLE_LENGTH);
     requireNotNull("thematic", thematic);
     requireNotBlankAndMaxLength("summary", summary, SUMMARY_LENGTH);
-    requireNotBlankAndEnrichedMaxLength("description", description, RICH_DESCRIPTION_LENGTH);
+    requireNotBlankAndEnrichedMaxLength("description", description, RICH_TEXT_STORED_LENGTH);
     requireNotBlankAndMaxLength(
         "recommendedCompletionContexts",
         recommendedCompletionContexts,
@@ -214,7 +214,7 @@ public class ActivityServiceImpl implements ActivityService {
       int traceAllowedAssociations,
       List<String> links) {
     requireNotBlankAndMaxLength("title", title, TITLE_LENGTH);
-    requireNotBlankAndEnrichedMaxLength("description", description, RICH_DESCRIPTION_LENGTH);
+    requireNotBlankAndEnrichedMaxLength("description", description, RICH_TEXT_STORED_LENGTH);
     validateOptionalTextMaxLength(
         "recommendedCompletionContexts",
         recommendedCompletionContexts,
@@ -1019,7 +1019,7 @@ public class ActivityServiceImpl implements ActivityService {
 
     validateTargetPerimeter(loggedInStaff, targetInstitutionIds, targetGroupIds);
     validateOptionalTextMaxLength("summary", summary, SUMMARY_LENGTH);
-    validateOptionalTextMaxLength("description", description, RICH_DESCRIPTION_LENGTH);
+    validateOptionalTextMaxLength("description", description, RICH_TEXT_STORED_LENGTH);
     validateOptionalTextMaxLength(
         "recommendedCompletionContexts",
         recommendedCompletionContexts,

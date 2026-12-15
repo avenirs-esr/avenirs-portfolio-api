@@ -50,7 +50,7 @@ public class ActivityEntity extends PeriodEntity<LocalDate> {
   @Column(length = SUMMARY_LENGTH)
   private String summary;
 
-  @Column(nullable = false, length = RICH_DESCRIPTION_LENGTH)
+  @Column(nullable = false, length = RICH_TEXT_STORED_LENGTH)
   private String description;
 
   @Column(

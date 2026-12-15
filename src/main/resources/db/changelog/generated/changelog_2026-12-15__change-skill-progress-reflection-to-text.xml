@@ -1,0 +1,10 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog logicalFilePath="src/main/resources/db/changelog/generated/changelog_2026-12-15__change-skill-progress-reflection-to-text.xml"
+                   xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet author="emt-coder" id="change-skill-progress-reflection-to-text">
+        <modifyDataType tableName="skill_progress" columnName="reflection" newDataType="TEXT"/>
+    </changeSet>
+</databaseChangeLog>

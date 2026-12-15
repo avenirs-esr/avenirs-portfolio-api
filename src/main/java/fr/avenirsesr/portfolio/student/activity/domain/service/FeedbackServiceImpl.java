@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.activity.domain.service;
 
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_DESCRIPTION_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.requireNotNull;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.validateOptionalEnrichedTextMaxLength;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.validateOptionalTextMaxLength;
@@ -149,7 +149,7 @@ public class FeedbackServiceImpl implements FeedbackService {
     }
 
     validateOptionalEnrichedTextMaxLength(
-        "reflexion", declaredActivity.getReflection(), RICH_DESCRIPTION_LENGTH);
+        "reflexion", declaredActivity.getReflection(), RICH_TEXT_STORED_LENGTH);
 
     List<Feedback> existingFeedbacks =
         feedbackRepository.findAllByDeclaredActivityId(declaredActivityId);
@@ -277,7 +277,7 @@ public class FeedbackServiceImpl implements FeedbackService {
       throw new FeedbackSeenException();
     }
 
-    validateOptionalTextMaxLength("feedback", feedback, RICH_DESCRIPTION_LENGTH);
+    validateOptionalTextMaxLength("feedback", feedback, RICH_TEXT_STORED_LENGTH);
 
     feedbackToUpdate.setFeedback(feedback);
     feedbackRepository.save(feedbackToUpdate);

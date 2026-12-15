@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.model;
 
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.model.AvenirsBaseEntity;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.model.FileEntity;
@@ -32,11 +32,11 @@ public class FeedbackEntity extends AvenirsBaseEntity {
   @JoinColumn(name = "declared_activity")
   private DeclaredActivityEntity declaredActivity;
 
-  @Size(max = RICH_TEXT_LENGTH, message = "reflection can not exceed {max} characters")
+  @Size(max = RICH_TEXT_STORED_LENGTH, message = "reflection can not exceed {max} characters")
   @Column(columnDefinition = "TEXT")
   private String reflection;
 
-  @Size(max = RICH_TEXT_LENGTH, message = "feedback can not exceed {max} characters")
+  @Size(max = RICH_TEXT_STORED_LENGTH, message = "feedback can not exceed {max} characters")
   @Column(columnDefinition = "TEXT")
   private String feedback;
 

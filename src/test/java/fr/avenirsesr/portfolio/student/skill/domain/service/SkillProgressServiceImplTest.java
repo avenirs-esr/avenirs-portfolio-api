@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.skill.domain.service;
 
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_DESCRIPTION_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 import static java.util.UUID.randomUUID;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
@@ -410,7 +410,7 @@ public class SkillProgressServiceImplTest {
         ESkillLevel level = ESkillLevel.BEGINNER;
         String reflection =
             random
-                .ints(RICH_DESCRIPTION_LENGTH + 1, 0, CHARSET.length())
+                .ints(RICH_TEXT_STORED_LENGTH + 1, 0, CHARSET.length())
                 .mapToObj(CHARSET::charAt)
                 .collect(StringBuilder::new, StringBuilder::append, StringBuilder::append)
                 .toString();

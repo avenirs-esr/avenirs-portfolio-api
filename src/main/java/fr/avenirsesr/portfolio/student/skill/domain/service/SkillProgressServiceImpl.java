@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.skill.domain.service;
 
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_DESCRIPTION_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.requireNotNull;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.validateOptionalEnrichedTextMaxLength;
 
@@ -66,7 +66,7 @@ public class SkillProgressServiceImpl implements SkillProgressService {
     Student student = loggedInUserService.getLoggedInStudent();
     requireNotNull("id", skillId);
     requireNotNull("level", level);
-    validateOptionalEnrichedTextMaxLength("reflection", reflection, RICH_DESCRIPTION_LENGTH);
+    validateOptionalEnrichedTextMaxLength("reflection", reflection, RICH_TEXT_STORED_LENGTH);
 
     Skill skill = skillService.getWithAncestorsById(skillId);
 
@@ -109,7 +109,7 @@ public class SkillProgressServiceImpl implements SkillProgressService {
   public SkillProgressData updateSkillProgress(
       UUID skillProgressId, ESkillLevel level, String reflection, boolean valorized) {
     Student student = loggedInUserService.getLoggedInStudent();
-    validateOptionalEnrichedTextMaxLength("reflection", reflection, RICH_DESCRIPTION_LENGTH);
+    validateOptionalEnrichedTextMaxLength("reflection", reflection, RICH_TEXT_STORED_LENGTH);
 
     SkillProgress skillProgress =
         skillProgressRepository
