@@ -1,6 +1,8 @@
 package fr.avenirsesr.portfolio.user.infrastructure.adapter.client;
 
 import fr.avenirsesr.portfolio.common.institution.application.adapter.dto.InstitutionDTO;
+import fr.avenirsesr.portfolio.common.institution.application.adapter.mapper.InstitutionDTOMapper;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.InstitutionClient;
 import java.util.Map;
 import java.util.Optional;
@@ -22,7 +24,9 @@ public class InstitutionClientStub implements InstitutionClient {
   }
 
   @Override
-  public Optional<InstitutionDTO> getById(UUID id) {
-    return id == null ? Optional.empty() : Optional.ofNullable(institutionsById.get(id));
+  public Optional<InstitutionReadModel> getById(UUID id) {
+    return id == null
+        ? Optional.empty()
+        : Optional.ofNullable(institutionsById.get(id)).map(InstitutionDTOMapper::toReadModel);
   }
 }

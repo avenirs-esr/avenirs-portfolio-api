@@ -3,7 +3,10 @@ package fr.avenirsesr.portfolio.user.infrastructure.adapter.client;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.avenirsesr.portfolio.common.group.application.adapter.dto.GroupDTO;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupReadModel;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupReferenceData;
 import fr.avenirsesr.portfolio.common.group.domain.model.enums.EGroupType;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReferenceData;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import java.io.IOException;
@@ -69,15 +72,18 @@ class GroupClientImplTest {
         new MockResponse().setBody(responseBody).addHeader("Content-Type", "application/json"));
 
     BddLogger.when("fetching the group by id");
-    Optional<GroupDTO> result = client.getById(GROUP_ID);
+    Optional<GroupReadModel> result = client.getById(GROUP_ID);
 
-    BddLogger.then("the group is returned and the api key is sent");
-    assertThat(result).isPresent();
-    assertThat(result.get().id()).isEqualTo(GROUP_ID);
-    assertThat(result.get().name()).isEqualTo("Licence 3 Informatique");
-    assertThat(result.get().type()).isEqualTo(EGroupType.PROGRAM_OPTION);
-    assertThat(result.get().institution().id()).isEqualTo(INSTITUTION_ID);
-    assertThat(result.get().parent().id()).isEqualTo(PARENT_ID);
+    BddLogger.then("the group is returned as a read model and the api key is sent");
+    assertThat(result)
+        .contains(
+            new GroupReadModel(
+                GROUP_ID,
+                "Licence 3 Informatique",
+                EGroupType.PROGRAM_OPTION,
+                new InstitutionReferenceData(INSTITUTION_ID, INSTITUTION_NAME),
+                new GroupReferenceData(PARENT_ID, PARENT_NAME, EGroupType.PROGRAM),
+                USERS_COUNT));
 
     RecordedRequest request = mockWebServer.takeRequest();
     assertThat(request.getPath()).isEqualTo("/back-office/groups/" + GROUP_ID);
@@ -90,7 +96,7 @@ class GroupClientImplTest {
     mockWebServer.enqueue(new MockResponse().setResponseCode(404));
 
     BddLogger.when("fetching the group by id");
-    Optional<GroupDTO> result = client.getById(GROUP_ID);
+    Optional<GroupReadModel> result = client.getById(GROUP_ID);
 
     BddLogger.then("no group is returned");
     assertThat(result).isEmpty();
@@ -146,7 +152,7 @@ class GroupClientImplTest {
     mockWebServer.enqueue(new MockResponse().setResponseCode(500));
 
     BddLogger.when("fetching the group by id");
-    Optional<GroupDTO> result = client.getById(GROUP_ID);
+    Optional<GroupReadModel> result = client.getById(GROUP_ID);
 
     BddLogger.then("no group is returned and no exception escapes the client");
     assertThat(result).isEmpty();

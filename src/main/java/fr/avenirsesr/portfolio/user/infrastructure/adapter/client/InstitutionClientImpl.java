@@ -1,6 +1,8 @@
 package fr.avenirsesr.portfolio.user.infrastructure.adapter.client;
 
 import fr.avenirsesr.portfolio.common.institution.application.adapter.dto.InstitutionDTO;
+import fr.avenirsesr.portfolio.common.institution.application.adapter.mapper.InstitutionDTOMapper;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.InstitutionClient;
 import java.util.Optional;
@@ -30,7 +32,11 @@ public class InstitutionClientImpl implements InstitutionClient {
 
   @Override
   @Cacheable(value = "institutionById", key = "#id", unless = "#result == null")
-  public Optional<InstitutionDTO> getById(UUID id) {
+  public Optional<InstitutionReadModel> getById(UUID id) {
+    return fetch(id).map(InstitutionDTOMapper::toReadModel);
+  }
+
+  private Optional<InstitutionDTO> fetch(UUID id) {
     try {
       log.debug("Fetching institution {} from back-office", id);
       return Optional.ofNullable(

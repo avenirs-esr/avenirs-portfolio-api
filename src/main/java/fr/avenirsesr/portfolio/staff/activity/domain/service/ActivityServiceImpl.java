@@ -76,7 +76,6 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThemat
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityUpdatableField;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
-import fr.avenirsesr.portfolio.staff.activity.domain.port.output.client.ActivityTargetClient;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityViewRepository;
@@ -90,6 +89,8 @@ import fr.avenirsesr.portfolio.user.domain.exception.UserIsNotStaffException;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.AccessClient;
+import fr.avenirsesr.portfolio.user.domain.port.output.client.GroupClient;
+import fr.avenirsesr.portfolio.user.domain.port.output.client.InstitutionClient;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.StudentAccessScope;
 import fr.avenirsesr.portfolio.user.domain.port.output.repository.StudentRepository;
 import fr.avenirsesr.portfolio.user.domain.port.output.repository.UserPrincipalRepository;
@@ -143,7 +144,8 @@ public class ActivityServiceImpl implements ActivityService {
   private final UserPrincipalRepository userPrincipalRepository;
   private final ActivityAuthorizationService activityAuthorizationService;
   private final StatisticEventEmitter statisticEventEmitter;
-  private final ActivityTargetClient activityTargetClient;
+  private final InstitutionClient institutionClient;
+  private final GroupClient groupClient;
 
   @Override
   public Activity create(
@@ -682,9 +684,8 @@ public class ActivityServiceImpl implements ActivityService {
   public ActivityTargetsData resolveTargets(
       List<UUID> targetInstitutionIds, List<UUID> targetGroupIds) {
     return new ActivityTargetsData(
-        TargetResolutionData.resolve(
-            targetInstitutionIds, activityTargetClient::getInstitutionsByIds),
-        TargetResolutionData.resolve(targetGroupIds, activityTargetClient::getGroupsByIds));
+        TargetResolutionData.resolve(targetInstitutionIds, institutionClient::getById),
+        TargetResolutionData.resolve(targetGroupIds, groupClient::getById));
   }
 
   @Override
