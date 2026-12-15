@@ -181,20 +181,24 @@ public class ActivityController {
 <span class="fc" id="L181">                activityService.hasEnrolledStudents(mainActivity.getId()),</span>
 <span class="fc" id="L182">                activityAuthorizationService.getLoggedInStaffRights(mainActivity.getId()),</span>
 <span class="fc" id="L183">                fileDTOMapper.toFileDTOs(activity.getFiles(), baseUrl),</span>
-<span class="fc" id="L184">                activityService.getSubActivityOverviews(activity.getId()));</span>
+<span class="fc" id="L184">                activityService.getSubActivityOverviews(activity.getId()),</span>
+<span class="fc" id="L185">                activityService.resolveTargets(</span>
+<span class="fc" id="L186">                    activity.getTargetInstitutionIds(), activity.getTargetGroupIds()));</span>
           }
           case DRAFT -&gt; {
-<span class="fc" id="L187">            var draft = activityService.getActivityDraftById(activityId);</span>
-<span class="fc" id="L188">            var mainActivityId = draft.getMainActivityId().orElse(draft.getId());</span>
-<span class="fc" id="L189">            yield activityContentDtoMapper.toDTO(</span>
+<span class="fc" id="L189">            var draft = activityService.getActivityDraftById(activityId);</span>
+<span class="fc" id="L190">            var mainActivityId = draft.getMainActivityId().orElse(draft.getId());</span>
+<span class="fc" id="L191">            yield activityContentDtoMapper.toDTO(</span>
                 draft,
-<span class="fc" id="L191">                activityService.hasEnrolledStudents(mainActivityId),</span>
-<span class="fc" id="L192">                activityAuthorizationService.getLoggedInStaffDraftRights(mainActivityId),</span>
-<span class="fc" id="L193">                fileDTOMapper.toFileDTOs(draft.getFiles(), baseUrl),</span>
-<span class="fc" id="L194">                activityService.getDraftSubActivityOverviews(draft.getId()));</span>
+<span class="fc" id="L193">                activityService.hasEnrolledStudents(mainActivityId),</span>
+<span class="fc" id="L194">                activityAuthorizationService.getLoggedInStaffDraftRights(mainActivityId),</span>
+<span class="fc" id="L195">                fileDTOMapper.toFileDTOs(draft.getFiles(), baseUrl),</span>
+<span class="fc" id="L196">                activityService.getDraftSubActivityOverviews(draft.getId()),</span>
+<span class="fc" id="L197">                activityService.resolveTargets(</span>
+<span class="fc" id="L198">                    draft.getTargetInstitutionIds(), draft.getTargetGroupIds()));</span>
           }
         };
-<span class="fc" id="L197">    return ResponseEntity.ok(dto);</span>
+<span class="fc" id="L201">    return ResponseEntity.ok(dto);</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:read:contextual')&quot;)
@@ -206,22 +210,22 @@ public class ActivityController {
       @Parameter(schema = @Schema(ref = &quot;#/components/schemas/EActivityStatus&quot;))
           @RequestParam(required = false)
           EActivityStatus status) {
-<span class="fc" id="L209">    var pageCriteria = new PageCriteria(page, pageSize);</span>
-<span class="fc" id="L210">    log.debug(</span>
+<span class="fc" id="L213">    var pageCriteria = new PageCriteria(page, pageSize);</span>
+<span class="fc" id="L214">    log.debug(</span>
         &quot;Received request to get activity working space view of user [{}] (page= {}, fileSize= {})&quot;,
-<span class="fc" id="L212">        principal.getName(),</span>
-<span class="fc" id="L213">        pageCriteria.page(),</span>
-<span class="fc" id="L214">        pageCriteria.pageSize());</span>
+<span class="fc" id="L216">        principal.getName(),</span>
+<span class="fc" id="L217">        pageCriteria.page(),</span>
+<span class="fc" id="L218">        pageCriteria.pageSize());</span>
 
-<span class="fc" id="L216">    PagedResult&lt;ActivityStaffOverviewData&gt; pagedResult =</span>
-<span class="fc" id="L217">        activityService.staffActivityWorkingSpace(pageCriteria, status);</span>
+<span class="fc" id="L220">    PagedResult&lt;ActivityStaffOverviewData&gt; pagedResult =</span>
+<span class="fc" id="L221">        activityService.staffActivityWorkingSpace(pageCriteria, status);</span>
 
-<span class="fc" id="L219">    var viewResponse =</span>
+<span class="fc" id="L223">    var viewResponse =</span>
         new PagedResponse&lt;&gt;(
-<span class="fc" id="L221">            pagedResult.content().stream().map(activityStaffOverviewDtoMapper::toDTO).toList(),</span>
-<span class="fc" id="L222">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
+<span class="fc" id="L225">            pagedResult.content().stream().map(activityStaffOverviewDtoMapper::toDTO).toList(),</span>
+<span class="fc" id="L226">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
 
-<span class="fc" id="L224">    return ResponseEntity.ok(viewResponse);</span>
+<span class="fc" id="L228">    return ResponseEntity.ok(viewResponse);</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:library:staff:read')&quot;)
@@ -233,22 +237,22 @@ public class ActivityController {
       @Parameter(schema = @Schema(ref = &quot;#/components/schemas/EActivityThematic&quot;))
           @RequestParam(required = false)
           EActivityThematic thematic) {
-<span class="fc" id="L236">    var pageCriteria = new PageCriteria(page, pageSize);</span>
-<span class="fc" id="L237">    log.debug(</span>
+<span class="fc" id="L240">    var pageCriteria = new PageCriteria(page, pageSize);</span>
+<span class="fc" id="L241">    log.debug(</span>
         &quot;Received request to get activity library view of user [{}] (page= {}, fileSize= {})&quot;,
-<span class="fc" id="L239">        principal.getName(),</span>
-<span class="fc" id="L240">        pageCriteria.page(),</span>
-<span class="fc" id="L241">        pageCriteria.pageSize());</span>
+<span class="fc" id="L243">        principal.getName(),</span>
+<span class="fc" id="L244">        pageCriteria.page(),</span>
+<span class="fc" id="L245">        pageCriteria.pageSize());</span>
 
-<span class="fc" id="L243">    PagedResult&lt;ActivityStaffOverviewData&gt; pagedResult =</span>
-<span class="fc" id="L244">        activityService.staffActivityLibrary(thematic, pageCriteria);</span>
+<span class="fc" id="L247">    PagedResult&lt;ActivityStaffOverviewData&gt; pagedResult =</span>
+<span class="fc" id="L248">        activityService.staffActivityLibrary(thematic, pageCriteria);</span>
 
-<span class="fc" id="L246">    var viewResponse =</span>
+<span class="fc" id="L250">    var viewResponse =</span>
         new PagedResponse&lt;&gt;(
-<span class="fc" id="L248">            pagedResult.content().stream().map(activityStaffOverviewDtoMapper::toDTO).toList(),</span>
-<span class="fc" id="L249">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
+<span class="fc" id="L252">            pagedResult.content().stream().map(activityStaffOverviewDtoMapper::toDTO).toList(),</span>
+<span class="fc" id="L253">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
 
-<span class="fc" id="L251">    return ResponseEntity.ok(viewResponse);</span>
+<span class="fc" id="L255">    return ResponseEntity.ok(viewResponse);</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:catalog:read:contextual')&quot;)
@@ -260,22 +264,22 @@ public class ActivityController {
       @Parameter(schema = @Schema(ref = &quot;#/components/schemas/EActivityThematic&quot;))
           @RequestParam(required = false)
           EActivityThematic thematic) {
-<span class="fc" id="L263">    var pageCriteria = new PageCriteria(page, pageSize);</span>
-<span class="fc" id="L264">    log.debug(</span>
+<span class="fc" id="L267">    var pageCriteria = new PageCriteria(page, pageSize);</span>
+<span class="fc" id="L268">    log.debug(</span>
         &quot;Received request to activities view of user [{}] (page= {}, pageSize= {})&quot;,
-<span class="fc" id="L266">        principal.getName(),</span>
-<span class="fc" id="L267">        pageCriteria.page(),</span>
-<span class="fc" id="L268">        pageCriteria.pageSize());</span>
+<span class="fc" id="L270">        principal.getName(),</span>
+<span class="fc" id="L271">        pageCriteria.page(),</span>
+<span class="fc" id="L272">        pageCriteria.pageSize());</span>
 
-<span class="fc" id="L270">    PagedResult&lt;ActivityWithStudentStatusData&gt; pagedResult =</span>
-<span class="fc" id="L271">        activityService.activitiesView(thematic, pageCriteria);</span>
+<span class="fc" id="L274">    PagedResult&lt;ActivityWithStudentStatusData&gt; pagedResult =</span>
+<span class="fc" id="L275">        activityService.activitiesView(thematic, pageCriteria);</span>
 
-<span class="fc" id="L273">    var viewResponse =</span>
+<span class="fc" id="L277">    var viewResponse =</span>
         new PagedResponse&lt;&gt;(
-<span class="fc" id="L275">            pagedResult.content().stream().map(activityOverviewDtoMapper::toDTO).toList(),</span>
-<span class="fc" id="L276">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
+<span class="fc" id="L279">            pagedResult.content().stream().map(activityOverviewDtoMapper::toDTO).toList(),</span>
+<span class="fc" id="L280">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
 
-<span class="fc" id="L278">    return ResponseEntity.ok(viewResponse);</span>
+<span class="fc" id="L282">    return ResponseEntity.ok(viewResponse);</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:catalog:read:contextual')&quot;)
@@ -284,42 +288,42 @@ public class ActivityController {
       Principal principal,
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer pageSize) {
-<span class="fc" id="L287">    var pageCriteria = new PageCriteria(page, pageSize);</span>
-<span class="fc" id="L288">    log.debug(</span>
+<span class="fc" id="L291">    var pageCriteria = new PageCriteria(page, pageSize);</span>
+<span class="fc" id="L292">    log.debug(</span>
         &quot;Received request to latest activities view by user [{}] (page= {}, pageSize= {})&quot;,
-<span class="fc" id="L290">        principal.getName(),</span>
-<span class="fc" id="L291">        pageCriteria.page(),</span>
-<span class="fc" id="L292">        pageCriteria.pageSize());</span>
+<span class="fc" id="L294">        principal.getName(),</span>
+<span class="fc" id="L295">        pageCriteria.page(),</span>
+<span class="fc" id="L296">        pageCriteria.pageSize());</span>
 
-<span class="fc" id="L294">    PagedResult&lt;ActivityWithStudentStatusData&gt; pagedResult =</span>
-<span class="fc" id="L295">        activityService.latestActivitiesView(pageCriteria);</span>
+<span class="fc" id="L298">    PagedResult&lt;ActivityWithStudentStatusData&gt; pagedResult =</span>
+<span class="fc" id="L299">        activityService.latestActivitiesView(pageCriteria);</span>
 
-<span class="fc" id="L297">    var viewResponse =</span>
+<span class="fc" id="L301">    var viewResponse =</span>
         new PagedResponse&lt;&gt;(
-<span class="fc" id="L299">            pagedResult.content().stream().map(activityOverviewDtoMapper::toDTO).toList(),</span>
-<span class="fc" id="L300">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
+<span class="fc" id="L303">            pagedResult.content().stream().map(activityOverviewDtoMapper::toDTO).toList(),</span>
+<span class="fc" id="L304">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
 
-<span class="fc" id="L302">    return ResponseEntity.ok(viewResponse);</span>
+<span class="fc" id="L306">    return ResponseEntity.ok(viewResponse);</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:catalog:read:contextual')&quot;)
   @GetMapping(&quot;/navigation&quot;)
   public ResponseEntity&lt;List&lt;ActivityNavigationDTO&gt;&gt; getActivityNavigation() {
-<span class="fc" id="L308">    return ResponseEntity.ok(</span>
-<span class="fc" id="L309">        activityNavigationMapper.toDTO(activityService.getActivityNavigation()));</span>
+<span class="fc" id="L312">    return ResponseEntity.ok(</span>
+<span class="fc" id="L313">        activityNavigationMapper.toDTO(activityService.getActivityNavigation()));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:create')&quot;)
   @PostMapping(&quot;/create-draft/{activityId}&quot;)
   public ResponseEntity&lt;ActivityDraftCreationResponse&gt; createDraftFromActivity(
       Principal principal, @PathVariable UUID activityId) {
-<span class="fc" id="L316">    log.debug(</span>
+<span class="fc" id="L320">    log.debug(</span>
         &quot;Received request to create draft from activity [{}] by user [{}]&quot;,
         activityId,
-<span class="fc" id="L319">        principal.getName());</span>
+<span class="fc" id="L323">        principal.getName());</span>
 
-<span class="fc" id="L321">    var draft = activityService.createDraftFromActivity(activityId);</span>
-<span class="fc" id="L322">    return ResponseEntity.ok(new ActivityDraftCreationResponse(draft.getId()));</span>
+<span class="fc" id="L325">    var draft = activityService.createDraftFromActivity(activityId);</span>
+<span class="fc" id="L326">    return ResponseEntity.ok(new ActivityDraftCreationResponse(draft.getId()));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:duplicate')&quot;)
@@ -328,27 +332,27 @@ public class ActivityController {
       Principal principal,
       @PathVariable UUID activityId,
       @RequestBody ActivityDuplicationRequest body) {
-<span class="fc" id="L331">    log.debug(</span>
+<span class="fc" id="L335">    log.debug(</span>
         &quot;Received request to duplicate activity [{}] as [{}] by user [{}]&quot;,
         activityId,
-<span class="fc" id="L334">        body.title(),</span>
-<span class="fc" id="L335">        principal.getName());</span>
+<span class="fc" id="L338">        body.title(),</span>
+<span class="fc" id="L339">        principal.getName());</span>
 
-<span class="fc" id="L337">    var duplicate = activityService.duplicateActivity(activityId, body.title());</span>
-<span class="fc" id="L338">    return ResponseEntity.ok(new ActivityDraftCreationResponse(duplicate.getId()));</span>
+<span class="fc" id="L341">    var duplicate = activityService.duplicateActivity(activityId, body.title());</span>
+<span class="fc" id="L342">    return ResponseEntity.ok(new ActivityDraftCreationResponse(duplicate.getId()));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:create')&quot;)
   @PostMapping(&quot;/draft&quot;)
   public ResponseEntity&lt;ActivityDraftCreationResponse&gt; createActivityDraft(
       Principal principal, @RequestBody ActivityDraftCreationRequest body) {
-<span class="fc" id="L345">    log.debug(</span>
+<span class="fc" id="L349">    log.debug(</span>
         &quot;Received request to create activity draft by user [{}] body : {}&quot;,
-<span class="fc" id="L347">        principal.getName(),</span>
+<span class="fc" id="L351">        principal.getName(),</span>
         body);
 
-<span class="fc" id="L350">    var draft = activityService.createActivityDraft(body.title());</span>
-<span class="fc" id="L351">    return ResponseEntity.ok(new ActivityDraftCreationResponse(draft.getId()));</span>
+<span class="fc" id="L354">    var draft = activityService.createActivityDraft(body.title());</span>
+<span class="fc" id="L355">    return ResponseEntity.ok(new ActivityDraftCreationResponse(draft.getId()));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
@@ -357,15 +361,15 @@ public class ActivityController {
       Principal principal,
       @PathVariable UUID activityDraftId,
       @RequestBody ActivityDraftCreationRequest body) {
-<span class="fc" id="L360">    log.debug(</span>
+<span class="fc" id="L364">    log.debug(</span>
         &quot;Received request to add a sub-activity to activity draft [{}] by user [{}] body : {}&quot;,
         activityDraftId,
-<span class="fc" id="L363">        principal.getName(),</span>
+<span class="fc" id="L367">        principal.getName(),</span>
         body);
 
-<span class="fc" id="L366">    var subActivity = activityService.createSubActivityDraft(activityDraftId, body.title());</span>
-<span class="fc" id="L367">    return ResponseEntity.status(HttpStatus.CREATED)</span>
-<span class="fc" id="L368">        .body(new ActivityDraftCreationResponse(subActivity.getId()));</span>
+<span class="fc" id="L370">    var subActivity = activityService.createSubActivityDraft(activityDraftId, body.title());</span>
+<span class="fc" id="L371">    return ResponseEntity.status(HttpStatus.CREATED)</span>
+<span class="fc" id="L372">        .body(new ActivityDraftCreationResponse(subActivity.getId()));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
@@ -374,81 +378,81 @@ public class ActivityController {
       Principal principal,
       @PathVariable UUID activityDraftId,
       @RequestBody List&lt;UUID&gt; subActivityIds) {
-<span class="fc" id="L377">    log.debug(</span>
+<span class="fc" id="L381">    log.debug(</span>
         &quot;Received request to reorder the sub-activities of activity draft [{}] by user [{}] body :&quot;
             + &quot; {}&quot;,
         activityDraftId,
-<span class="fc" id="L381">        principal.getName(),</span>
+<span class="fc" id="L385">        principal.getName(),</span>
         subActivityIds);
 
-<span class="fc" id="L384">    activityService.updateSubActivityDraftsOrder(activityDraftId, subActivityIds);</span>
-<span class="fc" id="L385">    return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L388">    activityService.updateSubActivityDraftsOrder(activityDraftId, subActivityIds);</span>
+<span class="fc" id="L389">    return ResponseEntity.noContent().build();</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
   @DeleteMapping(&quot;/draft/{activityDraftId}/sub-activities/{subActivityId}&quot;)
   public ResponseEntity&lt;Void&gt; deleteSubActivityDraft(
       Principal principal, @PathVariable UUID activityDraftId, @PathVariable UUID subActivityId) {
-<span class="fc" id="L392">    log.debug(</span>
+<span class="fc" id="L396">    log.debug(</span>
         &quot;Received request to delete sub-activity [{}] of activity draft [{}] by user [{}]&quot;,
         subActivityId,
         activityDraftId,
-<span class="fc" id="L396">        principal.getName());</span>
+<span class="fc" id="L400">        principal.getName());</span>
 
-<span class="fc" id="L398">    activityService.deleteSubActivityDraft(activityDraftId, subActivityId);</span>
-<span class="fc" id="L399">    return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L402">    activityService.deleteSubActivityDraft(activityDraftId, subActivityId);</span>
+<span class="fc" id="L403">    return ResponseEntity.noContent().build();</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:create')&quot;)
   @PostMapping(&quot;/publish/{activityDraftId}&quot;)
   public ResponseEntity&lt;CreationResponse&gt; publishActivityDraft(
       Principal principal, @PathVariable UUID activityDraftId) {
-<span class="fc" id="L406">    log.debug(</span>
+<span class="fc" id="L410">    log.debug(</span>
         &quot;Received request to publish activity draft {} by user [{}]&quot;,
         activityDraftId,
-<span class="fc" id="L409">        principal.getName());</span>
+<span class="fc" id="L413">        principal.getName());</span>
 
-<span class="fc" id="L411">    var activity = activityService.publish(activityDraftId);</span>
-<span class="fc" id="L412">    return ResponseEntity.ok(new CreationResponse(activity.getId()));</span>
+<span class="fc" id="L415">    var activity = activityService.publish(activityDraftId);</span>
+<span class="fc" id="L416">    return ResponseEntity.ok(new CreationResponse(activity.getId()));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:published:update:contextual')&quot;)
   @PostMapping(&quot;/unpublish/{activityId}&quot;)
   public ResponseEntity&lt;Void&gt; unpublishActivity(
       Principal principal, @PathVariable UUID activityId) {
-<span class="fc" id="L419">    log.debug(</span>
-<span class="fc" id="L420">        &quot;Received request to unpublish activity {} by user [{}]&quot;, activityId, principal.getName());</span>
+<span class="fc" id="L423">    log.debug(</span>
+<span class="fc" id="L424">        &quot;Received request to unpublish activity {} by user [{}]&quot;, activityId, principal.getName());</span>
 
-<span class="fc" id="L422">    activityService.unpublish(activityId);</span>
-<span class="fc" id="L423">    return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L426">    activityService.unpublish(activityId);</span>
+<span class="fc" id="L427">    return ResponseEntity.noContent().build();</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:delete')&quot;)
   @DeleteMapping(&quot;/draft/{activityDraftId}&quot;)
   public ResponseEntity&lt;String&gt; deleteActivityDraft(
       Principal principal, @PathVariable UUID activityDraftId) {
-<span class="fc" id="L430">    log.debug(</span>
+<span class="fc" id="L434">    log.debug(</span>
         &quot;Received request to delete activity draft {} by user [{}]&quot;,
         activityDraftId,
-<span class="fc" id="L433">        principal.getName());</span>
+<span class="fc" id="L437">        principal.getName());</span>
 
-<span class="fc" id="L435">    activityService.deleteDraft(activityDraftId);</span>
+<span class="fc" id="L439">    activityService.deleteDraft(activityDraftId);</span>
 
-<span class="fc" id="L437">    return ResponseEntity.ok(&quot;Activity draft successfully deleted&quot;);</span>
+<span class="fc" id="L441">    return ResponseEntity.ok(&quot;Activity draft successfully deleted&quot;);</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:admin:management')&quot;)
   @DeleteMapping(&quot;/{activityId}&quot;)
   public ResponseEntity&lt;Void&gt; deleteActivityDefinitively(
       Principal principal, @PathVariable UUID activityId) {
-<span class="fc" id="L444">    log.debug(</span>
+<span class="fc" id="L448">    log.debug(</span>
         &quot;Received request to definitively delete activity {} by user [{}]&quot;,
         activityId,
-<span class="fc" id="L447">        principal.getName());</span>
+<span class="fc" id="L451">        principal.getName());</span>
 
-<span class="fc" id="L449">    activityService.deleteActivityDefinitively(activityId);</span>
+<span class="fc" id="L453">    activityService.deleteActivityDefinitively(activityId);</span>
 
-<span class="fc" id="L451">    return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L455">    return ResponseEntity.noContent().build();</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
@@ -457,32 +461,32 @@ public class ActivityController {
       Principal principal,
       @PathVariable UUID activityDraftId,
       @RequestBody ActivityDraftUpdateRequest body) {
-<span class="fc" id="L460">    log.debug(</span>
+<span class="fc" id="L464">    log.debug(</span>
         &quot;Received request to update activity draft by user [{}] for draft {} body : {}&quot;,
-<span class="fc" id="L462">        principal.getName(),</span>
+<span class="fc" id="L466">        principal.getName(),</span>
         activityDraftId,
         body);
 
-<span class="fc" id="L466">    var draft =</span>
-<span class="fc" id="L467">        activityService.updateActivityDraft(</span>
+<span class="fc" id="L470">    var draft =</span>
+<span class="fc" id="L471">        activityService.updateActivityDraft(</span>
             activityDraftId,
-<span class="fc" id="L469">            body.title(),</span>
-<span class="fc" id="L470">            body.thematic(),</span>
-<span class="fc" id="L471">            body.summary(),</span>
-<span class="fc" id="L472">            body.description(),</span>
-<span class="fc" id="L473">            body.recommendedCompletionContexts(),</span>
-<span class="fc" id="L474">            body.startDate(),</span>
-<span class="fc" id="L475">            body.endDate(),</span>
-<span class="fc" id="L476">            body.traceAllowedAssociations(),</span>
-<span class="fc" id="L477">            body.feedbackAllowedIterations(),</span>
-<span class="fc" id="L478">            body.enableReflection(),</span>
-<span class="fc" id="L479">            body.links(),</span>
-<span class="fc" id="L480">            body.enableCompletionPeriod(),</span>
-<span class="fc" id="L481">            body.targetInstitutionIds(),</span>
-<span class="fc" id="L482">            body.targetGroupIds(),</span>
-<span class="fc" id="L483">            body.national(),</span>
-<span class="fc bfc" id="L484" title="All 2 branches covered.">            body.assessment() == null ? null : body.assessment().toDomain());</span>
-<span class="fc" id="L485">    return ResponseEntity.ok(new ActivityDraftUpdateResponse(draft.getId()));</span>
+<span class="fc" id="L473">            body.title(),</span>
+<span class="fc" id="L474">            body.thematic(),</span>
+<span class="fc" id="L475">            body.summary(),</span>
+<span class="fc" id="L476">            body.description(),</span>
+<span class="fc" id="L477">            body.recommendedCompletionContexts(),</span>
+<span class="fc" id="L478">            body.startDate(),</span>
+<span class="fc" id="L479">            body.endDate(),</span>
+<span class="fc" id="L480">            body.traceAllowedAssociations(),</span>
+<span class="fc" id="L481">            body.feedbackAllowedIterations(),</span>
+<span class="fc" id="L482">            body.enableReflection(),</span>
+<span class="fc" id="L483">            body.links(),</span>
+<span class="fc" id="L484">            body.enableCompletionPeriod(),</span>
+<span class="fc" id="L485">            body.targetInstitutionIds(),</span>
+<span class="fc" id="L486">            body.targetGroupIds(),</span>
+<span class="fc" id="L487">            body.national(),</span>
+<span class="fc bfc" id="L488" title="All 2 branches covered.">            body.assessment() == null ? null : body.assessment().toDomain());</span>
+<span class="fc" id="L489">    return ResponseEntity.ok(new ActivityDraftUpdateResponse(draft.getId()));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
@@ -494,31 +498,31 @@ public class ActivityController {
       Principal principal,
       @PathVariable UUID activityDraftId,
       @RequestParam(&quot;file&quot;) MultipartFile file) {
-<span class="fc" id="L497">    log.debug(</span>
+<span class="fc" id="L501">    log.debug(</span>
         &quot;Received request to upload banner for activity draft [{}] by user [{}]&quot;,
         activityDraftId,
-<span class="fc" id="L500">        principal.getName());</span>
-<span class="fc" id="L501">    var uploaded =</span>
-<span class="fc" id="L502">        activityService.uploadDraftBanner(</span>
+<span class="fc" id="L504">        principal.getName());</span>
+<span class="fc" id="L505">    var uploaded =</span>
+<span class="fc" id="L506">        activityService.uploadDraftBanner(</span>
             activityDraftId,
-<span class="fc" id="L504">            file.getOriginalFilename(),</span>
-<span class="fc" id="L505">            file.getContentType(),</span>
-<span class="fc" id="L506">            file.getSize(),</span>
-<span class="fc" id="L507">            file::getInputStream);</span>
-<span class="fc" id="L508">    return ResponseEntity.status(HttpStatus.CREATED)</span>
-<span class="fc" id="L509">        .body(fileDTOMapper.toFileDTO(uploaded, extractOrigin(request)));</span>
+<span class="fc" id="L508">            file.getOriginalFilename(),</span>
+<span class="fc" id="L509">            file.getContentType(),</span>
+<span class="fc" id="L510">            file.getSize(),</span>
+<span class="fc" id="L511">            file::getInputStream);</span>
+<span class="fc" id="L512">    return ResponseEntity.status(HttpStatus.CREATED)</span>
+<span class="fc" id="L513">        .body(fileDTOMapper.toFileDTO(uploaded, extractOrigin(request)));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
   @DeleteMapping(&quot;/draft/{activityDraftId}/banner&quot;)
   public ResponseEntity&lt;Void&gt; deleteDraftBanner(
       Principal principal, @PathVariable UUID activityDraftId) {
-<span class="fc" id="L516">    log.debug(</span>
+<span class="fc" id="L520">    log.debug(</span>
         &quot;Received request to delete banner of activity draft [{}] by user [{}]&quot;,
         activityDraftId,
-<span class="fc" id="L519">        principal.getName());</span>
-<span class="fc" id="L520">    activityService.deleteDraftBanner(activityDraftId);</span>
-<span class="fc" id="L521">    return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L523">        principal.getName());</span>
+<span class="fc" id="L524">    activityService.deleteDraftBanner(activityDraftId);</span>
+<span class="fc" id="L525">    return ResponseEntity.noContent().build();</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
@@ -530,28 +534,28 @@ public class ActivityController {
       Principal principal,
       @PathVariable UUID activityDraftId,
       @RequestParam(&quot;files&quot;) List&lt;MultipartFile&gt; files) {
-<span class="fc" id="L533">    log.debug(</span>
+<span class="fc" id="L537">    log.debug(</span>
         &quot;Received request to add {} file(s) to activity draft [{}] by user [{}]&quot;,
-<span class="fc" id="L535">        files.size(),</span>
+<span class="fc" id="L539">        files.size(),</span>
         activityDraftId,
-<span class="fc" id="L537">        principal.getName());</span>
-<span class="fc" id="L538">    var uploads =</span>
-<span class="fc" id="L539">        files.stream()</span>
-<span class="fc" id="L540">            .map(</span>
+<span class="fc" id="L541">        principal.getName());</span>
+<span class="fc" id="L542">    var uploads =</span>
+<span class="fc" id="L543">        files.stream()</span>
+<span class="fc" id="L544">            .map(</span>
                 file -&gt;
-<span class="fc" id="L542">                    new DraftFileUpload(</span>
-<span class="fc" id="L543">                        file.getOriginalFilename(),</span>
-<span class="fc" id="L544">                        file.getContentType(),</span>
-<span class="fc" id="L545">                        file.getSize(),</span>
-<span class="fc" id="L546">                        file::getInputStream))</span>
-<span class="fc" id="L547">            .toList();</span>
+<span class="fc" id="L546">                    new DraftFileUpload(</span>
+<span class="fc" id="L547">                        file.getOriginalFilename(),</span>
+<span class="fc" id="L548">                        file.getContentType(),</span>
+<span class="fc" id="L549">                        file.getSize(),</span>
+<span class="fc" id="L550">                        file::getInputStream))</span>
+<span class="fc" id="L551">            .toList();</span>
 
-<span class="fc" id="L549">    var uploaded = activityService.addDraftFiles(activityDraftId, uploads);</span>
+<span class="fc" id="L553">    var uploaded = activityService.addDraftFiles(activityDraftId, uploads);</span>
 
-<span class="fc" id="L551">    var origin = extractOrigin(request);</span>
+<span class="fc" id="L555">    var origin = extractOrigin(request);</span>
 
-<span class="fc" id="L553">    var body = uploaded.stream().map(file -&gt; fileDTOMapper.toFileDTO(file, origin)).toList();</span>
-<span class="fc" id="L554">    return ResponseEntity.status(HttpStatus.CREATED).body(body);</span>
+<span class="fc" id="L557">    var body = uploaded.stream().map(file -&gt; fileDTOMapper.toFileDTO(file, origin)).toList();</span>
+<span class="fc" id="L558">    return ResponseEntity.status(HttpStatus.CREATED).body(body);</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
@@ -563,32 +567,32 @@ public class ActivityController {
       Principal principal,
       @PathVariable UUID activityDraftId,
       @RequestParam(&quot;file&quot;) MultipartFile file) {
-<span class="fc" id="L566">    log.debug(</span>
+<span class="fc" id="L570">    log.debug(</span>
         &quot;Received request to add file to activity draft [{}] by user [{}]&quot;,
         activityDraftId,
-<span class="fc" id="L569">        principal.getName());</span>
-<span class="fc" id="L570">    var uploaded =</span>
-<span class="fc" id="L571">        activityService.addDraftFile(</span>
+<span class="fc" id="L573">        principal.getName());</span>
+<span class="fc" id="L574">    var uploaded =</span>
+<span class="fc" id="L575">        activityService.addDraftFile(</span>
             activityDraftId,
-<span class="fc" id="L573">            file.getOriginalFilename(),</span>
-<span class="fc" id="L574">            file.getContentType(),</span>
-<span class="fc" id="L575">            file.getSize(),</span>
-<span class="fc" id="L576">            file::getInputStream);</span>
-<span class="fc" id="L577">    return ResponseEntity.status(HttpStatus.CREATED)</span>
-<span class="fc" id="L578">        .body(fileDTOMapper.toFileDTO(uploaded, extractOrigin(request)));</span>
+<span class="fc" id="L577">            file.getOriginalFilename(),</span>
+<span class="fc" id="L578">            file.getContentType(),</span>
+<span class="fc" id="L579">            file.getSize(),</span>
+<span class="fc" id="L580">            file::getInputStream);</span>
+<span class="fc" id="L581">    return ResponseEntity.status(HttpStatus.CREATED)</span>
+<span class="fc" id="L582">        .body(fileDTOMapper.toFileDTO(uploaded, extractOrigin(request)));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
   @DeleteMapping(&quot;/draft/{activityDraftId}/files/{fileId}&quot;)
   public ResponseEntity&lt;Void&gt; deleteDraftFile(
       Principal principal, @PathVariable UUID activityDraftId, @PathVariable UUID fileId) {
-<span class="nc" id="L585">    log.debug(</span>
+<span class="nc" id="L589">    log.debug(</span>
         &quot;Received request to delete file [{}] of activity draft [{}] by user [{}]&quot;,
         fileId,
         activityDraftId,
-<span class="nc" id="L589">        principal.getName());</span>
-<span class="nc" id="L590">    activityService.deleteDraftFile(activityDraftId, fileId);</span>
-<span class="nc" id="L591">    return ResponseEntity.noContent().build();</span>
+<span class="nc" id="L593">        principal.getName());</span>
+<span class="nc" id="L594">    activityService.deleteDraftFile(activityDraftId, fileId);</span>
+<span class="nc" id="L595">    return ResponseEntity.noContent().build();</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
@@ -597,13 +601,13 @@ public class ActivityController {
       Principal principal,
       @PathVariable UUID activityDraftId,
       @RequestParam(&quot;ids&quot;) Set&lt;UUID&gt; fileIds) {
-<span class="fc" id="L600">    log.debug(</span>
+<span class="fc" id="L604">    log.debug(</span>
         &quot;Delete files {} of activity draft [{}] by user [{}]&quot;,
         fileIds,
         activityDraftId,
-<span class="fc" id="L604">        principal.getName());</span>
-<span class="fc" id="L605">    activityService.deleteDraftFiles(activityDraftId, fileIds);</span>
-<span class="fc" id="L606">    return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L608">        principal.getName());</span>
+<span class="fc" id="L609">    activityService.deleteDraftFiles(activityDraftId, fileIds);</span>
+<span class="fc" id="L610">    return ResponseEntity.noContent().build();</span>
   }
 
   @GetMapping(
@@ -613,19 +617,19 @@ public class ActivityController {
   public ResponseEntity&lt;Resource&gt; downloadDraftFile(
       Principal principal, @PathVariable UUID activityDraftId, @PathVariable UUID fileId)
       throws IOException {
-<span class="fc" id="L616">    log.debug(</span>
+<span class="fc" id="L620">    log.debug(</span>
         &quot;Received request to download file [{}] of activity draft [{}] by user [{}]&quot;,
         fileId,
         activityDraftId,
-<span class="fc" id="L620">        principal.getName());</span>
-<span class="fc" id="L621">    var downloadedFile = activityService.downloadDraftFile(activityDraftId, fileId);</span>
-<span class="fc" id="L622">    return ResponseEntity.ok()</span>
-<span class="fc" id="L623">        .contentType(MediaType.APPLICATION_OCTET_STREAM)</span>
-<span class="fc" id="L624">        .header(</span>
+<span class="fc" id="L624">        principal.getName());</span>
+<span class="fc" id="L625">    var downloadedFile = activityService.downloadDraftFile(activityDraftId, fileId);</span>
+<span class="fc" id="L626">    return ResponseEntity.ok()</span>
+<span class="fc" id="L627">        .contentType(MediaType.APPLICATION_OCTET_STREAM)</span>
+<span class="fc" id="L628">        .header(</span>
             HttpHeaders.CONTENT_DISPOSITION,
-<span class="fc" id="L626">            &quot;attachment; filename=\&quot;&quot; + downloadedFile.fileName() + &quot;\&quot;&quot;)</span>
-<span class="fc" id="L627">        .contentLength(downloadedFile.size())</span>
-<span class="fc" id="L628">        .body(new InputStreamResource(downloadedFile.content().open()));</span>
+<span class="fc" id="L630">            &quot;attachment; filename=\&quot;&quot; + downloadedFile.fileName() + &quot;\&quot;&quot;)</span>
+<span class="fc" id="L631">        .contentLength(downloadedFile.size())</span>
+<span class="fc" id="L632">        .body(new InputStreamResource(downloadedFile.content().open()));</span>
   }
 
   @GetMapping(
@@ -635,19 +639,19 @@ public class ActivityController {
   public ResponseEntity&lt;Resource&gt; downloadActivityFile(
       Principal principal, @PathVariable UUID activityId, @PathVariable UUID fileId)
       throws IOException {
-<span class="nc" id="L638">    log.debug(</span>
+<span class="nc" id="L642">    log.debug(</span>
         &quot;Received request to download file [{}] of activity [{}] by user [{}]&quot;,
         fileId,
         activityId,
-<span class="nc" id="L642">        principal.getName());</span>
-<span class="nc" id="L643">    var downloadedFile = activityService.downloadActivityFile(activityId, fileId);</span>
-<span class="nc" id="L644">    return ResponseEntity.ok()</span>
-<span class="nc" id="L645">        .contentType(MediaType.APPLICATION_OCTET_STREAM)</span>
-<span class="nc" id="L646">        .header(</span>
+<span class="nc" id="L646">        principal.getName());</span>
+<span class="nc" id="L647">    var downloadedFile = activityService.downloadActivityFile(activityId, fileId);</span>
+<span class="nc" id="L648">    return ResponseEntity.ok()</span>
+<span class="nc" id="L649">        .contentType(MediaType.APPLICATION_OCTET_STREAM)</span>
+<span class="nc" id="L650">        .header(</span>
             HttpHeaders.CONTENT_DISPOSITION,
-<span class="nc" id="L648">            &quot;attachment; filename=\&quot;&quot; + downloadedFile.fileName() + &quot;\&quot;&quot;)</span>
-<span class="nc" id="L649">        .contentLength(downloadedFile.size())</span>
-<span class="nc" id="L650">        .body(new InputStreamResource(downloadedFile.content().open()));</span>
+<span class="nc" id="L652">            &quot;attachment; filename=\&quot;&quot; + downloadedFile.fileName() + &quot;\&quot;&quot;)</span>
+<span class="nc" id="L653">        .contentLength(downloadedFile.size())</span>
+<span class="nc" id="L654">        .body(new InputStreamResource(downloadedFile.content().open()));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:read:contextual')&quot;)
@@ -662,17 +666,17 @@ public class ActivityController {
               schema = @Schema(ref = &quot;#/components/schemas/EActivityStatus&quot;))
           EActivityStatus activityStatus,
       @PathVariable UUID activityId) {
-<span class="fc" id="L665">    log.debug(</span>
+<span class="fc" id="L669">    log.debug(</span>
         &quot;Received request to get the {} authorizations of activity [{}] by user [{}]&quot;,
         activityStatus,
         activityId,
-<span class="fc" id="L669">        principal.getName());</span>
+<span class="fc" id="L673">        principal.getName());</span>
 
     var authorizations =
-<span class="fc bfc" id="L672" title="All 2 branches covered.">        activityStatus == EActivityStatus.DRAFT</span>
-<span class="fc" id="L673">            ? activityAuthorizationService.getDraftAuthorizations(activityId)</span>
-<span class="fc" id="L674">            : activityAuthorizationService.getActivityAuthorizations(activityId);</span>
-<span class="fc" id="L675">    return ResponseEntity.ok(activityAuthorizationDtoMapper.toDTOs(authorizations));</span>
+<span class="fc bfc" id="L676" title="All 2 branches covered.">        activityStatus == EActivityStatus.DRAFT</span>
+<span class="fc" id="L677">            ? activityAuthorizationService.getDraftAuthorizations(activityId)</span>
+<span class="fc" id="L678">            : activityAuthorizationService.getActivityAuthorizations(activityId);</span>
+<span class="fc" id="L679">    return ResponseEntity.ok(activityAuthorizationDtoMapper.toDTOs(authorizations));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:read:contextual')&quot;)
@@ -690,26 +694,26 @@ public class ActivityController {
       @RequestParam(required = false) String keyword,
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer pageSize) {
-<span class="fc" id="L693">    var pageCriteria = new PageCriteria(page, pageSize);</span>
-<span class="fc" id="L694">    log.debug(</span>
+<span class="fc" id="L697">    var pageCriteria = new PageCriteria(page, pageSize);</span>
+<span class="fc" id="L698">    log.debug(</span>
         &quot;Received request to search the {} authorization candidates of activity [{}] by user [{}]&quot;
             + &quot; (page= {}, pageSize= {})&quot;,
         activityStatus,
         activityId,
-<span class="fc" id="L699">        principal.getName(),</span>
-<span class="fc" id="L700">        pageCriteria.page(),</span>
-<span class="fc" id="L701">        pageCriteria.pageSize());</span>
+<span class="fc" id="L703">        principal.getName(),</span>
+<span class="fc" id="L704">        pageCriteria.page(),</span>
+<span class="fc" id="L705">        pageCriteria.pageSize());</span>
 
     PagedResult&lt;Staff&gt; candidates =
-<span class="fc bfc" id="L704" title="All 2 branches covered.">        activityStatus == EActivityStatus.DRAFT</span>
-<span class="fc" id="L705">            ? activityAuthorizationService.searchDraftAuthorizationCandidates(</span>
+<span class="fc bfc" id="L708" title="All 2 branches covered.">        activityStatus == EActivityStatus.DRAFT</span>
+<span class="fc" id="L709">            ? activityAuthorizationService.searchDraftAuthorizationCandidates(</span>
                 activityId, keyword, pageCriteria)
-<span class="fc" id="L707">            : activityAuthorizationService.searchAuthorizationCandidates(</span>
+<span class="fc" id="L711">            : activityAuthorizationService.searchAuthorizationCandidates(</span>
                 activityId, keyword, pageCriteria);
-<span class="fc" id="L709">    return ResponseEntity.ok(</span>
+<span class="fc" id="L713">    return ResponseEntity.ok(</span>
         new PagedResponse&lt;&gt;(
-<span class="fc" id="L711">            candidates.content().stream().map(staffInfoDtoMapper::toCandidateDTO).toList(),</span>
-<span class="fc" id="L712">            PageInfoDTO.fromDomain(candidates.pageInfo())));</span>
+<span class="fc" id="L715">            candidates.content().stream().map(staffInfoDtoMapper::toCandidateDTO).toList(),</span>
+<span class="fc" id="L716">            PageInfoDTO.fromDomain(candidates.pageInfo())));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:update')&quot;)
@@ -725,19 +729,19 @@ public class ActivityController {
           EActivityStatus activityStatus,
       @PathVariable UUID activityId,
       @RequestBody ActivityAuthorizationsRequest body) {
-<span class="fc" id="L728">    log.debug(</span>
+<span class="fc" id="L732">    log.debug(</span>
         &quot;Received request to define the {} authorizations of activity [{}] by user [{}] body : {}&quot;,
         activityStatus,
         activityId,
-<span class="fc" id="L732">        principal.getName(),</span>
+<span class="fc" id="L736">        principal.getName(),</span>
         body);
 
-<span class="fc" id="L735">    var definitions = activityAuthorizationDtoMapper.toDefinitions(body);</span>
+<span class="fc" id="L739">    var definitions = activityAuthorizationDtoMapper.toDefinitions(body);</span>
     var authorizations =
-<span class="fc bfc" id="L737" title="All 2 branches covered.">        activityStatus == EActivityStatus.DRAFT</span>
-<span class="fc" id="L738">            ? activityAuthorizationService.defineDraftAuthorizations(activityId, definitions)</span>
-<span class="fc" id="L739">            : activityAuthorizationService.defineActivityAuthorizations(activityId, definitions);</span>
-<span class="fc" id="L740">    return ResponseEntity.ok(activityAuthorizationDtoMapper.toDTOs(authorizations));</span>
+<span class="fc bfc" id="L741" title="All 2 branches covered.">        activityStatus == EActivityStatus.DRAFT</span>
+<span class="fc" id="L742">            ? activityAuthorizationService.defineDraftAuthorizations(activityId, definitions)</span>
+<span class="fc" id="L743">            : activityAuthorizationService.defineActivityAuthorizations(activityId, definitions);</span>
+<span class="fc" id="L744">    return ResponseEntity.ok(activityAuthorizationDtoMapper.toDTOs(authorizations));</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('feedback:request:read:assigned')&quot;)
@@ -750,24 +754,24 @@ public class ActivityController {
           List&lt;EFeedbackStatus&gt; statuses,
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer pageSize) {
-<span class="fc" id="L753">    var pageCriteria = new PageCriteria(page, pageSize);</span>
-<span class="fc" id="L754">    log.debug(</span>
+<span class="fc" id="L757">    var pageCriteria = new PageCriteria(page, pageSize);</span>
+<span class="fc" id="L758">    log.debug(</span>
         &quot;Received request to get activities with feedbacks for user [{}] (statuses={}, page={},&quot;
             + &quot; pageSize={})&quot;,
-<span class="fc" id="L757">        principal.getName(),</span>
+<span class="fc" id="L761">        principal.getName(),</span>
         statuses,
-<span class="fc" id="L759">        pageCriteria.page(),</span>
-<span class="fc" id="L760">        pageCriteria.pageSize());</span>
+<span class="fc" id="L763">        pageCriteria.page(),</span>
+<span class="fc" id="L764">        pageCriteria.pageSize());</span>
 
-<span class="fc" id="L762">    PagedResult&lt;Activity&gt; pagedResult =</span>
-<span class="fc" id="L763">        activityService.getActivitiesWithFeedbacks(statuses, pageCriteria);</span>
+<span class="fc" id="L766">    PagedResult&lt;Activity&gt; pagedResult =</span>
+<span class="fc" id="L767">        activityService.getActivitiesWithFeedbacks(statuses, pageCriteria);</span>
 
-<span class="fc" id="L765">    var response =</span>
+<span class="fc" id="L769">    var response =</span>
         new PagedResponse&lt;&gt;(
-<span class="fc" id="L767">            pagedResult.content().stream().map(activityFeedbacksPreviewMapper::toDTO).toList(),</span>
-<span class="fc" id="L768">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
+<span class="fc" id="L771">            pagedResult.content().stream().map(activityFeedbacksPreviewMapper::toDTO).toList(),</span>
+<span class="fc" id="L772">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
 
-<span class="fc" id="L770">    return ResponseEntity.ok(response);</span>
+<span class="fc" id="L774">    return ResponseEntity.ok(response);</span>
   }
 
   @PreAuthorize(&quot;hasAuthority('activity:read:contextual')&quot;)
@@ -788,25 +792,25 @@ public class ActivityController {
           List&lt;EActivityAssessmentType&gt; types,
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer pageSize) {
-<span class="fc" id="L791">    var pageCriteria = new PageCriteria(page, pageSize);</span>
-<span class="fc" id="L792">    log.debug(</span>
+<span class="fc" id="L795">    var pageCriteria = new PageCriteria(page, pageSize);</span>
+<span class="fc" id="L796">    log.debug(</span>
         &quot;Received request to get the declared activities to assess by user [{}] (statuses={},&quot;
             + &quot; types={}, page={}, pageSize={})&quot;,
-<span class="fc" id="L795">        principal.getName(),</span>
+<span class="fc" id="L799">        principal.getName(),</span>
         statuses,
         types,
-<span class="fc" id="L798">        pageCriteria.page(),</span>
-<span class="fc" id="L799">        pageCriteria.pageSize());</span>
+<span class="fc" id="L802">        pageCriteria.page(),</span>
+<span class="fc" id="L803">        pageCriteria.pageSize());</span>
 
-<span class="fc" id="L801">    PagedResult&lt;DeclaredActivityToAssessData&gt; pagedResult =</span>
-<span class="fc" id="L802">        activityService.getDeclaredActivitiesToAssess(statuses, types, pageCriteria);</span>
+<span class="fc" id="L805">    PagedResult&lt;DeclaredActivityToAssessData&gt; pagedResult =</span>
+<span class="fc" id="L806">        activityService.getDeclaredActivitiesToAssess(statuses, types, pageCriteria);</span>
 
-<span class="fc" id="L804">    var response =</span>
+<span class="fc" id="L808">    var response =</span>
         new PagedResponse&lt;&gt;(
-<span class="fc" id="L806">            pagedResult.content().stream().map(declaredActivityToAssessDTOMapper::toDTO).toList(),</span>
-<span class="fc" id="L807">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
+<span class="fc" id="L810">            pagedResult.content().stream().map(declaredActivityToAssessDTOMapper::toDTO).toList(),</span>
+<span class="fc" id="L811">            PageInfoDTO.fromDomain(pagedResult.pageInfo()));</span>
 
-<span class="fc" id="L809">    return ResponseEntity.ok(response);</span>
+<span class="fc" id="L813">    return ResponseEntity.ok(response);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
