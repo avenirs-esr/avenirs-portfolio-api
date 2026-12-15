@@ -163,10 +163,10 @@ public class FeedbackMapper implements Mapper<FeedbackEntity, Feedback> {
   private AssociationsJson.SubActivityAssociationsSnapshot subAssociationsToSnapshot(
       SubActivityAssociations subAssociations) {
     return new AssociationsJson.SubActivityAssociationsSnapshot(
-        subAssociations.subActivityId(),
-        subAssociations.traces().stream().map(this::traceToSnapshot).toList(),
-        subAssociations.skillProgresses().stream().map(this::skillProgressToSnapshot).toList(),
-        subAssociations.declaredExperiences().stream()
+        subAssociations.getSubActivityId(),
+        subAssociations.getTraces().stream().map(this::traceToSnapshot).toList(),
+        subAssociations.getSkillProgresses().stream().map(this::skillProgressToSnapshot).toList(),
+        subAssociations.getDeclaredExperiences().stream()
             .map(this::declaredExperienceToSnapshot)
             .toList());
   }
@@ -176,7 +176,7 @@ public class FeedbackMapper implements Mapper<FeedbackEntity, Feedback> {
       Map<UUID, Student> students,
       Map<UUID, Skill> skills,
       Map<UUID, File> files) {
-    return new SubActivityAssociations(
+    return SubActivityAssociations.toDomain(
         snapshot.subActivityId(),
         snapshot.traces().stream()
             .map(traceSnapshot -> snapshotToTrace(traceSnapshot, students, files))

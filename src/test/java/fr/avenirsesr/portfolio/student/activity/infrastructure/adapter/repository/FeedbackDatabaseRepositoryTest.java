@@ -94,7 +94,7 @@ class FeedbackDatabaseRepositoryTest {
             List.of(),
             List.of(),
             List.of(
-                new SubActivityAssociations(
+                SubActivityAssociations.create(
                     UUID.randomUUID(), List.of(trace), List.of(), List.of(declaredExperience)))));
     FeedbackEntity entity = FeedbackMapper.INSTANCE.fromDomain(domain);
 
@@ -107,10 +107,10 @@ class FeedbackDatabaseRepositoryTest {
     Feedback loaded = repository.findById(feedbackId).orElseThrow();
 
     SubActivityAssociations subAssociations = loaded.getAssociations().subAssociations().get(0);
-    Trace loadedTrace = subAssociations.traces().get(0);
+    Trace loadedTrace = subAssociations.getTraces().get(0);
     assertThat(loadedTrace.getStudent().getId()).isEqualTo(student.getId());
     assertThat(loadedTrace.getAttachment()).map(File::getId).contains(attachment.getId());
-    assertThat(subAssociations.declaredExperiences().get(0).getStudent().getId())
+    assertThat(subAssociations.getDeclaredExperiences().get(0).getStudent().getId())
         .isEqualTo(student.getId());
 
     when(jpaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

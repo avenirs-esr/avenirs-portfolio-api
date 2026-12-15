@@ -290,7 +290,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
         .map(
             subDeclaredActivity -> {
               var associations = associationsOf(subDeclaredActivity, allAssociations);
-              return new SubActivityAssociations(
+              return SubActivityAssociations.create(
                   subDeclaredActivity.getActivity().getId(),
                   elementsOf(
                       traces,
@@ -343,22 +343,22 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
       List<SubActivityOverviewData> subActivities) {
     var subAssociationsBySubActivityId =
         subAssociations.stream()
-            .collect(Collectors.toMap(SubActivityAssociations::subActivityId, Function.identity()));
+            .collect(
+                Collectors.toMap(SubActivityAssociations::getSubActivityId, Function.identity()));
     var orderedSubAssociations =
         subActivities.stream()
             .map(
                 subActivity ->
                     subAssociationsBySubActivityId.getOrDefault(
-                        subActivity.id(),
-                        new SubActivityAssociations(
-                            subActivity.id(), List.of(), List.of(), List.of())))
+                        subActivity.id(), SubActivityAssociations.empty(subActivity.id())))
             .toList();
 
     var skillProgressDetails =
         enrichSkillProgresses(
             Stream.concat(
                     Stream.of(skillProgresses),
-                    orderedSubAssociations.stream().map(SubActivityAssociations::skillProgresses))
+                    orderedSubAssociations.stream()
+                        .map(SubActivityAssociations::getSkillProgresses))
                 .flatMap(List::stream)
                 .toList());
     var skillProgressDetailsById =
@@ -377,10 +377,10 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
             .map(
                 subAssociation ->
                     new SubActivityAssociationsData(
-                        subAssociation.subActivityId(),
-                        subAssociation.traces(),
-                        detailsOf(subAssociation.skillProgresses(), skillProgressDetailsById),
-                        subAssociation.declaredExperiences()))
+                        subAssociation.getSubActivityId(),
+                        subAssociation.getTraces(),
+                        detailsOf(subAssociation.getSkillProgresses(), skillProgressDetailsById),
+                        subAssociation.getDeclaredExperiences()))
             .toList());
   }
 
