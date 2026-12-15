@@ -2,7 +2,7 @@
 
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.ACTIVITY_RECOMMENDED_COMPLETION_CONTEXTS;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.LINK_LENGTH;
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_DESCRIPTION_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.SUMMARY_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.TITLE_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.requireNotBlankAndEnrichedMaxLength;
@@ -165,7 +165,7 @@ public class ActivityServiceImpl implements ActivityService {
 <span class="fc" id="L165">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
 <span class="fc" id="L166">    requireNotNull(&quot;thematic&quot;, thematic);</span>
 <span class="fc" id="L167">    requireNotBlankAndMaxLength(&quot;summary&quot;, summary, SUMMARY_LENGTH);</span>
-<span class="fc" id="L168">    requireNotBlankAndEnrichedMaxLength(&quot;description&quot;, description, RICH_DESCRIPTION_LENGTH);</span>
+<span class="fc" id="L168">    requireNotBlankAndEnrichedMaxLength(&quot;description&quot;, description, RICH_TEXT_STORED_LENGTH);</span>
 <span class="fc" id="L169">    requireNotBlankAndMaxLength(</span>
         &quot;recommendedCompletionContexts&quot;,
         recommendedCompletionContexts,
@@ -214,7 +214,7 @@ public class ActivityServiceImpl implements ActivityService {
       int traceAllowedAssociations,
       List&lt;String&gt; links) {
 <span class="fc" id="L216">    requireNotBlankAndMaxLength(&quot;title&quot;, title, TITLE_LENGTH);</span>
-<span class="fc" id="L217">    requireNotBlankAndEnrichedMaxLength(&quot;description&quot;, description, RICH_DESCRIPTION_LENGTH);</span>
+<span class="fc" id="L217">    requireNotBlankAndEnrichedMaxLength(&quot;description&quot;, description, RICH_TEXT_STORED_LENGTH);</span>
 <span class="fc" id="L218">    validateOptionalTextMaxLength(</span>
         &quot;recommendedCompletionContexts&quot;,
         recommendedCompletionContexts,
@@ -1019,7 +1019,7 @@ public class ActivityServiceImpl implements ActivityService {
 
 <span class="fc" id="L1020">    validateTargetPerimeter(loggedInStaff, targetInstitutionIds, targetGroupIds);</span>
 <span class="fc" id="L1021">    validateOptionalTextMaxLength(&quot;summary&quot;, summary, SUMMARY_LENGTH);</span>
-<span class="fc" id="L1022">    validateOptionalTextMaxLength(&quot;description&quot;, description, RICH_DESCRIPTION_LENGTH);</span>
+<span class="fc" id="L1022">    validateOptionalTextMaxLength(&quot;description&quot;, description, RICH_TEXT_STORED_LENGTH);</span>
 <span class="fc" id="L1023">    validateOptionalTextMaxLength(</span>
         &quot;recommendedCompletionContexts&quot;,
         recommendedCompletionContexts,
