@@ -2,7 +2,7 @@ package fr.avenirsesr.portfolio.user.infrastructure.adapter.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import fr.avenirsesr.portfolio.common.institution.application.adapter.dto.InstitutionDTO;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import fr.avenirsesr.portfolio.common.institution.domain.model.enums.EInstitutionType;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
@@ -62,9 +62,9 @@ class InstitutionClientImplTest {
         new MockResponse().setBody(responseBody).addHeader("Content-Type", "application/json"));
 
     BddLogger.when("fetching the institution by id");
-    Optional<InstitutionDTO> result = client.getById(INSTITUTION_ID);
+    Optional<InstitutionReadModel> result = client.getById(INSTITUTION_ID);
 
-    BddLogger.then("the institution is returned and the api key is sent");
+    BddLogger.then("the institution is returned as a read model and the api key is sent");
     assertThat(result).isPresent();
     assertThat(result.get().id()).isEqualTo(INSTITUTION_ID);
     assertThat(result.get().name()).isEqualTo("Université de Lorraine");
@@ -82,7 +82,7 @@ class InstitutionClientImplTest {
     mockWebServer.enqueue(new MockResponse().setResponseCode(404));
 
     BddLogger.when("fetching the institution by id");
-    Optional<InstitutionDTO> result = client.getById(INSTITUTION_ID);
+    Optional<InstitutionReadModel> result = client.getById(INSTITUTION_ID);
 
     BddLogger.then("no institution is returned");
     assertThat(result).isEmpty();
@@ -94,7 +94,7 @@ class InstitutionClientImplTest {
     mockWebServer.enqueue(new MockResponse().setResponseCode(500));
 
     BddLogger.when("fetching the institution by id");
-    Optional<InstitutionDTO> result = client.getById(INSTITUTION_ID);
+    Optional<InstitutionReadModel> result = client.getById(INSTITUTION_ID);
 
     BddLogger.then("no institution is returned and no exception escapes the client");
     assertThat(result).isEmpty();

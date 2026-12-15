@@ -2,7 +2,8 @@ package fr.avenirsesr.portfolio.shared.infrastructure.configuration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.avenirsesr.portfolio.common.group.application.adapter.dto.GroupDTO;
-import fr.avenirsesr.portfolio.common.institution.application.adapter.dto.InstitutionDTO;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupReadModel;
+import fr.avenirsesr.portfolio.common.institution.domain.data.InstitutionReadModel;
 import java.time.Duration;
 import java.util.UUID;
 import org.springframework.cache.CacheManager;
@@ -23,10 +24,13 @@ public class CacheConfig {
   public CacheManager avenirsCacheManager(RedisConnectionFactory factory) {
     ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
 
-    Jackson2JsonRedisSerializer<InstitutionDTO> institutionSerializer =
-        new Jackson2JsonRedisSerializer<>(mapper, InstitutionDTO.class);
+    Jackson2JsonRedisSerializer<InstitutionReadModel> institutionSerializer =
+        new Jackson2JsonRedisSerializer<>(mapper, InstitutionReadModel.class);
 
-    Jackson2JsonRedisSerializer<GroupDTO> groupSerializer =
+    Jackson2JsonRedisSerializer<GroupReadModel> groupSerializer =
+        new Jackson2JsonRedisSerializer<>(mapper, GroupReadModel.class);
+
+    Jackson2JsonRedisSerializer<GroupDTO> programSerializer =
         new Jackson2JsonRedisSerializer<>(mapper, GroupDTO.class);
 
     Jackson2JsonRedisSerializer<UUID> latestCguIdSerializer =
@@ -44,6 +48,12 @@ public class CacheConfig {
             .serializeValuesWith(
                 RedisSerializationContext.SerializationPair.fromSerializer(groupSerializer));
 
+    RedisCacheConfiguration programConfig =
+        RedisCacheConfiguration.defaultCacheConfig()
+            .entryTtl(Duration.ofHours(24))
+            .serializeValuesWith(
+                RedisSerializationContext.SerializationPair.fromSerializer(programSerializer));
+
     RedisCacheConfiguration latestCguIdConfig =
         RedisCacheConfiguration.defaultCacheConfig()
             .entryTtl(Duration.ofMinutes(5))
@@ -53,7 +63,7 @@ public class CacheConfig {
     return RedisCacheManager.builder(factory)
         .withCacheConfiguration("institutionById", institutionConfig)
         .withCacheConfiguration("groupById", groupConfig)
-        .withCacheConfiguration("programByGroupId", groupConfig)
+        .withCacheConfiguration("programByGroupId", programConfig)
         .withCacheConfiguration("latestCguId", latestCguIdConfig)
         .build();
   }

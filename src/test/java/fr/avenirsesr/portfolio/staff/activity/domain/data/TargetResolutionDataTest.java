@@ -6,6 +6,7 @@ import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,8 @@ class TargetResolutionDataTest {
     BddLogger.when("resolving them");
     TargetResolutionData<String> resolution =
         TargetResolutionData.resolve(
-            List.of(first, firstUnknown, second, secondUnknown), ids -> knownTargets);
+            List.of(first, firstUnknown, second, secondUnknown),
+            id -> Optional.ofNullable(knownTargets.get(id)));
 
     BddLogger.then("the resolved targets and the unresolved ids should keep their order");
     assertEquals(List.of("first", "second"), resolution.resolved());
@@ -31,22 +33,22 @@ class TargetResolutionDataTest {
   }
 
   @Test
-  void shouldResolveEveryIdInASingleCall() {
+  void shouldCallTheResolverOncePerId() {
     BddLogger.given("several ids to resolve");
     UUID first = UUID.randomUUID();
     UUID second = UUID.randomUUID();
-    List<List<UUID>> calls = new ArrayList<>();
+    List<UUID> calls = new ArrayList<>();
 
     BddLogger.when("resolving them");
     TargetResolutionData.resolve(
         List.of(first, second),
-        ids -> {
-          calls.add(ids);
-          return Map.of();
+        id -> {
+          calls.add(id);
+          return Optional.empty();
         });
 
-    BddLogger.then("the resolver should be called once with every id");
-    assertEquals(List.of(List.of(first, second)), calls);
+    BddLogger.then("the resolver should be called once per id, in their order");
+    assertEquals(List.of(first, second), calls);
   }
 
   @Test
@@ -57,7 +59,7 @@ class TargetResolutionDataTest {
     TargetResolutionData<String> resolution =
         TargetResolutionData.resolve(
             List.of(),
-            ids -> {
+            id -> {
               throw new AssertionError("the resolver should not be called");
             });
 

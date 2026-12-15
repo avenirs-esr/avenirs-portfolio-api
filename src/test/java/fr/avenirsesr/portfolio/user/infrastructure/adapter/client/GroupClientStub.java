@@ -1,6 +1,8 @@
 package fr.avenirsesr.portfolio.user.infrastructure.adapter.client;
 
 import fr.avenirsesr.portfolio.common.group.application.adapter.dto.GroupDTO;
+import fr.avenirsesr.portfolio.common.group.application.adapter.mapper.GroupDTOMapper;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupReadModel;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.GroupClient;
 import java.util.Map;
 import java.util.Optional;
@@ -22,8 +24,10 @@ public class GroupClientStub implements GroupClient {
   }
 
   @Override
-  public Optional<GroupDTO> getById(UUID id) {
-    return id == null ? Optional.empty() : Optional.ofNullable(groupsById.get(id));
+  public Optional<GroupReadModel> getById(UUID id) {
+    return id == null
+        ? Optional.empty()
+        : Optional.ofNullable(groupsById.get(id)).map(GroupDTOMapper::toReadModel);
   }
 
   @Override

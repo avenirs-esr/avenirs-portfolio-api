@@ -6,7 +6,6 @@ import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
-import fr.avenirsesr.portfolio.staff.activity.domain.port.output.client.ActivityTargetClient;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityViewRepository;
@@ -14,6 +13,8 @@ import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.Staf
 import fr.avenirsesr.portfolio.staff.activity.domain.service.ActivityServiceImpl;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.AccessClient;
+import fr.avenirsesr.portfolio.user.domain.port.output.client.GroupClient;
+import fr.avenirsesr.portfolio.user.domain.port.output.client.InstitutionClient;
 import fr.avenirsesr.portfolio.user.domain.port.output.repository.StudentRepository;
 import fr.avenirsesr.portfolio.user.domain.port.output.repository.UserPrincipalRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,8 @@ public class ActivityServiceConfig {
   private final UserPrincipalRepository userPrincipalRepository;
   private final ActivityAuthorizationService activityAuthorizationService;
   private final StatisticEventEmitter statisticEventEmitter;
-  private final ActivityTargetClient activityTargetClient;
+  private final InstitutionClient institutionClient;
+  private final GroupClient groupClient;
 
   @Bean
   public ActivityService activityService() {
@@ -55,6 +57,7 @@ public class ActivityServiceConfig {
             userPrincipalRepository,
             activityAuthorizationService,
             statisticEventEmitter,
-            activityTargetClient));
+            institutionClient,
+            groupClient));
   }
 }

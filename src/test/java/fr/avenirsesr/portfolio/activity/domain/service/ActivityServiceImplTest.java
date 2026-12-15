@@ -80,7 +80,6 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityUpdatableField;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityAuthorizationService;
-import fr.avenirsesr.portfolio.staff.activity.domain.port.output.client.ActivityTargetClient;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityRepository;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityViewRepository;
@@ -95,6 +94,8 @@ import fr.avenirsesr.portfolio.user.domain.exception.UserIsNotStaffException;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.AccessClient;
+import fr.avenirsesr.portfolio.user.domain.port.output.client.GroupClient;
+import fr.avenirsesr.portfolio.user.domain.port.output.client.InstitutionClient;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.StudentAccessScope;
 import fr.avenirsesr.portfolio.user.domain.port.output.repository.StudentRepository;
 import fr.avenirsesr.portfolio.user.domain.port.output.repository.UserPrincipalRepository;
@@ -131,7 +132,8 @@ class ActivityServiceImplTest {
   @Mock private UserPrincipalRepository userPrincipalRepository;
   @Mock private StudentRepository studentRepository;
   @Mock private ActivityAuthorizationService activityAuthorizationService;
-  @Mock private ActivityTargetClient activityTargetClient;
+  @Mock private InstitutionClient institutionClient;
+  @Mock private GroupClient groupClient;
 
   @InjectMocks private ActivityServiceImpl activityService;
 
@@ -3116,11 +3118,9 @@ class ActivityServiceImplTest {
 
       @Test
       void thenItShouldReturnTheTargetsKnownByTheBackOffice() {
-        BddLogger.then("every target should be resolved in a single call per kind");
-        when(activityTargetClient.getInstitutionsByIds(List.of(institutionId)))
-            .thenReturn(Map.of(institutionId, institution));
-        when(activityTargetClient.getGroupsByIds(List.of(groupId)))
-            .thenReturn(Map.of(groupId, group));
+        BddLogger.then("every target known by the back-office should be resolved");
+        when(institutionClient.getById(institutionId)).thenReturn(Optional.of(institution));
+        when(groupClient.getById(groupId)).thenReturn(Optional.of(group));
 
         ActivityTargetsData result =
             activityService.resolveTargets(List.of(institutionId), List.of(groupId));
@@ -3137,9 +3137,10 @@ class ActivityServiceImplTest {
         UUID unknownGroupId = UUID.randomUUID();
         List<UUID> institutionIds = List.of(unknownInstitutionId, institutionId);
         List<UUID> groupIds = List.of(groupId, unknownGroupId);
-        when(activityTargetClient.getInstitutionsByIds(institutionIds))
-            .thenReturn(Map.of(institutionId, institution));
-        when(activityTargetClient.getGroupsByIds(groupIds)).thenReturn(Map.of(groupId, group));
+        when(institutionClient.getById(unknownInstitutionId)).thenReturn(Optional.empty());
+        when(institutionClient.getById(institutionId)).thenReturn(Optional.of(institution));
+        when(groupClient.getById(groupId)).thenReturn(Optional.of(group));
+        when(groupClient.getById(unknownGroupId)).thenReturn(Optional.empty());
 
         ActivityTargetsData result = activityService.resolveTargets(institutionIds, groupIds);
 
@@ -3157,7 +3158,7 @@ class ActivityServiceImplTest {
         ActivityTargetsData result = activityService.resolveTargets(List.of(), List.of());
 
         assertEquals(ActivityTargetsData.empty(), result);
-        verifyNoInteractions(activityTargetClient);
+        verifyNoInteractions(institutionClient, groupClient);
       }
     }
 

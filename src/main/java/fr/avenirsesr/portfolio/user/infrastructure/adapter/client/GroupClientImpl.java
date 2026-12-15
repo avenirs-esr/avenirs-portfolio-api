@@ -1,6 +1,8 @@
 package fr.avenirsesr.portfolio.user.infrastructure.adapter.client;
 
 import fr.avenirsesr.portfolio.common.group.application.adapter.dto.GroupDTO;
+import fr.avenirsesr.portfolio.common.group.application.adapter.mapper.GroupDTOMapper;
+import fr.avenirsesr.portfolio.common.group.domain.data.GroupReadModel;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.user.domain.port.output.client.GroupClient;
 import java.util.Optional;
@@ -30,8 +32,8 @@ public class GroupClientImpl implements GroupClient {
 
   @Override
   @Cacheable(value = "groupById", key = "#id", unless = "#result == null")
-  public Optional<GroupDTO> getById(UUID id) {
-    return fetch(groupEndpoint + "/" + id, "group " + id);
+  public Optional<GroupReadModel> getById(UUID id) {
+    return fetch(groupEndpoint + "/" + id, "group " + id).map(GroupDTOMapper::toReadModel);
   }
 
   @Override
