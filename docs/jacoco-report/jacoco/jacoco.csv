@@ -60,9 +60,9 @@ avenirs-portfolio-api,fr.avenirsesr.portfolio.staff.activity.domain.service,Acti
 avenirs-portfolio-api,fr.avenirsesr.portfolio.staff.activity.domain.service,ActivityUserEntityAuthorizationReader,45,2,0,0,14,1,4,1,4,1
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.service,DeclaredActivityAssociationStrategy,0,333,0,14,0,95,0,34,0,27
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.service,DeclaredActivityServiceImpl.StudentActivityKey,0,9,0,0,0,1,0,1,0,1
-avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.service,FeedbackServiceImpl,32,870,4,62,9,228,5,58,1,28
+avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.service,FeedbackServiceImpl,32,1100,4,66,9,306,5,73,1,41
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.service,DeclaredActivityAssociationStrategy.AssociatedDeclaredActivity,0,12,0,0,0,1,0,1,0,1
-avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.service,DeclaredActivityServiceImpl,24,2057,12,148,6,578,13,168,1,100
+avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.service,DeclaredActivityServiceImpl,30,1805,14,144,7,492,15,151,1,86
 avenirs-portfolio-api,fr.avenirsesr.portfolio.file.domain.data,FileData,0,12,0,0,0,1,0,1,0,1
 avenirs-portfolio-api,fr.avenirsesr.portfolio.user.domain.port.output.client,StudentAccessScope,0,15,0,0,0,2,0,2,0,2
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.kit,TraceKitDownloadAdapter,0,71,0,6,0,12,0,8,0,5
@@ -109,7 +109,7 @@ avenirs-portfolio-api,fr.avenirsesr.portfolio.user.domain.data,CguAcceptanceData
 avenirs-portfolio-api,fr.avenirsesr.portfolio.user.domain.data,UserProfileLookupData,0,30,0,2,0,3,0,4,0,3
 avenirs-portfolio-api,fr.avenirsesr.portfolio.skill.domain.service,SkillSyncServiceImpl,12,480,8,36,2,103,9,32,1,18
 avenirs-portfolio-api,fr.avenirsesr.portfolio.skill.domain.service,SkillServiceImpl,0,76,0,0,0,21,0,7,0,7
-avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.application.adapter.controller,DeclaredActivityController,12,332,3,5,3,82,3,15,0,14
+avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.application.adapter.controller,DeclaredActivityController,12,330,3,5,3,81,3,15,0,14
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.application.adapter.controller,FeedbackController,0,326,0,0,0,74,0,13,0,13
 avenirs-portfolio-api,fr.avenirsesr.portfolio.skill.infrastructure.adapter.repository,NationalSkillDetailsDatabaseRepository,3,99,4,10,2,20,4,8,0,5
 avenirs-portfolio-api,fr.avenirsesr.portfolio.skill.infrastructure.adapter.repository,SkillDatabaseRepository,50,186,9,19,10,42,8,14,1,7
@@ -124,7 +124,7 @@ avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,SubDe
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,SubDeclaredActivityAssociationData,0,9,0,0,0,1,0,1,0,1
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,FeedbackData,0,36,0,0,0,1,0,1,0,1
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,FeedbackDashboardData,0,15,0,0,0,1,0,1,0,1
-avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,DeclaredActivityAssessmentDetailsData,0,15,0,0,0,1,0,1,0,1
+avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,DeclaredActivityAssessmentDetailsData,0,12,0,0,0,1,0,1,0,1
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,DeclaredActivityToAssessData,0,9,0,0,0,1,0,1,0,1
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,DeclaredActivityAssociationData,0,15,0,0,0,1,0,1,0,1
 avenirs-portfolio-api,fr.avenirsesr.portfolio.student.activity.domain.data,SubActivityAssociationsData,0,15,0,0,0,1,0,1,0,1
