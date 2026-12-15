@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DeclaredActivityServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-api</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.student.activity.domain.service</a> &gt; <span class="el_source">DeclaredActivityServiceImpl.java</span></div><h1>DeclaredActivityServiceImpl.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.student.activity.domain.service;
 
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_DESCRIPTION_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.requireNotBlankAndMaxLength;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.requireNotNull;
@@ -22,7 +23,6 @@ import fr.avenirsesr.portfolio.notification.domain.model.notification.Assessment
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
-import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityAssessmentException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityNotFoundException;
 import fr.avenirsesr.portfolio.staff.activity.domain.exception.ActivityUnpublishedException;
@@ -41,7 +41,6 @@ import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAsse
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.DeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.FeedbackData;
-import fr.avenirsesr.portfolio.student.activity.domain.data.SubActivityAssociationsData;
 import fr.avenirsesr.portfolio.student.activity.domain.data.SubDeclaredActivityDetailsData;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyExistException;
 import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivityAlreadyFinishedException;
@@ -55,20 +54,17 @@ import fr.avenirsesr.portfolio.student.activity.domain.exception.DeclaredActivit
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivityAssessment;
 import fr.avenirsesr.portfolio.student.activity.domain.model.Feedback;
-import fr.avenirsesr.portfolio.student.activity.domain.model.SubActivityAssociations;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EActivityAssessmentStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.DeclaredActivityService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.input.FeedbackService;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.DeclaredActivityRepository;
 import fr.avenirsesr.portfolio.student.activity.domain.port.output.repository.FeedbackRepository;
-import fr.avenirsesr.portfolio.student.association.domain.model.Association;
 import fr.avenirsesr.portfolio.student.association.domain.model.EAssociationType;
 import fr.avenirsesr.portfolio.student.association.domain.port.input.AssociationService;
 import fr.avenirsesr.portfolio.student.association.domain.utils.AssociationUtils;
 import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
 import fr.avenirsesr.portfolio.student.experience.domain.port.input.DeclaredExperienceService;
-import fr.avenirsesr.portfolio.student.skill.domain.data.SkillProgressDetails;
 import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
 import fr.avenirsesr.portfolio.student.skill.domain.port.input.SkillProgressService;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
@@ -85,11 +81,10 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-<span class="fc" id="L92">@Slf4j</span>
+<span class="fc" id="L87">@Slf4j</span>
 @AllArgsConstructor
 public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   private static final int MIN_ASSESSMENT_GRADE = 0;
@@ -115,17 +110,17 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
       List&lt;EDeclaredActivityStatus&gt; statuses,
       SortCriteria sortCriterias,
       Boolean isValorized) {
-<span class="fc" id="L118">    Student student = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L119">    var graph = FetchGraph.init().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
+<span class="fc" id="L113">    Student student = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L114">    var graph = FetchGraph.init().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
 
-<span class="fc" id="L121">    return declaredActivityRepository.findStudentActivitiesByProgressAndDate(</span>
+<span class="fc" id="L116">    return declaredActivityRepository.findStudentActivitiesByProgressAndDate(</span>
         student, keyword, thematics, statuses, sortCriterias, pageCriteria, isValorized, graph);
   }
 
   @Override
   public List&lt;DeclaredActivity&gt; getAllDeclaredActivitiesOf(Student student) {
-<span class="fc" id="L127">    var graph = FetchGraph.init().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
-<span class="fc" id="L128">    return declaredActivityRepository.findAllByStudent(student, graph);</span>
+<span class="fc" id="L122">    var graph = FetchGraph.init().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
+<span class="fc" id="L123">    return declaredActivityRepository.findAllByStudent(student, graph);</span>
   }
 
   @Override
@@ -135,1064 +130,908 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
       List&lt;EActivityAssessmentType&gt; types,
       PageCriteria pageCriteria) {
     var graph =
-<span class="fc" id="L138">        FetchGraph.init().add(&quot;student&quot;).fetch(&quot;user&quot;).root().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
+<span class="fc" id="L133">        FetchGraph.init().add(&quot;student&quot;).fetch(&quot;user&quot;).root().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
 
-<span class="fc" id="L140">    return declaredActivityRepository.findAllSubmittedForAssessmentBy(</span>
-<span class="fc" id="L141">        staff.getId(), statuses, types, pageCriteria, graph);</span>
+<span class="fc" id="L135">    return declaredActivityRepository.findAllSubmittedForAssessmentBy(</span>
+<span class="fc" id="L136">        staff.getId(), statuses, types, pageCriteria, graph);</span>
   }
 
   @Override
   public Optional&lt;DeclaredActivity&gt; getByActivity(Activity activity) {
-<span class="fc" id="L146">    Student student = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L147">    return declaredActivityRepository.findByActivity(student, activity);</span>
+<span class="fc" id="L141">    Student student = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L142">    return declaredActivityRepository.findByActivity(student, activity);</span>
   }
 
   @Override
   public Map&lt;UUID, DeclaredActivity&gt; getMainDeclaredActivitiesOf(
       List&lt;DeclaredActivity&gt; declaredActivities) {
-<span class="fc" id="L153">    var mainKeyBySubDeclaredActivityId =</span>
-<span class="fc" id="L154">        declaredActivities.stream()</span>
-<span class="fc" id="L155">            .filter(DeclaredActivity::isSubDeclaredActivity)</span>
-<span class="fc" id="L156">            .collect(</span>
-<span class="fc" id="L157">                Collectors.toMap(</span>
+<span class="fc" id="L148">    var mainKeyBySubDeclaredActivityId =</span>
+<span class="fc" id="L149">        declaredActivities.stream()</span>
+<span class="fc" id="L150">            .filter(DeclaredActivity::isSubDeclaredActivity)</span>
+<span class="fc" id="L151">            .collect(</span>
+<span class="fc" id="L152">                Collectors.toMap(</span>
                     DeclaredActivity::getId,
                     DeclaredActivityServiceImpl::mainKeyOf,
-<span class="nc" id="L160">                    (first, second) -&gt; first));</span>
-<span class="fc bfc" id="L161" title="All 2 branches covered.">    if (mainKeyBySubDeclaredActivityId.isEmpty()) {</span>
-<span class="fc" id="L162">      return Map.of();</span>
+<span class="nc" id="L155">                    (first, second) -&gt; first));</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">    if (mainKeyBySubDeclaredActivityId.isEmpty()) {</span>
+<span class="fc" id="L157">      return Map.of();</span>
     }
 
-<span class="fc" id="L165">    var mainDeclaredActivityByKey =</span>
+<span class="fc" id="L160">    var mainDeclaredActivityByKey =</span>
         declaredActivityRepository
-<span class="fc" id="L167">            .findAllByStudentIdsAndActivityIds(</span>
-<span class="fc" id="L168">                mainKeyBySubDeclaredActivityId.values().stream()</span>
-<span class="fc" id="L169">                    .map(StudentActivityKey::studentId)</span>
-<span class="fc" id="L170">                    .collect(Collectors.toSet()),</span>
-<span class="fc" id="L171">                mainKeyBySubDeclaredActivityId.values().stream()</span>
-<span class="fc" id="L172">                    .map(StudentActivityKey::activityId)</span>
-<span class="fc" id="L173">                    .collect(Collectors.toSet()),</span>
-<span class="fc" id="L174">                enrolledStudentGraph())</span>
-<span class="fc" id="L175">            .stream()</span>
-<span class="fc" id="L176">            .collect(Collectors.toMap(DeclaredActivityServiceImpl::keyOf, Function.identity()));</span>
+<span class="fc" id="L162">            .findAllByStudentIdsAndActivityIds(</span>
+<span class="fc" id="L163">                mainKeyBySubDeclaredActivityId.values().stream()</span>
+<span class="fc" id="L164">                    .map(StudentActivityKey::studentId)</span>
+<span class="fc" id="L165">                    .collect(Collectors.toSet()),</span>
+<span class="fc" id="L166">                mainKeyBySubDeclaredActivityId.values().stream()</span>
+<span class="fc" id="L167">                    .map(StudentActivityKey::activityId)</span>
+<span class="fc" id="L168">                    .collect(Collectors.toSet()),</span>
+<span class="fc" id="L169">                enrolledStudentGraph())</span>
+<span class="fc" id="L170">            .stream()</span>
+<span class="fc" id="L171">            .collect(Collectors.toMap(DeclaredActivityServiceImpl::keyOf, Function.identity()));</span>
 
-<span class="fc" id="L178">    return mainKeyBySubDeclaredActivityId.entrySet().stream()</span>
-<span class="fc" id="L179">        .filter(entry -&gt; mainDeclaredActivityByKey.containsKey(entry.getValue()))</span>
-<span class="fc" id="L180">        .collect(</span>
-<span class="fc" id="L181">            Collectors.toMap(</span>
-<span class="fc" id="L182">                Map.Entry::getKey, entry -&gt; mainDeclaredActivityByKey.get(entry.getValue())));</span>
+<span class="fc" id="L173">    return mainKeyBySubDeclaredActivityId.entrySet().stream()</span>
+<span class="fc" id="L174">        .filter(entry -&gt; mainDeclaredActivityByKey.containsKey(entry.getValue()))</span>
+<span class="fc" id="L175">        .collect(</span>
+<span class="fc" id="L176">            Collectors.toMap(</span>
+<span class="fc" id="L177">                Map.Entry::getKey, entry -&gt; mainDeclaredActivityByKey.get(entry.getValue())));</span>
   }
 
   private static StudentActivityKey keyOf(DeclaredActivity declaredActivity) {
-<span class="fc" id="L186">    return new StudentActivityKey(</span>
-<span class="fc" id="L187">        declaredActivity.getStudent().getId(), declaredActivity.getActivity().getId());</span>
+<span class="fc" id="L181">    return new StudentActivityKey(</span>
+<span class="fc" id="L182">        declaredActivity.getStudent().getId(), declaredActivity.getActivity().getId());</span>
   }
 
   private static StudentActivityKey mainKeyOf(DeclaredActivity subDeclaredActivity) {
-<span class="fc" id="L191">    return new StudentActivityKey(</span>
-<span class="fc" id="L192">        subDeclaredActivity.getStudent().getId(),</span>
-<span class="fc" id="L193">        subDeclaredActivity.getActivity().getMainActivityId().orElseThrow());</span>
+<span class="fc" id="L186">    return new StudentActivityKey(</span>
+<span class="fc" id="L187">        subDeclaredActivity.getStudent().getId(),</span>
+<span class="fc" id="L188">        subDeclaredActivity.getActivity().getMainActivityId().orElseThrow());</span>
   }
 
-<span class="fc" id="L196">  private record StudentActivityKey(UUID studentId, UUID activityId) {}</span>
+<span class="fc" id="L191">  private record StudentActivityKey(UUID studentId, UUID activityId) {}</span>
 
   @Override
   public Map&lt;UUID, List&lt;DeclaredActivity&gt;&gt; getSubDeclaredActivitiesOf(
       List&lt;DeclaredActivity&gt; mainDeclaredActivities) {
-<span class="fc bfc" id="L201" title="All 2 branches covered.">    if (mainDeclaredActivities.isEmpty()) {</span>
-<span class="fc" id="L202">      return Map.of();</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">    if (mainDeclaredActivities.isEmpty()) {</span>
+<span class="fc" id="L197">      return Map.of();</span>
     }
 
-<span class="fc" id="L205">    var mainActivityIds =</span>
-<span class="fc" id="L206">        mainDeclaredActivities.stream()</span>
-<span class="fc" id="L207">            .map(mainDeclaredActivity -&gt; mainDeclaredActivity.getActivity().getId())</span>
-<span class="fc" id="L208">            .toList();</span>
-<span class="fc" id="L209">    var subDeclaredActivitiesByMainActivityId =</span>
+<span class="fc" id="L200">    var mainActivityIds =</span>
+<span class="fc" id="L201">        mainDeclaredActivities.stream()</span>
+<span class="fc" id="L202">            .map(mainDeclaredActivity -&gt; mainDeclaredActivity.getActivity().getId())</span>
+<span class="fc" id="L203">            .toList();</span>
+<span class="fc" id="L204">    var subDeclaredActivitiesByMainActivityId =</span>
         declaredActivityRepository
-<span class="fc" id="L211">            .findAllByStudentAndMainActivityIds(</span>
-<span class="fc" id="L212">                loggedInUserService.getLoggedInStudent(),</span>
+<span class="fc" id="L206">            .findAllByStudentAndMainActivityIds(</span>
+<span class="fc" id="L207">                loggedInUserService.getLoggedInStudent(),</span>
                 mainActivityIds,
-<span class="fc" id="L214">                FetchGraph.init().fetch(&quot;activity&quot;))</span>
-<span class="fc" id="L215">            .stream()</span>
-<span class="fc" id="L216">            .collect(</span>
-<span class="fc" id="L217">                Collectors.groupingBy(</span>
+<span class="fc" id="L209">                FetchGraph.init().fetch(&quot;activity&quot;))</span>
+<span class="fc" id="L210">            .stream()</span>
+<span class="fc" id="L211">            .collect(</span>
+<span class="fc" id="L212">                Collectors.groupingBy(</span>
                     subDeclaredActivity -&gt;
-<span class="fc" id="L219">                        subDeclaredActivity.getActivity().getMainActivityId().orElseThrow()));</span>
+<span class="fc" id="L214">                        subDeclaredActivity.getActivity().getMainActivityId().orElseThrow()));</span>
 
-<span class="fc" id="L221">    return mainDeclaredActivities.stream()</span>
-<span class="fc" id="L222">        .collect(</span>
-<span class="fc" id="L223">            Collectors.toMap(</span>
+<span class="fc" id="L216">    return mainDeclaredActivities.stream()</span>
+<span class="fc" id="L217">        .collect(</span>
+<span class="fc" id="L218">            Collectors.toMap(</span>
                 DeclaredActivity::getId,
                 mainDeclaredActivity -&gt;
-<span class="fc" id="L226">                    orderedSubDeclaredActivities(</span>
-<span class="fc" id="L227">                        mainDeclaredActivity.getActivity().getId(),</span>
-<span class="fc" id="L228">                        subDeclaredActivitiesByMainActivityId.getOrDefault(</span>
-<span class="fc" id="L229">                            mainDeclaredActivity.getActivity().getId(), List.of()))));</span>
+<span class="fc" id="L221">                    orderedSubDeclaredActivities(</span>
+<span class="fc" id="L222">                        mainDeclaredActivity.getActivity().getId(),</span>
+<span class="fc" id="L223">                        subDeclaredActivitiesByMainActivityId.getOrDefault(</span>
+<span class="fc" id="L224">                            mainDeclaredActivity.getActivity().getId(), List.of()))));</span>
   }
 
   private static List&lt;DeclaredActivity&gt; orderedSubDeclaredActivities(
       UUID mainActivityId, List&lt;DeclaredActivity&gt; subDeclaredActivities) {
-<span class="fc" id="L234">    var subDeclaredActivityByActivityId =</span>
-<span class="fc" id="L235">        subDeclaredActivities.stream()</span>
-<span class="fc" id="L236">            .collect(</span>
-<span class="fc" id="L237">                Collectors.toMap(</span>
-<span class="fc" id="L238">                    subDeclaredActivity -&gt; subDeclaredActivity.getActivity().getId(),</span>
-<span class="fc" id="L239">                    Function.identity()));</span>
+<span class="fc" id="L229">    var subDeclaredActivityByActivityId =</span>
+<span class="fc" id="L230">        subDeclaredActivities.stream()</span>
+<span class="fc" id="L231">            .collect(</span>
+<span class="fc" id="L232">                Collectors.toMap(</span>
+<span class="fc" id="L233">                    subDeclaredActivity -&gt; subDeclaredActivity.getActivity().getId(),</span>
+<span class="fc" id="L234">                    Function.identity()));</span>
 
-<span class="fc" id="L241">    return ActivityNode.orderedFrom(</span>
+<span class="fc" id="L236">    return ActivityNode.orderedFrom(</span>
             mainActivityId,
-<span class="fc" id="L243">            subDeclaredActivities.stream().map(DeclaredActivity::getActivity).toList())</span>
-<span class="fc" id="L244">        .stream()</span>
-<span class="fc" id="L245">        .map(subActivity -&gt; subDeclaredActivityByActivityId.get(subActivity.getId()))</span>
-<span class="fc" id="L246">        .toList();</span>
-  }
-
-  @Override
-  public List&lt;SubActivityAssociations&gt; getSubAssociationsOf(DeclaredActivity mainDeclaredActivity) {
-<span class="fc" id="L251">    var mainActivityId = mainDeclaredActivity.getActivity().getId();</span>
-<span class="fc" id="L252">    List&lt;DeclaredActivity&gt; subDeclaredActivities =</span>
-<span class="fc" id="L253">        orderedSubDeclaredActivities(</span>
-            mainActivityId,
-<span class="fc" id="L255">            declaredActivityRepository.findAllByStudentAndMainActivityIds(</span>
-<span class="fc" id="L256">                mainDeclaredActivity.getStudent(),</span>
-<span class="fc" id="L257">                List.of(mainActivityId),</span>
-<span class="fc" id="L258">                FetchGraph.init().fetch(&quot;activity&quot;)));</span>
-<span class="fc bfc" id="L259" title="All 2 branches covered.">    if (subDeclaredActivities.isEmpty()) {</span>
-<span class="fc" id="L260">      return List.of();</span>
-    }
-
-<span class="fc" id="L263">    var allAssociations =</span>
-<span class="fc" id="L264">        associationService.getAllOf(</span>
-<span class="fc" id="L265">            subDeclaredActivities.stream().map(DeclaredActivity::getId).toList(),</span>
-            DeclaredActivity.class,
-<span class="fc" id="L267">            List.of(</span>
-                EAssociationType.DECLARED_ACTIVITY_TRACE,
-                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
-                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE));
-
-<span class="fc" id="L272">    List&lt;Trace&gt; traces =</span>
-<span class="fc" id="L273">        traceService.findAllTracesById(</span>
-<span class="fc" id="L274">            AssociationUtils.getIdsOf(</span>
-                allAssociations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class));
-<span class="fc" id="L276">    List&lt;SkillProgress&gt; skillProgresses =</span>
-<span class="fc" id="L277">        skillProgressService.findAllSkillProgressesByIds(</span>
-<span class="fc" id="L278">            AssociationUtils.getIdsOf(</span>
-                allAssociations,
-                EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
-                SkillProgress.class));
-<span class="fc" id="L282">    List&lt;DeclaredExperience&gt; declaredExperiences =</span>
-<span class="fc" id="L283">        declaredExperienceService.findAllByIds(</span>
-<span class="fc" id="L284">            AssociationUtils.getIdsOf(</span>
-                allAssociations,
-                EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
-                DeclaredExperience.class));
-
-<span class="fc" id="L289">    return subDeclaredActivities.stream()</span>
-<span class="fc" id="L290">        .map(</span>
-            subDeclaredActivity -&gt; {
-<span class="fc" id="L292">              var associations = associationsOf(subDeclaredActivity, allAssociations);</span>
-<span class="fc" id="L293">              return SubActivityAssociations.create(</span>
-<span class="fc" id="L294">                  subDeclaredActivity.getActivity().getId(),</span>
-<span class="fc" id="L295">                  elementsOf(</span>
-                      traces,
-                      Trace::getId,
-<span class="fc" id="L298">                      AssociationUtils.getIdsOf(</span>
-                          associations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class)),
-<span class="fc" id="L300">                  elementsOf(</span>
-                      skillProgresses,
-                      SkillProgress::getId,
-<span class="fc" id="L303">                      AssociationUtils.getIdsOf(</span>
-                          associations,
-                          EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
-                          SkillProgress.class)),
-<span class="fc" id="L307">                  elementsOf(</span>
-                      declaredExperiences,
-                      DeclaredExperience::getId,
-<span class="fc" id="L310">                      AssociationUtils.getIdsOf(</span>
-                          associations,
-                          EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
-                          DeclaredExperience.class)));
-            })
-<span class="fc" id="L315">        .toList();</span>
-  }
-
-  private static List&lt;Association&gt; associationsOf(
-      DeclaredActivity declaredActivity, List&lt;Association&gt; associations) {
-<span class="fc" id="L320">    return associations.stream()</span>
-<span class="fc" id="L321">        .filter(</span>
-            association -&gt;
-<span class="fc" id="L323">                declaredActivity</span>
-<span class="fc" id="L324">                    .getId()</span>
-<span class="fc" id="L325">                    .equals(</span>
-                        association
-<span class="fc" id="L327">                            .getAssociationType()</span>
-<span class="fc" id="L328">                            .idExtractorFor(DeclaredActivity.class)</span>
-<span class="fc" id="L329">                            .apply(association)))</span>
-<span class="fc" id="L330">        .toList();</span>
-  }
-
-  private static &lt;T&gt; List&lt;T&gt; elementsOf(List&lt;T&gt; elements, Function&lt;T, UUID&gt; idOf, List&lt;UUID&gt; ids) {
-<span class="fc" id="L334">    return elements.stream().filter(element -&gt; ids.contains(idOf.apply(element))).toList();</span>
-  }
-
-  @Override
-  public DeclaredActivityAssociationsData getAssociationsDetails(
-      List&lt;Trace&gt; traces,
-      List&lt;SkillProgress&gt; skillProgresses,
-      List&lt;DeclaredExperience&gt; declaredExperiences,
-      List&lt;SubActivityAssociations&gt; subAssociations,
-      List&lt;SubActivityOverviewData&gt; subActivities) {
-<span class="fc" id="L344">    var subAssociationsBySubActivityId =</span>
-<span class="fc" id="L345">        subAssociations.stream()</span>
-<span class="fc" id="L346">            .collect(</span>
-<span class="fc" id="L347">                Collectors.toMap(SubActivityAssociations::getSubActivityId, Function.identity()));</span>
-<span class="fc" id="L348">    var orderedSubAssociations =</span>
-<span class="fc" id="L349">        subActivities.stream()</span>
-<span class="fc" id="L350">            .map(</span>
-                subActivity -&gt;
-<span class="fc" id="L352">                    subAssociationsBySubActivityId.getOrDefault(</span>
-<span class="fc" id="L353">                        subActivity.id(), SubActivityAssociations.empty(subActivity.id())))</span>
-<span class="fc" id="L354">            .toList();</span>
-
-<span class="fc" id="L356">    var skillProgressDetails =</span>
-<span class="fc" id="L357">        enrichSkillProgresses(</span>
-<span class="fc" id="L358">            Stream.concat(</span>
-<span class="fc" id="L359">                    Stream.of(skillProgresses),</span>
-<span class="fc" id="L360">                    orderedSubAssociations.stream()</span>
-<span class="fc" id="L361">                        .map(SubActivityAssociations::getSkillProgresses))</span>
-<span class="fc" id="L362">                .flatMap(List::stream)</span>
-<span class="fc" id="L363">                .toList());</span>
-<span class="fc" id="L364">    var skillProgressDetailsById =</span>
-<span class="fc" id="L365">        skillProgressDetails.stream()</span>
-<span class="fc" id="L366">            .collect(</span>
-<span class="fc" id="L367">                Collectors.toMap(</span>
-<span class="fc" id="L368">                    details -&gt; details.skillProgress().getId(),</span>
-<span class="fc" id="L369">                    Function.identity(),</span>
-<span class="fc" id="L370">                    (first, second) -&gt; first));</span>
-
-<span class="fc" id="L372">    return new DeclaredActivityAssociationsData(</span>
-        traces,
-<span class="fc" id="L374">        detailsOf(skillProgresses, skillProgressDetailsById),</span>
-        declaredExperiences,
-<span class="fc" id="L376">        orderedSubAssociations.stream()</span>
-<span class="fc" id="L377">            .map(</span>
-                subAssociation -&gt;
-<span class="fc" id="L379">                    new SubActivityAssociationsData(</span>
-<span class="fc" id="L380">                        subAssociation.getSubActivityId(),</span>
-<span class="fc" id="L381">                        subAssociation.getTraces(),</span>
-<span class="fc" id="L382">                        detailsOf(subAssociation.getSkillProgresses(), skillProgressDetailsById),</span>
-<span class="fc" id="L383">                        subAssociation.getDeclaredExperiences()))</span>
-<span class="fc" id="L384">            .toList());</span>
-  }
-
-  private static List&lt;SkillProgressDetails&gt; detailsOf(
-      List&lt;SkillProgress&gt; skillProgresses, Map&lt;UUID, SkillProgressDetails&gt; detailsById) {
-<span class="fc" id="L389">    return skillProgresses.stream()</span>
-<span class="fc" id="L390">        .map(skillProgress -&gt; detailsById.get(skillProgress.getId()))</span>
-<span class="fc" id="L391">        .toList();</span>
-  }
-
-  private List&lt;SkillProgressDetails&gt; enrichSkillProgresses(List&lt;SkillProgress&gt; skillProgresses) {
-<span class="fc bfc" id="L395" title="All 2 branches covered.">    return skillProgresses.isEmpty()</span>
-<span class="fc" id="L396">        ? List.of()</span>
-<span class="fc" id="L397">        : skillProgressService.getSkillProgressDetails(skillProgresses);</span>
+<span class="fc" id="L238">            subDeclaredActivities.stream().map(DeclaredActivity::getActivity).toList())</span>
+<span class="fc" id="L239">        .stream()</span>
+<span class="fc" id="L240">        .map(subActivity -&gt; subDeclaredActivityByActivityId.get(subActivity.getId()))</span>
+<span class="fc" id="L241">        .toList();</span>
   }
 
   @Override
   public DeclaredActivity subscribe(UUID activityId, LocalDate startDate, LocalDate endDate) {
-<span class="fc" id="L402">    return subscribe(UUID.randomUUID(), activityId, startDate, endDate);</span>
+<span class="fc" id="L246">    return subscribe(UUID.randomUUID(), activityId, startDate, endDate);</span>
   }
 
   @Override
   public DeclaredActivity subscribe(
       UUID declaredActivityId, UUID activityId, LocalDate startDate, LocalDate endDate) {
-<span class="fc" id="L408">    Student student = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L409">    Activity activity = activityService.getActivityById(activityId);</span>
+<span class="fc" id="L252">    Student student = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L253">    Activity activity = activityService.getActivityById(activityId);</span>
 
-<span class="fc bfc" id="L411" title="All 2 branches covered.">    if (activity.isSubActivity()) {</span>
-<span class="fc" id="L412">      throw new SubActivityOperationNotAllowedException();</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">    if (activity.isSubActivity()) {</span>
+<span class="fc" id="L256">      throw new SubActivityOperationNotAllowedException();</span>
     }
 
-<span class="fc bfc" id="L415" title="All 2 branches covered.">    if (activity.getStatus() == EActivityStatus.UNPUBLISHED) {</span>
-<span class="fc" id="L416">      throw new ActivityUnpublishedException();</span>
+<span class="fc bfc" id="L259" title="All 2 branches covered.">    if (activity.getStatus() == EActivityStatus.UNPUBLISHED) {</span>
+<span class="fc" id="L260">      throw new ActivityUnpublishedException();</span>
     }
 
-<span class="fc" id="L419">    validateActivityDates(startDate, endDate, Instant.now());</span>
+<span class="fc" id="L263">    validateActivityDates(startDate, endDate, Instant.now());</span>
 
-<span class="fc" id="L421">    var existingDeclaredActivity = declaredActivityRepository.findByActivity(student, activity);</span>
-<span class="fc bfc" id="L422" title="All 4 branches covered.">    if (existingDeclaredActivity.filter(da -&gt; !da.isUnsubscribed()).isPresent()) {</span>
-<span class="fc" id="L423">      throw new DeclaredActivityAlreadyExistException();</span>
+<span class="fc" id="L265">    var existingDeclaredActivity = declaredActivityRepository.findByActivity(student, activity);</span>
+<span class="fc bfc" id="L266" title="All 4 branches covered.">    if (existingDeclaredActivity.filter(da -&gt; !da.isUnsubscribed()).isPresent()) {</span>
+<span class="fc" id="L267">      throw new DeclaredActivityAlreadyExistException();</span>
     }
 
-<span class="fc" id="L426">    var declaredActivity =</span>
-<span class="fc" id="L427">        existingDeclaredActivity.orElse(</span>
-<span class="fc" id="L428">            DeclaredActivity.create(</span>
+<span class="fc" id="L270">    var declaredActivity =</span>
+<span class="fc" id="L271">        existingDeclaredActivity.orElse(</span>
+<span class="fc" id="L272">            DeclaredActivity.create(</span>
                 declaredActivityId, student, activity, null, null, startDate, endDate, null));
 
-<span class="fc" id="L431">    declaredActivity.setUnsubscribedAt(null);</span>
-<span class="fc" id="L432">    declaredActivity.setStartDate(startDate);</span>
-<span class="fc" id="L433">    declaredActivity.setEndDate(endDate);</span>
+<span class="fc" id="L275">    declaredActivity.setUnsubscribedAt(null);</span>
+<span class="fc" id="L276">    declaredActivity.setStartDate(startDate);</span>
+<span class="fc" id="L277">    declaredActivity.setEndDate(endDate);</span>
 
-<span class="fc" id="L435">    var savedDeclaredActivity = declaredActivityRepository.save(declaredActivity);</span>
-<span class="fc" id="L436">    createMissingSubDeclaredActivitiesOf(declaredActivity);</span>
-<span class="fc" id="L437">    return savedDeclaredActivity;</span>
+<span class="fc" id="L279">    var savedDeclaredActivity = declaredActivityRepository.save(declaredActivity);</span>
+<span class="fc" id="L280">    createMissingSubDeclaredActivitiesOf(declaredActivity);</span>
+<span class="fc" id="L281">    return savedDeclaredActivity;</span>
   }
 
   private void createMissingSubDeclaredActivitiesOf(DeclaredActivity mainDeclaredActivity) {
-<span class="fc" id="L441">    var mainActivityId = mainDeclaredActivity.getActivity().getId();</span>
-<span class="fc" id="L442">    var subActivities = activityService.getSubActivitiesOf(mainActivityId);</span>
-<span class="fc bfc" id="L443" title="All 2 branches covered.">    if (subActivities.isEmpty()) {</span>
-<span class="fc" id="L444">      return;</span>
+<span class="fc" id="L285">    var mainActivityId = mainDeclaredActivity.getActivity().getId();</span>
+<span class="fc" id="L286">    var subActivities = activityService.getSubActivitiesOf(mainActivityId);</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">    if (subActivities.isEmpty()) {</span>
+<span class="fc" id="L288">      return;</span>
     }
 
-<span class="fc" id="L447">    createMissingSubDeclaredActivities(</span>
-<span class="fc" id="L448">        List.of(mainDeclaredActivity),</span>
+<span class="fc" id="L291">    createMissingSubDeclaredActivities(</span>
+<span class="fc" id="L292">        List.of(mainDeclaredActivity),</span>
         subActivities,
-<span class="fc" id="L450">        declaredActivityRepository.findAllByStudentAndMainActivityIds(</span>
-<span class="fc" id="L451">            mainDeclaredActivity.getStudent(), List.of(mainActivityId), enrolledStudentGraph()));</span>
-<span class="fc" id="L452">  }</span>
+<span class="fc" id="L294">        declaredActivityRepository.findAllByStudentAndMainActivityIds(</span>
+<span class="fc" id="L295">            mainDeclaredActivity.getStudent(), List.of(mainActivityId), enrolledStudentGraph()));</span>
+<span class="fc" id="L296">  }</span>
 
   @Override
   public void unsubscribeMultiple(List&lt;UUID&gt; activityIds) {
-<span class="fc" id="L456">    Student student = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L300">    Student student = loggedInUserService.getLoggedInStudent();</span>
 
-<span class="fc" id="L458">    List&lt;DeclaredActivity&gt; declaredActivities =</span>
-<span class="fc" id="L459">        declaredActivityRepository.findAllByActivityIdAndStudent(</span>
+<span class="fc" id="L302">    List&lt;DeclaredActivity&gt; declaredActivities =</span>
+<span class="fc" id="L303">        declaredActivityRepository.findAllByActivityIdAndStudent(</span>
             activityIds,
             student,
-<span class="fc" id="L462">            FetchGraph.init().add(&quot;activity&quot;).fetch(&quot;author&quot;).root().add(&quot;student&quot;).fetch(&quot;user&quot;));</span>
+<span class="fc" id="L306">            FetchGraph.init().add(&quot;activity&quot;).fetch(&quot;author&quot;).root().add(&quot;student&quot;).fetch(&quot;user&quot;));</span>
 
-<span class="fc" id="L464">    if (!declaredActivities.stream()</span>
-<span class="fc" id="L465">        .map(declaredActivity -&gt; declaredActivity.getActivity().getId())</span>
-<span class="fc" id="L466">        .collect(Collectors.toSet())</span>
-<span class="fc bfc" id="L467" title="All 2 branches covered.">        .containsAll(activityIds)) {</span>
-<span class="fc" id="L468">      throw new DeclaredActivityNotFoundException();</span>
+<span class="fc" id="L308">    if (!declaredActivities.stream()</span>
+<span class="fc" id="L309">        .map(declaredActivity -&gt; declaredActivity.getActivity().getId())</span>
+<span class="fc" id="L310">        .collect(Collectors.toSet())</span>
+<span class="fc bfc" id="L311" title="All 2 branches covered.">        .containsAll(activityIds)) {</span>
+<span class="fc" id="L312">      throw new DeclaredActivityNotFoundException();</span>
     }
 
-<span class="fc" id="L471">    var activitiesToUnsubscribe =</span>
-<span class="fc" id="L472">        declaredActivities.stream()</span>
-<span class="fc bfc" id="L473" title="All 2 branches covered.">            .filter(declaredActivity -&gt; !declaredActivity.isUnsubscribed())</span>
-<span class="fc" id="L474">            .toList();</span>
+<span class="fc" id="L315">    var activitiesToUnsubscribe =</span>
+<span class="fc" id="L316">        declaredActivities.stream()</span>
+<span class="fc bfc" id="L317" title="All 2 branches covered.">            .filter(declaredActivity -&gt; !declaredActivity.isUnsubscribed())</span>
+<span class="fc" id="L318">            .toList();</span>
 
-<span class="fc bfc" id="L476" title="All 2 branches covered.">    if (activitiesToUnsubscribe.isEmpty()) {</span>
-<span class="fc" id="L477">      return;</span>
+<span class="fc bfc" id="L320" title="All 2 branches covered.">    if (activitiesToUnsubscribe.isEmpty()) {</span>
+<span class="fc" id="L321">      return;</span>
     }
 
-<span class="fc" id="L480">    feedbackService.deletePendingFeedbacks(</span>
-<span class="fc" id="L481">        activitiesToUnsubscribe.stream().map(DeclaredActivity::getId).toList());</span>
+<span class="fc" id="L324">    feedbackService.deletePendingFeedbacks(</span>
+<span class="fc" id="L325">        activitiesToUnsubscribe.stream().map(DeclaredActivity::getId).toList());</span>
 
-<span class="fc" id="L483">    var unsubscribedAt = Instant.now();</span>
-<span class="fc" id="L484">    activitiesToUnsubscribe.forEach(</span>
-<span class="fc" id="L485">        declaredActivity -&gt; declaredActivity.unsubscribe(unsubscribedAt));</span>
+<span class="fc" id="L327">    var unsubscribedAt = Instant.now();</span>
+<span class="fc" id="L328">    activitiesToUnsubscribe.forEach(</span>
+<span class="fc" id="L329">        declaredActivity -&gt; declaredActivity.unsubscribe(unsubscribedAt));</span>
 
-<span class="fc" id="L487">    declaredActivityRepository.saveAll(activitiesToUnsubscribe);</span>
-<span class="fc" id="L488">  }</span>
+<span class="fc" id="L331">    declaredActivityRepository.saveAll(activitiesToUnsubscribe);</span>
+<span class="fc" id="L332">  }</span>
 
   @Override
   public void finish(UUID declaredActivityId) {
-<span class="fc" id="L492">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
+<span class="fc" id="L336">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
 
-<span class="fc bfc" id="L494" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
-<span class="fc" id="L495">      throw new DeclaredActivityUnsubscribedException();</span>
+<span class="fc bfc" id="L338" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
+<span class="fc" id="L339">      throw new DeclaredActivityUnsubscribedException();</span>
     }
 
-<span class="fc bfc" id="L498" title="All 2 branches covered.">    if (declaredActivity.getStartedAt().isEmpty()) {</span>
-<span class="fc" id="L499">      throw new DeclaredActivityHasNotStartedException();</span>
+<span class="fc bfc" id="L342" title="All 2 branches covered.">    if (declaredActivity.getStartedAt().isEmpty()) {</span>
+<span class="fc" id="L343">      throw new DeclaredActivityHasNotStartedException();</span>
     }
 
-<span class="fc bfc" id="L502" title="All 2 branches covered.">    if (declaredActivity.getFinishedAt().isPresent()) {</span>
-<span class="fc" id="L503">      throw new DeclaredActivityAlreadyFinishedException();</span>
+<span class="fc bfc" id="L346" title="All 2 branches covered.">    if (declaredActivity.getFinishedAt().isPresent()) {</span>
+<span class="fc" id="L347">      throw new DeclaredActivityAlreadyFinishedException();</span>
     }
 
-<span class="fc" id="L506">    declaredActivity.setFinishedAt(Instant.now());</span>
+<span class="fc" id="L350">    declaredActivity.setFinishedAt(Instant.now());</span>
 
-<span class="fc" id="L508">    declaredActivityRepository.save(declaredActivity);</span>
-<span class="fc" id="L509">  }</span>
+<span class="fc" id="L352">    declaredActivityRepository.save(declaredActivity);</span>
+<span class="fc" id="L353">  }</span>
 
   @Override
   public void submitForAssessment(UUID declaredActivityId) {
-<span class="fc" id="L513">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
+<span class="fc" id="L357">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
 
-<span class="fc bfc" id="L515" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
-<span class="fc" id="L516">      throw new DeclaredActivityUnsubscribedException();</span>
+<span class="fc bfc" id="L359" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
+<span class="fc" id="L360">      throw new DeclaredActivityUnsubscribedException();</span>
     }
 
-<span class="fc bfc" id="L519" title="All 2 branches covered.">    if (!getDeclaredActivityStatus(declaredActivity).isOngoing()) {</span>
-<span class="fc" id="L520">      throw new DeclaredActivityLockedException();</span>
+<span class="fc bfc" id="L363" title="All 2 branches covered.">    if (!getDeclaredActivityStatus(declaredActivity).isOngoing()) {</span>
+<span class="fc" id="L364">      throw new DeclaredActivityLockedException();</span>
     }
 
-<span class="fc" id="L523">    if (declaredActivity</span>
-<span class="fc" id="L524">        .getActivity()</span>
-<span class="fc" id="L525">        .getAssessment()</span>
-<span class="fc bfc" id="L526" title="All 2 branches covered.">        .filter(assessment -&gt; !assessment.isEmpty())</span>
-<span class="fc bfc" id="L527" title="All 2 branches covered.">        .isEmpty()) {</span>
-<span class="fc" id="L528">      throw new ActivityAssessmentException(&quot;The activity does not expect an assessment&quot;);</span>
+<span class="fc" id="L367">    if (declaredActivity</span>
+<span class="fc" id="L368">        .getActivity()</span>
+<span class="fc" id="L369">        .getAssessment()</span>
+<span class="fc bfc" id="L370" title="All 2 branches covered.">        .filter(assessment -&gt; !assessment.isEmpty())</span>
+<span class="fc bfc" id="L371" title="All 2 branches covered.">        .isEmpty()) {</span>
+<span class="fc" id="L372">      throw new ActivityAssessmentException(&quot;The activity does not expect an assessment&quot;);</span>
     }
 
-<span class="fc" id="L531">    var requestedAt = Instant.now();</span>
-<span class="fc" id="L532">    declaredActivity.setSubmittedAt(requestedAt);</span>
-<span class="fc" id="L533">    declaredActivity.setAssessment(DeclaredActivityAssessment.requested(requestedAt));</span>
-<span class="fc" id="L534">    declaredActivityRepository.save(declaredActivity);</span>
+<span class="fc" id="L375">    var requestedAt = Instant.now();</span>
+<span class="fc" id="L376">    declaredActivity.setSubmittedAt(requestedAt);</span>
+<span class="fc" id="L377">    declaredActivity.setAssessment(DeclaredActivityAssessment.requested(requestedAt));</span>
+<span class="fc" id="L378">    declaredActivityRepository.save(declaredActivity);</span>
 
-<span class="fc" id="L536">    notificationService.notifyAll(</span>
+<span class="fc" id="L380">    notificationService.notifyAll(</span>
         activityAuthorizationService
-<span class="fc" id="L538">            .getStaffsWithRight(declaredActivity.getActivity().getId(), EActivityRight.EVALUATION)</span>
-<span class="fc" id="L539">            .stream()</span>
-<span class="fc" id="L540">            .map(staff -&gt; new AssessmentRequestNotification(staff.getUser(), declaredActivity))</span>
-<span class="fc" id="L541">            .toList());</span>
-<span class="fc" id="L542">  }</span>
+<span class="fc" id="L382">            .getStaffsWithRight(declaredActivity.getActivity().getId(), EActivityRight.EVALUATION)</span>
+<span class="fc" id="L383">            .stream()</span>
+<span class="fc" id="L384">            .map(staff -&gt; new AssessmentRequestNotification(staff.getUser(), declaredActivity))</span>
+<span class="fc" id="L385">            .toList());</span>
+<span class="fc" id="L386">  }</span>
 
   @Override
   public void updateReflection(UUID declaredActivityId, String reflection) {
-<span class="fc" id="L546">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
-<span class="fc bfc" id="L547" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
-<span class="fc" id="L548">      throw new DeclaredActivityUnsubscribedException();</span>
+<span class="fc" id="L390">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
+<span class="fc" id="L392">      throw new DeclaredActivityUnsubscribedException();</span>
     }
-<span class="pc bpc" id="L550" title="1 of 2 branches missed.">    if (declaredActivity.getFinishedAt().isPresent()) {</span>
-<span class="nc" id="L551">      throw new DeclaredActivityAlreadyFinishedException();</span>
+<span class="pc bpc" id="L394" title="1 of 2 branches missed.">    if (declaredActivity.getFinishedAt().isPresent()) {</span>
+<span class="nc" id="L395">      throw new DeclaredActivityAlreadyFinishedException();</span>
     }
-<span class="fc bfc" id="L553" title="All 2 branches covered.">    if (!declaredActivity.getActivity().isEnableReflection()) {</span>
-<span class="fc" id="L554">      throw new UserNotAuthorizedException();</span>
+<span class="fc bfc" id="L397" title="All 2 branches covered.">    if (!declaredActivity.getActivity().isEnableReflection()) {</span>
+<span class="fc" id="L398">      throw new UserNotAuthorizedException();</span>
     }
-<span class="fc bfc" id="L556" title="All 2 branches covered.">    if (!getDeclaredActivityStatus(declaredActivity).isOngoing()) {</span>
-<span class="fc" id="L557">      throw new DeclaredActivityLockedException();</span>
+<span class="fc bfc" id="L400" title="All 2 branches covered.">    if (!getDeclaredActivityStatus(declaredActivity).isOngoing()) {</span>
+<span class="fc" id="L401">      throw new DeclaredActivityLockedException();</span>
     }
 
-<span class="fc" id="L560">    validateOptionalEnrichedTextMaxLength(&quot;reflection&quot;, reflection, RICH_TEXT_LENGTH);</span>
+<span class="fc" id="L404">    validateOptionalEnrichedTextMaxLength(&quot;reflection&quot;, reflection, RICH_DESCRIPTION_LENGTH);</span>
 
-<span class="fc" id="L562">    declaredActivity.setReflection(reflection);</span>
+<span class="fc" id="L406">    declaredActivity.setReflection(reflection);</span>
 
-<span class="pc bpc" id="L564" title="1 of 2 branches missed.">    if (declaredActivity.getStartedAt().isEmpty()) {</span>
-<span class="fc" id="L565">      declaredActivity.setStartedAt(Instant.now());</span>
+<span class="pc bpc" id="L408" title="1 of 2 branches missed.">    if (declaredActivity.getStartedAt().isEmpty()) {</span>
+<span class="fc" id="L409">      declaredActivity.setStartedAt(Instant.now());</span>
     }
-<span class="fc" id="L567">    declaredActivityRepository.save(declaredActivity);</span>
-<span class="fc" id="L568">  }</span>
+<span class="fc" id="L411">    declaredActivityRepository.save(declaredActivity);</span>
+<span class="fc" id="L412">  }</span>
 
   @Override
   public void sendAssessment(
       UUID declaredActivityId, String comment, Integer grade, Boolean validation) {
-<span class="fc" id="L573">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
-<span class="fc" id="L574">    DeclaredActivity declaredActivity = fetchDeclaredActivityAsEvaluator(staff, declaredActivityId);</span>
+<span class="fc" id="L417">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L418">    DeclaredActivity declaredActivity = fetchDeclaredActivityAsEvaluator(staff, declaredActivityId);</span>
 
-<span class="fc" id="L576">    DeclaredActivityAssessment currentAssessment = assessmentOf(declaredActivity);</span>
-<span class="fc" id="L577">    boolean alreadySent = currentAssessment.isSent();</span>
+<span class="fc" id="L420">    DeclaredActivityAssessment currentAssessment = assessmentOf(declaredActivity);</span>
+<span class="fc" id="L421">    boolean alreadySent = currentAssessment.isSent();</span>
 
-<span class="fc" id="L579">    Instant now = Instant.now();</span>
+<span class="fc" id="L423">    Instant now = Instant.now();</span>
     DeclaredActivityAssessment assessment =
-<span class="fc bfc" id="L581" title="All 2 branches covered.">        alreadySent</span>
-<span class="fc" id="L582">            ? currentAssessment.modify(comment, grade, validation, now, staff)</span>
-<span class="fc" id="L583">            : currentAssessment.send(comment, grade, validation, now, staff);</span>
+<span class="fc bfc" id="L425" title="All 2 branches covered.">        alreadySent</span>
+<span class="fc" id="L426">            ? currentAssessment.modify(comment, grade, validation, now, staff)</span>
+<span class="fc" id="L427">            : currentAssessment.send(comment, grade, validation, now, staff);</span>
 
-<span class="fc" id="L585">    ActivityAssessment setup = requireAssessmentSetup(declaredActivity.getActivity());</span>
-<span class="fc" id="L586">    validateAssessment(setup, assessment);</span>
-<span class="fc" id="L587">    requireCompleteAssessment(setup, assessment);</span>
+<span class="fc" id="L429">    ActivityAssessment setup = requireAssessmentSetup(declaredActivity.getActivity());</span>
+<span class="fc" id="L430">    validateAssessment(setup, assessment);</span>
+<span class="fc" id="L431">    requireCompleteAssessment(setup, assessment);</span>
 
-<span class="fc" id="L589">    declaredActivity.setAssessment(assessment);</span>
+<span class="fc" id="L433">    declaredActivity.setAssessment(assessment);</span>
 
-<span class="fc bfc" id="L591" title="All 2 branches covered.">    if (declaredActivity.getFinishedAt().isEmpty()) {</span>
-<span class="fc" id="L592">      declaredActivity.setFinishedAt(now);</span>
+<span class="fc bfc" id="L435" title="All 2 branches covered.">    if (declaredActivity.getFinishedAt().isEmpty()) {</span>
+<span class="fc" id="L436">      declaredActivity.setFinishedAt(now);</span>
     }
 
-<span class="fc" id="L595">    declaredActivityRepository.save(declaredActivity);</span>
+<span class="fc" id="L439">    declaredActivityRepository.save(declaredActivity);</span>
 
-<span class="fc" id="L597">    User studentUser = declaredActivity.getStudent().getUser();</span>
+<span class="fc" id="L441">    User studentUser = declaredActivity.getStudent().getUser();</span>
 
     Instant lastVersionAt =
-<span class="pc bpc" id="L600" title="1 of 2 branches missed.">        currentAssessment.modifiedAt() != null</span>
-<span class="nc" id="L601">            ? currentAssessment.modifiedAt()</span>
-<span class="fc" id="L602">            : currentAssessment.assessedAt();</span>
+<span class="pc bpc" id="L444" title="1 of 2 branches missed.">        currentAssessment.modifiedAt() != null</span>
+<span class="nc" id="L445">            ? currentAssessment.modifiedAt()</span>
+<span class="fc" id="L446">            : currentAssessment.assessedAt();</span>
 
-<span class="fc" id="L604">    Instant consultedAt = currentAssessment.studentConsultedAt();</span>
+<span class="fc" id="L448">    Instant consultedAt = currentAssessment.studentConsultedAt();</span>
 
-<span class="pc bpc" id="L606" title="1 of 4 branches missed.">    boolean isConsulted = consultedAt != null &amp;&amp; consultedAt.isAfter(lastVersionAt);</span>
+<span class="pc bpc" id="L450" title="1 of 4 branches missed.">    boolean isConsulted = consultedAt != null &amp;&amp; consultedAt.isAfter(lastVersionAt);</span>
 
-<span class="fc bfc" id="L608" title="All 2 branches covered.">    if (!alreadySent) {</span>
-<span class="fc" id="L609">      notificationService.notify(new AssessmentSentNotification(studentUser, declaredActivity));</span>
-<span class="fc" id="L610">      statisticEventEmitter.emit(</span>
+<span class="fc bfc" id="L452" title="All 2 branches covered.">    if (!alreadySent) {</span>
+<span class="fc" id="L453">      notificationService.notify(new AssessmentSentNotification(studentUser, declaredActivity));</span>
+<span class="fc" id="L454">      statisticEventEmitter.emit(</span>
           EStatisticEventType.ASSESSMENT_SUBMITTED,
-<span class="fc" id="L612">          staff.getUser(),</span>
+<span class="fc" id="L456">          staff.getUser(),</span>
           EUserCategory.STAFF,
           &quot;DECLARED_ACTIVITY&quot;,
-<span class="fc" id="L615">          declaredActivity.getId());</span>
-<span class="fc bfc" id="L616" title="All 2 branches covered.">    } else if (isConsulted) {</span>
-<span class="fc" id="L617">      notificationService.notify(new AssessmentModifiedNotification(studentUser, declaredActivity));</span>
+<span class="fc" id="L459">          declaredActivity.getId());</span>
+<span class="fc bfc" id="L460" title="All 2 branches covered.">    } else if (isConsulted) {</span>
+<span class="fc" id="L461">      notificationService.notify(new AssessmentModifiedNotification(studentUser, declaredActivity));</span>
     }
-<span class="fc" id="L619">    log.debug(</span>
+<span class="fc" id="L463">    log.debug(</span>
         &quot;Assessment modified before student [{}] consulted previous version - no notification&quot;
             + &quot; sent for declared activity [{}]&quot;,
         declaredActivityId,
-<span class="fc" id="L623">        declaredActivity.getStudent().getId());</span>
-<span class="fc" id="L624">  }</span>
+<span class="fc" id="L467">        declaredActivity.getStudent().getId());</span>
+<span class="fc" id="L468">  }</span>
 
   private DeclaredActivity fetchDeclaredActivityAsEvaluator(Staff staff, UUID declaredActivityId) {
-<span class="fc" id="L627">    DeclaredActivity declaredActivity =</span>
+<span class="fc" id="L471">    DeclaredActivity declaredActivity =</span>
         declaredActivityRepository
-<span class="fc" id="L629">            .findById(declaredActivityId)</span>
-<span class="fc" id="L630">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
+<span class="fc" id="L473">            .findById(declaredActivityId)</span>
+<span class="fc" id="L474">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
 
-<span class="fc" id="L632">    activityService.requireMainActivity(declaredActivity.getActivity());</span>
-<span class="fc" id="L633">    activityAuthorizationService.checkRight(</span>
-<span class="fc" id="L634">        staff, declaredActivity.getActivity().getId(), EActivityRight.EVALUATION);</span>
+<span class="fc" id="L476">    activityService.requireMainActivity(declaredActivity.getActivity());</span>
+<span class="fc" id="L477">    activityAuthorizationService.checkRight(</span>
+<span class="fc" id="L478">        staff, declaredActivity.getActivity().getId(), EActivityRight.EVALUATION);</span>
 
-<span class="fc" id="L636">    return declaredActivity;</span>
+<span class="fc" id="L480">    return declaredActivity;</span>
   }
 
   private void consultSentAssessmentByStudent(DeclaredActivity declaredActivity) {
-<span class="fc" id="L640">    declaredActivity</span>
-<span class="fc" id="L641">        .getAssessment()</span>
-<span class="fc" id="L642">        .filter(DeclaredActivityAssessment::isSent)</span>
-<span class="fc" id="L643">        .ifPresent(</span>
+<span class="fc" id="L484">    declaredActivity</span>
+<span class="fc" id="L485">        .getAssessment()</span>
+<span class="fc" id="L486">        .filter(DeclaredActivityAssessment::isSent)</span>
+<span class="fc" id="L487">        .ifPresent(</span>
             assessment -&gt; {
-<span class="fc" id="L645">              declaredActivity.setAssessment(assessment.consultByStudent(Instant.now()));</span>
-<span class="fc" id="L646">              declaredActivityRepository.save(declaredActivity);</span>
-<span class="fc" id="L647">            });</span>
-<span class="fc" id="L648">  }</span>
+<span class="fc" id="L489">              declaredActivity.setAssessment(assessment.consultByStudent(Instant.now()));</span>
+<span class="fc" id="L490">              declaredActivityRepository.save(declaredActivity);</span>
+<span class="fc" id="L491">            });</span>
+<span class="fc" id="L492">  }</span>
 
   private DeclaredActivityAssessment openAssessmentByStaff(DeclaredActivity declaredActivity) {
-<span class="fc" id="L651">    DeclaredActivityAssessment assessment = assessmentOf(declaredActivity);</span>
-<span class="fc bfc" id="L652" title="All 2 branches covered.">    if (assessment.isOpenedByStaff()) {</span>
-<span class="fc" id="L653">      return assessment;</span>
+<span class="fc" id="L495">    DeclaredActivityAssessment assessment = assessmentOf(declaredActivity);</span>
+<span class="fc bfc" id="L496" title="All 2 branches covered.">    if (assessment.isOpenedByStaff()) {</span>
+<span class="fc" id="L497">      return assessment;</span>
     }
 
-<span class="fc" id="L656">    DeclaredActivityAssessment openedAssessment = assessment.openByStaff(Instant.now());</span>
-<span class="fc" id="L657">    declaredActivity.setAssessment(openedAssessment);</span>
-<span class="fc" id="L658">    declaredActivityRepository.save(declaredActivity);</span>
-<span class="fc" id="L659">    return openedAssessment;</span>
+<span class="fc" id="L500">    DeclaredActivityAssessment openedAssessment = assessment.openByStaff(Instant.now());</span>
+<span class="fc" id="L501">    declaredActivity.setAssessment(openedAssessment);</span>
+<span class="fc" id="L502">    declaredActivityRepository.save(declaredActivity);</span>
+<span class="fc" id="L503">    return openedAssessment;</span>
   }
 
   private DeclaredActivityAssessment assessmentOf(DeclaredActivity declaredActivity) {
-<span class="fc" id="L663">    return declaredActivity</span>
-<span class="fc" id="L664">        .getAssessment()</span>
-<span class="fc" id="L665">        .orElseGet(</span>
+<span class="fc" id="L507">    return declaredActivity</span>
+<span class="fc" id="L508">        .getAssessment()</span>
+<span class="fc" id="L509">        .orElseGet(</span>
             () -&gt;
-<span class="fc" id="L667">                DeclaredActivityAssessment.requested(</span>
-<span class="fc" id="L668">                    declaredActivity.getSubmittedAt().orElse(null)));</span>
+<span class="fc" id="L511">                DeclaredActivityAssessment.requested(</span>
+<span class="fc" id="L512">                    declaredActivity.getSubmittedAt().orElse(null)));</span>
   }
 
   private ActivityAssessment requireAssessmentSetup(Activity activity) {
-<span class="fc" id="L672">    return activity</span>
-<span class="fc" id="L673">        .getAssessment()</span>
-<span class="pc bpc" id="L674" title="1 of 2 branches missed.">        .filter(activityAssessment -&gt; !activityAssessment.isEmpty())</span>
-<span class="fc" id="L675">        .orElseThrow(</span>
-<span class="fc" id="L676">            () -&gt; new ActivityAssessmentException(&quot;This activity does not expect an assessment&quot;));</span>
+<span class="fc" id="L516">    return activity</span>
+<span class="fc" id="L517">        .getAssessment()</span>
+<span class="pc bpc" id="L518" title="1 of 2 branches missed.">        .filter(activityAssessment -&gt; !activityAssessment.isEmpty())</span>
+<span class="fc" id="L519">        .orElseThrow(</span>
+<span class="fc" id="L520">            () -&gt; new ActivityAssessmentException(&quot;This activity does not expect an assessment&quot;));</span>
   }
 
   private void requireCompleteAssessment(
       ActivityAssessment setup, DeclaredActivityAssessment assessment) {
-<span class="fc bfc" id="L681" title="All 2 branches covered.">    if (setup.isCommentRequired()) {</span>
-<span class="fc" id="L682">      requireNotBlankAndMaxLength(&quot;comment&quot;, assessment.comment(), RICH_TEXT_LENGTH);</span>
+<span class="fc bfc" id="L525" title="All 2 branches covered.">    if (setup.isCommentRequired()) {</span>
+<span class="fc" id="L526">      requireNotBlankAndMaxLength(&quot;comment&quot;, assessment.comment(), RICH_TEXT_LENGTH);</span>
     }
-<span class="fc bfc" id="L684" title="All 2 branches covered.">    if (setup.isGradeEnabled()) {</span>
-<span class="fc" id="L685">      requireNotNull(&quot;grade&quot;, assessment.grade());</span>
+<span class="fc bfc" id="L528" title="All 2 branches covered.">    if (setup.isGradeEnabled()) {</span>
+<span class="fc" id="L529">      requireNotNull(&quot;grade&quot;, assessment.grade());</span>
     }
-<span class="fc bfc" id="L687" title="All 2 branches covered.">    if (setup.isValidationEnabled()) {</span>
-<span class="fc" id="L688">      requireNotNull(&quot;validation&quot;, assessment.validation());</span>
+<span class="fc bfc" id="L531" title="All 2 branches covered.">    if (setup.isValidationEnabled()) {</span>
+<span class="fc" id="L532">      requireNotNull(&quot;validation&quot;, assessment.validation());</span>
     }
-<span class="fc" id="L690">  }</span>
+<span class="fc" id="L534">  }</span>
 
   private void validateAssessment(ActivityAssessment setup, DeclaredActivityAssessment assessment) {
-<span class="fc" id="L693">    validateOptionalTextMaxLength(&quot;comment&quot;, assessment.comment(), RICH_TEXT_LENGTH);</span>
+<span class="fc" id="L537">    validateOptionalTextMaxLength(&quot;comment&quot;, assessment.comment(), RICH_TEXT_LENGTH);</span>
 
-<span class="pc bpc" id="L695" title="1 of 4 branches missed.">    if (assessment.comment() != null &amp;&amp; !setup.isCommentEnabled()) {</span>
-<span class="nc" id="L696">      throw new ActivityAssessmentException(&quot;This activity does not expect an assessment comment&quot;);</span>
+<span class="pc bpc" id="L539" title="1 of 4 branches missed.">    if (assessment.comment() != null &amp;&amp; !setup.isCommentEnabled()) {</span>
+<span class="nc" id="L540">      throw new ActivityAssessmentException(&quot;This activity does not expect an assessment comment&quot;);</span>
     }
-<span class="pc bpc" id="L698" title="1 of 4 branches missed.">    if (assessment.validation() != null &amp;&amp; !setup.isValidationEnabled()) {</span>
-<span class="nc" id="L699">      throw new ActivityAssessmentException(</span>
+<span class="pc bpc" id="L542" title="1 of 4 branches missed.">    if (assessment.validation() != null &amp;&amp; !setup.isValidationEnabled()) {</span>
+<span class="nc" id="L543">      throw new ActivityAssessmentException(</span>
           &quot;This activity does not expect an assessment validation&quot;);
     }
-<span class="fc bfc" id="L702" title="All 2 branches covered.">    if (assessment.grade() != null) {</span>
-<span class="fc bfc" id="L703" title="All 2 branches covered.">      if (!setup.isGradeEnabled()) {</span>
-<span class="fc" id="L704">        throw new ActivityAssessmentException(&quot;This activity does not expect an assessment grade&quot;);</span>
+<span class="fc bfc" id="L546" title="All 2 branches covered.">    if (assessment.grade() != null) {</span>
+<span class="fc bfc" id="L547" title="All 2 branches covered.">      if (!setup.isGradeEnabled()) {</span>
+<span class="fc" id="L548">        throw new ActivityAssessmentException(&quot;This activity does not expect an assessment grade&quot;);</span>
       }
-<span class="pc bpc" id="L706" title="1 of 4 branches missed.">      if (assessment.grade() &lt; MIN_ASSESSMENT_GRADE || assessment.grade() &gt; setup.grade()) {</span>
-<span class="fc" id="L707">        throw new ActivityAssessmentException(</span>
+<span class="pc bpc" id="L550" title="1 of 4 branches missed.">      if (assessment.grade() &lt; MIN_ASSESSMENT_GRADE || assessment.grade() &gt; setup.grade()) {</span>
+<span class="fc" id="L551">        throw new ActivityAssessmentException(</span>
             &quot;The assessment grade must be between %d and %d&quot;
-<span class="fc" id="L709">                .formatted(MIN_ASSESSMENT_GRADE, setup.grade()));</span>
+<span class="fc" id="L553">                .formatted(MIN_ASSESSMENT_GRADE, setup.grade()));</span>
       }
     }
-<span class="fc" id="L712">  }</span>
+<span class="fc" id="L556">  }</span>
 
   @Override
   public DeclaredActivityDetailsData getDeclaredActivityDetails(UUID declaredActivityId) {
-<span class="fc" id="L716">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
+<span class="fc" id="L560">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
 
-<span class="fc" id="L718">    consultSentAssessmentByStudent(declaredActivity);</span>
+<span class="fc" id="L562">    consultSentAssessmentByStudent(declaredActivity);</span>
 
-<span class="fc" id="L720">    var subActivities =</span>
-<span class="fc" id="L721">        activityService.getSubActivityOverviews(declaredActivity.getActivity().getId());</span>
-<span class="fc" id="L722">    List&lt;FeedbackData&gt; feedbacks =</span>
-<span class="fc" id="L723">        feedbackRepository.findAllByDeclaredActivityId(declaredActivityId).stream()</span>
-<span class="fc" id="L724">            .map(</span>
+<span class="fc" id="L564">    var subActivities =</span>
+<span class="fc" id="L565">        activityService.getSubActivityOverviews(declaredActivity.getActivity().getId());</span>
+<span class="fc" id="L566">    List&lt;FeedbackData&gt; feedbacks =</span>
+<span class="fc" id="L567">        feedbackRepository.findAllByDeclaredActivityId(declaredActivityId).stream()</span>
+<span class="fc" id="L568">            .map(</span>
                 feedback -&gt;
-<span class="fc" id="L726">                    feedbackService.getStudentFeedbackDetails(</span>
-<span class="fc" id="L727">                        declaredActivity.getStudent().getUser(), feedback, subActivities))</span>
-<span class="fc" id="L728">            .toList();</span>
-<span class="fc" id="L729">    return new DeclaredActivityDetailsData(declaredActivity, subActivities, feedbacks);</span>
+<span class="fc" id="L570">                    feedbackService.getStudentFeedbackDetails(</span>
+<span class="fc" id="L571">                        declaredActivity.getStudent().getUser(), feedback, subActivities))</span>
+<span class="fc" id="L572">            .toList();</span>
+<span class="fc" id="L573">    return new DeclaredActivityDetailsData(declaredActivity, subActivities, feedbacks);</span>
   }
 
   @Override
   public SubDeclaredActivityDetailsData getSubActivityDetails(
       UUID declaredActivityId, UUID subActivityId) {
-<span class="fc" id="L735">    var declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
-<span class="fc" id="L736">    var subActivity = activityService.getActivityById(subActivityId);</span>
-<span class="fc" id="L737">    var mainActivityId = declaredActivity.getActivity().getId();</span>
-<span class="fc bfc" id="L738" title="All 2 branches covered.">    if (subActivity.getMainActivityId().filter(mainActivityId::equals).isEmpty()) {</span>
-<span class="fc" id="L739">      throw new ActivityNotFoundException();</span>
+<span class="fc" id="L579">    var declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
+<span class="fc" id="L580">    var subActivity = activityService.getActivityById(subActivityId);</span>
+<span class="fc" id="L581">    var mainActivityId = declaredActivity.getActivity().getId();</span>
+<span class="fc bfc" id="L582" title="All 2 branches covered.">    if (subActivity.getMainActivityId().filter(mainActivityId::equals).isEmpty()) {</span>
+<span class="fc" id="L583">      throw new ActivityNotFoundException();</span>
     }
 
-<span class="fc" id="L742">    var subDeclaredActivity =</span>
+<span class="fc" id="L586">    var subDeclaredActivity =</span>
         declaredActivityRepository
-<span class="fc" id="L744">            .findByActivity(declaredActivity.getStudent(), subActivity)</span>
-<span class="fc" id="L745">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
+<span class="fc" id="L588">            .findByActivity(declaredActivity.getStudent(), subActivity)</span>
+<span class="fc" id="L589">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
 
-<span class="fc" id="L747">    return new SubDeclaredActivityDetailsData(subDeclaredActivity.getId(), subActivity);</span>
+<span class="fc" id="L591">    return new SubDeclaredActivityDetailsData(subDeclaredActivity.getId(), subActivity);</span>
   }
 
   @Override
   public DeclaredActivityAssessmentDetailsData getAssessmentDetails(UUID declaredActivityId) {
-<span class="fc" id="L752">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
+<span class="fc" id="L596">    Staff staff = loggedInUserService.getLoggedInStaff();</span>
     var graph =
-<span class="fc" id="L754">        FetchGraph.init()</span>
-<span class="fc" id="L755">            .add(&quot;student&quot;)</span>
-<span class="fc" id="L756">            .fetch(&quot;user&quot;)</span>
-<span class="fc" id="L757">            .root()</span>
-<span class="fc" id="L758">            .add(&quot;activity&quot;)</span>
-<span class="fc" id="L759">            .fetch(&quot;author&quot;)</span>
-<span class="fc" id="L760">            .fetch(&quot;files&quot;);</span>
+<span class="fc" id="L598">        FetchGraph.init()</span>
+<span class="fc" id="L599">            .add(&quot;student&quot;)</span>
+<span class="fc" id="L600">            .fetch(&quot;user&quot;)</span>
+<span class="fc" id="L601">            .root()</span>
+<span class="fc" id="L602">            .add(&quot;activity&quot;)</span>
+<span class="fc" id="L603">            .fetch(&quot;author&quot;)</span>
+<span class="fc" id="L604">            .fetch(&quot;files&quot;);</span>
 
-<span class="fc" id="L762">    DeclaredActivity declaredActivity =</span>
+<span class="fc" id="L606">    DeclaredActivity declaredActivity =</span>
         declaredActivityRepository
-<span class="fc" id="L764">            .findById(declaredActivityId, graph)</span>
-<span class="fc" id="L765">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
+<span class="fc" id="L608">            .findById(declaredActivityId, graph)</span>
+<span class="fc" id="L609">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
 
-<span class="fc" id="L767">    activityService.requireMainActivity(declaredActivity.getActivity());</span>
-<span class="fc" id="L768">    activityAuthorizationService.checkRight(</span>
-<span class="fc" id="L769">        staff, declaredActivity.getActivity().getId(), EActivityRight.EVALUATION);</span>
+<span class="fc" id="L611">    activityService.requireMainActivity(declaredActivity.getActivity());</span>
+<span class="fc" id="L612">    activityAuthorizationService.checkRight(</span>
+<span class="fc" id="L613">        staff, declaredActivity.getActivity().getId(), EActivityRight.EVALUATION);</span>
 
-<span class="fc bfc" id="L771" title="All 2 branches covered.">    if (declaredActivity.getSubmittedAt().isEmpty()) {</span>
-<span class="fc" id="L772">      throw new DeclaredActivityNotFoundException();</span>
+<span class="fc bfc" id="L615" title="All 2 branches covered.">    if (declaredActivity.getSubmittedAt().isEmpty()) {</span>
+<span class="fc" id="L616">      throw new DeclaredActivityNotFoundException();</span>
     }
 
-<span class="fc" id="L775">    DeclaredActivityAssessment assessment = openAssessmentByStaff(declaredActivity);</span>
+<span class="fc" id="L619">    DeclaredActivityAssessment assessment = openAssessmentByStaff(declaredActivity);</span>
 
-<span class="fc" id="L777">    var subActivities =</span>
-<span class="fc" id="L778">        activityService.getSubActivityOverviews(declaredActivity.getActivity().getId());</span>
-<span class="fc" id="L779">    return new DeclaredActivityAssessmentDetailsData(</span>
-        declaredActivity,
-        subActivities,
-<span class="fc" id="L782">        getAssociations(declaredActivity, subActivities),</span>
-<span class="fc" id="L783">        assessment.status());</span>
+<span class="fc" id="L621">    return new DeclaredActivityAssessmentDetailsData(</span>
+<span class="fc" id="L622">        declaredActivity, getAssociations(declaredActivityId), assessment.status());</span>
   }
 
-  private DeclaredActivityAssociationsData getAssociations(
-      DeclaredActivity declaredActivity, List&lt;SubActivityOverviewData&gt; subActivities) {
-<span class="fc" id="L788">    var associations =</span>
-<span class="fc" id="L789">        associationService.getAllOf(</span>
-<span class="fc" id="L790">            declaredActivity.getId(),</span>
+  private DeclaredActivityAssociationsData getAssociations(UUID declaredActivityId) {
+<span class="fc" id="L626">    var associations =</span>
+<span class="fc" id="L627">        associationService.getAllOf(</span>
+            declaredActivityId,
             DeclaredActivity.class,
-<span class="fc" id="L792">            List.of(</span>
+<span class="fc" id="L630">            List.of(</span>
                 EAssociationType.DECLARED_ACTIVITY_TRACE,
                 EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
                 EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE));
 
-<span class="fc" id="L797">    List&lt;Trace&gt; traces =</span>
-<span class="fc" id="L798">        traceService.findAllTracesById(</span>
-<span class="fc" id="L799">            AssociationUtils.getIdsOf(</span>
+<span class="fc" id="L635">    List&lt;Trace&gt; traces =</span>
+<span class="fc" id="L636">        traceService.findAllTracesById(</span>
+<span class="fc" id="L637">            AssociationUtils.getIdsOf(</span>
                 associations, EAssociationType.DECLARED_ACTIVITY_TRACE, Trace.class));
-<span class="fc" id="L801">    List&lt;SkillProgress&gt; skillProgresses =</span>
-<span class="fc" id="L802">        skillProgressService.findAllSkillProgressesByIds(</span>
-<span class="fc" id="L803">            AssociationUtils.getIdsOf(</span>
+<span class="fc" id="L639">    List&lt;SkillProgress&gt; skillProgresses =</span>
+<span class="fc" id="L640">        skillProgressService.findAllSkillProgressesByIds(</span>
+<span class="fc" id="L641">            AssociationUtils.getIdsOf(</span>
                 associations,
                 EAssociationType.DECLARED_ACTIVITY_DECLARED_SKILL,
                 SkillProgress.class));
-<span class="fc" id="L807">    List&lt;DeclaredExperience&gt; declaredExperiences =</span>
-<span class="fc" id="L808">        declaredExperienceService.findAllByIds(</span>
-<span class="fc" id="L809">            AssociationUtils.getIdsOf(</span>
+<span class="fc" id="L645">    List&lt;DeclaredExperience&gt; declaredExperiences =</span>
+<span class="fc" id="L646">        declaredExperienceService.findAllByIds(</span>
+<span class="fc" id="L647">            AssociationUtils.getIdsOf(</span>
                 associations,
                 EAssociationType.DECLARED_ACTIVITY_DECLARED_EXPERIENCE,
                 DeclaredExperience.class));
 
-<span class="fc" id="L814">    return getAssociationsDetails(</span>
+<span class="fc" id="L652">    return new DeclaredActivityAssociationsData(</span>
         traces,
-        skillProgresses,
+<span class="pc bpc" id="L654" title="1 of 2 branches missed.">        skillProgresses.isEmpty()</span>
+<span class="fc" id="L655">            ? List.of()</span>
+<span class="pc" id="L656">            : skillProgressService.getSkillProgressDetails(skillProgresses),</span>
         declaredExperiences,
-<span class="fc" id="L818">        getSubAssociationsOf(declaredActivity),</span>
-        subActivities);
+<span class="fc" id="L658">        List.of());</span>
   }
 
   private void validateActivityDates(LocalDate startDate, LocalDate endDate, Instant subscribedAt) {
 
-<span class="fc bfc" id="L824" title="All 6 branches covered.">    if ((startDate == null) != (endDate == null)) {</span>
-<span class="fc" id="L825">      throw new DeclaredActivityDatesException();</span>
+<span class="fc bfc" id="L663" title="All 6 branches covered.">    if ((startDate == null) != (endDate == null)) {</span>
+<span class="fc" id="L664">      throw new DeclaredActivityDatesException();</span>
     }
 
-<span class="fc bfc" id="L828" title="All 2 branches covered.">    if (startDate != null) {</span>
+<span class="fc bfc" id="L667" title="All 2 branches covered.">    if (startDate != null) {</span>
 
-<span class="fc" id="L830">      validateDateOrder(startDate, endDate);</span>
+<span class="fc" id="L669">      validateDateOrder(startDate, endDate);</span>
 
-<span class="fc" id="L832">      LocalDate subscriptionDate = subscribedAt.atZone(ZoneId.systemDefault()).toLocalDate();</span>
+<span class="fc" id="L671">      LocalDate subscriptionDate = subscribedAt.atZone(ZoneId.systemDefault()).toLocalDate();</span>
 
-<span class="fc bfc" id="L834" title="All 2 branches covered.">      if (startDate.isBefore(subscriptionDate)) {</span>
-<span class="fc" id="L835">        throw new DeclaredActivityStartDateBeforeSubscriptionException();</span>
+<span class="fc bfc" id="L673" title="All 2 branches covered.">      if (startDate.isBefore(subscriptionDate)) {</span>
+<span class="fc" id="L674">        throw new DeclaredActivityStartDateBeforeSubscriptionException();</span>
       }
     }
-<span class="fc" id="L838">  }</span>
+<span class="fc" id="L677">  }</span>
 
   @Override
   public void updateDeclaredActivity(
       UUID declaredActivityId, LocalDate startDate, LocalDate endDate, Boolean valorized) {
 
-<span class="fc" id="L844">    log.debug(&quot;Fetching DeclaredActivity with id: {}&quot;, declaredActivityId);</span>
-<span class="fc" id="L845">    var declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
+<span class="fc" id="L683">    log.debug(&quot;Fetching DeclaredActivity with id: {}&quot;, declaredActivityId);</span>
+<span class="fc" id="L684">    var declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
 
-<span class="fc bfc" id="L847" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
-<span class="fc" id="L848">      throw new DeclaredActivityUnsubscribedException();</span>
+<span class="fc bfc" id="L686" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
+<span class="fc" id="L687">      throw new DeclaredActivityUnsubscribedException();</span>
     }
 
-<span class="pc bpc" id="L851" title="1 of 2 branches missed.">    if (!getDeclaredActivityStatus(declaredActivity).isOngoing()) {</span>
-<span class="nc" id="L852">      throw new DeclaredActivityLockedException();</span>
+<span class="pc bpc" id="L690" title="1 of 2 branches missed.">    if (!getDeclaredActivityStatus(declaredActivity).isOngoing()) {</span>
+<span class="nc" id="L691">      throw new DeclaredActivityLockedException();</span>
     }
 
-<span class="pc bpc" id="L855" title="1 of 4 branches missed.">    if (startDate != null || endDate != null) {</span>
-<span class="fc" id="L856">      validateActivityDates(startDate, endDate, declaredActivity.getCreatedAt());</span>
-<span class="fc" id="L857">      declaredActivity.setStartDate(startDate);</span>
-<span class="fc" id="L858">      declaredActivity.setEndDate(endDate);</span>
+<span class="pc bpc" id="L694" title="1 of 4 branches missed.">    if (startDate != null || endDate != null) {</span>
+<span class="fc" id="L695">      validateActivityDates(startDate, endDate, declaredActivity.getCreatedAt());</span>
+<span class="fc" id="L696">      declaredActivity.setStartDate(startDate);</span>
+<span class="fc" id="L697">      declaredActivity.setEndDate(endDate);</span>
     }
 
-<span class="fc bfc" id="L861" title="All 2 branches covered.">    if (valorized != null) {</span>
-<span class="fc" id="L862">      declaredActivity.setValorized(valorized);</span>
+<span class="fc bfc" id="L700" title="All 2 branches covered.">    if (valorized != null) {</span>
+<span class="fc" id="L701">      declaredActivity.setValorized(valorized);</span>
     }
 
-<span class="fc" id="L865">    declaredActivityRepository.save(declaredActivity);</span>
-<span class="fc" id="L866">  }</span>
+<span class="fc" id="L704">    declaredActivityRepository.save(declaredActivity);</span>
+<span class="fc" id="L705">  }</span>
 
   @Override
   public PagedResult&lt;DeclaredActivity&gt; searchDeclaredActivity(
       String keyword, PageCriteria pageCriteria) {
-<span class="fc" id="L871">    var student = loggedInUserService.getLoggedInStudent();</span>
-<span class="fc" id="L872">    var graph = FetchGraph.init().fetch(&quot;activity&quot;);</span>
-<span class="fc" id="L873">    return declaredActivityRepository.findAllByStudent(student, keyword, pageCriteria, graph);</span>
+<span class="fc" id="L710">    var student = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L711">    var graph = FetchGraph.init().fetch(&quot;activity&quot;);</span>
+<span class="fc" id="L712">    return declaredActivityRepository.findAllByStudent(student, keyword, pageCriteria, graph);</span>
   }
 
   @Override
   public List&lt;DeclaredActivity&gt; findAllDeclaredActivitiesByIds(List&lt;UUID&gt; ids) {
-<span class="fc" id="L878">    return declaredActivityRepository.findAllById(ids);</span>
+<span class="fc" id="L717">    return declaredActivityRepository.findAllById(ids);</span>
   }
 
   @Override
   public DeclaredActivity fetchActivityAndCheckLoggedInStudentAuthorization(
       UUID declaredActivityId) {
-<span class="fc" id="L884">    Student student = loggedInUserService.getLoggedInStudent();</span>
+<span class="fc" id="L723">    Student student = loggedInUserService.getLoggedInStudent();</span>
     var graph =
-<span class="fc" id="L886">        FetchGraph.init()</span>
-<span class="fc" id="L887">            .add(&quot;student&quot;)</span>
-<span class="fc" id="L888">            .fetch(&quot;user&quot;)</span>
-<span class="fc" id="L889">            .root()</span>
-<span class="fc" id="L890">            .add(&quot;activity&quot;)</span>
-<span class="fc" id="L891">            .fetch(&quot;author&quot;)</span>
-<span class="fc" id="L892">            .fetch(&quot;files&quot;);</span>
+<span class="fc" id="L725">        FetchGraph.init()</span>
+<span class="fc" id="L726">            .add(&quot;student&quot;)</span>
+<span class="fc" id="L727">            .fetch(&quot;user&quot;)</span>
+<span class="fc" id="L728">            .root()</span>
+<span class="fc" id="L729">            .add(&quot;activity&quot;)</span>
+<span class="fc" id="L730">            .fetch(&quot;author&quot;)</span>
+<span class="fc" id="L731">            .fetch(&quot;files&quot;);</span>
 
-<span class="fc" id="L894">    DeclaredActivity declaredActivity =</span>
+<span class="fc" id="L733">    DeclaredActivity declaredActivity =</span>
         declaredActivityRepository
-<span class="fc" id="L896">            .findById(declaredActivityId, graph)</span>
-<span class="fc" id="L897">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
+<span class="fc" id="L735">            .findById(declaredActivityId, graph)</span>
+<span class="fc" id="L736">            .orElseThrow(DeclaredActivityNotFoundException::new);</span>
 
-<span class="fc bfc" id="L899" title="All 2 branches covered.">    if (!declaredActivity.getStudent().equals(student)) {</span>
-<span class="fc" id="L900">      throw new UserNotAuthorizedException();</span>
+<span class="fc bfc" id="L738" title="All 2 branches covered.">    if (!declaredActivity.getStudent().equals(student)) {</span>
+<span class="fc" id="L739">      throw new UserNotAuthorizedException();</span>
     }
-<span class="fc" id="L902">    return declaredActivity;</span>
+<span class="fc" id="L741">    return declaredActivity;</span>
   }
 
   @Override
   public DeclaredActivity fetchOwnMainDeclaredActivity(UUID declaredActivityId) {
-<span class="fc" id="L907">    var declaredActivity = fetchActivityAndCheckLoggedInStudentAuthorization(declaredActivityId);</span>
-<span class="fc" id="L908">    activityService.requireMainActivity(declaredActivity.getActivity());</span>
-<span class="fc" id="L909">    return declaredActivity;</span>
+<span class="fc" id="L746">    var declaredActivity = fetchActivityAndCheckLoggedInStudentAuthorization(declaredActivityId);</span>
+<span class="fc" id="L747">    activityService.requireMainActivity(declaredActivity.getActivity());</span>
+<span class="fc" id="L748">    return declaredActivity;</span>
   }
 
   @Override
   public boolean areDeclaredActivitiesUnlocked(List&lt;UUID&gt; declaredActivityIds) {
-<span class="fc bfc" id="L914" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
-<span class="fc" id="L915">      return true;</span>
+<span class="fc bfc" id="L753" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
+<span class="fc" id="L754">      return true;</span>
     }
 
-<span class="fc" id="L918">    return getDeclaredActivityStatus(findAllDeclaredActivitiesByIds(declaredActivityIds))</span>
-<span class="fc" id="L919">        .values()</span>
-<span class="fc" id="L920">        .stream()</span>
-<span class="fc" id="L921">        .noneMatch(this::isSubmittedOrFinished);</span>
+<span class="fc" id="L757">    return getDeclaredActivityStatus(findAllDeclaredActivitiesByIds(declaredActivityIds))</span>
+<span class="fc" id="L758">        .values()</span>
+<span class="fc" id="L759">        .stream()</span>
+<span class="fc" id="L760">        .noneMatch(this::isSubmittedOrFinished);</span>
   }
 
   @Override
   public void checkDeclaredActivitiesUnlocked(List&lt;UUID&gt; declaredActivityIds) {
-<span class="fc bfc" id="L926" title="All 2 branches covered.">    if (!areDeclaredActivitiesUnlocked(declaredActivityIds)) {</span>
-<span class="fc" id="L927">      throw new DeclaredActivityLockedException();</span>
+<span class="fc bfc" id="L765" title="All 2 branches covered.">    if (!areDeclaredActivitiesUnlocked(declaredActivityIds)) {</span>
+<span class="fc" id="L766">      throw new DeclaredActivityLockedException();</span>
     }
-<span class="fc" id="L929">  }</span>
+<span class="fc" id="L768">  }</span>
 
   @Override
   public EDeclaredActivityStatus getDeclaredActivityStatus(DeclaredActivity declaredActivity) {
-<span class="fc" id="L933">    return getDeclaredActivityStatus(List.of(declaredActivity)).get(declaredActivity);</span>
+<span class="fc" id="L772">    return getDeclaredActivityStatus(List.of(declaredActivity)).get(declaredActivity);</span>
   }
 
   @Override
   public Map&lt;DeclaredActivity, EDeclaredActivityStatus&gt; getDeclaredActivityStatus(
       List&lt;DeclaredActivity&gt; declaredActivities) {
-<span class="fc" id="L939">    var mainDeclaredActivityById = getMainDeclaredActivitiesOf(declaredActivities);</span>
-<span class="fc" id="L940">    var idsWithFeedback =</span>
+<span class="fc" id="L778">    var mainDeclaredActivityById = getMainDeclaredActivitiesOf(declaredActivities);</span>
+<span class="fc" id="L779">    var idsWithFeedback =</span>
         new HashSet&lt;&gt;(
-<span class="fc" id="L942">            findFeedbackPresenceByDeclaredActivityId(</span>
-<span class="fc" id="L943">                declaredActivities.stream()</span>
-<span class="fc" id="L944">                    .map(declaredActivity -&gt; mainOf(declaredActivity, mainDeclaredActivityById))</span>
-<span class="fc" id="L945">                    .map(DeclaredActivity::getId)</span>
-<span class="fc" id="L946">                    .distinct()</span>
-<span class="fc" id="L947">                    .toList()));</span>
+<span class="fc" id="L781">            findFeedbackPresenceByDeclaredActivityId(</span>
+<span class="fc" id="L782">                declaredActivities.stream()</span>
+<span class="fc" id="L783">                    .map(declaredActivity -&gt; mainOf(declaredActivity, mainDeclaredActivityById))</span>
+<span class="fc" id="L784">                    .map(DeclaredActivity::getId)</span>
+<span class="fc" id="L785">                    .distinct()</span>
+<span class="fc" id="L786">                    .toList()));</span>
 
-<span class="fc" id="L949">    return declaredActivities.stream()</span>
-<span class="fc" id="L950">        .collect(</span>
-<span class="fc" id="L951">            Collectors.toMap(</span>
-<span class="fc" id="L952">                Function.identity(),</span>
+<span class="fc" id="L788">    return declaredActivities.stream()</span>
+<span class="fc" id="L789">        .collect(</span>
+<span class="fc" id="L790">            Collectors.toMap(</span>
+<span class="fc" id="L791">                Function.identity(),</span>
                 declaredActivity -&gt; {
-<span class="fc" id="L954">                  var mainDeclaredActivity = mainOf(declaredActivity, mainDeclaredActivityById);</span>
-<span class="fc" id="L955">                  var hasActiveFeedback = idsWithFeedback.contains(mainDeclaredActivity.getId());</span>
-<span class="fc" id="L956">                  return getDeclaredActivityStatus(mainDeclaredActivity, hasActiveFeedback);</span>
+<span class="fc" id="L793">                  var mainDeclaredActivity = mainOf(declaredActivity, mainDeclaredActivityById);</span>
+<span class="fc" id="L794">                  var hasActiveFeedback = idsWithFeedback.contains(mainDeclaredActivity.getId());</span>
+<span class="fc" id="L795">                  return getDeclaredActivityStatus(mainDeclaredActivity, hasActiveFeedback);</span>
                 },
-<span class="fc" id="L958">                (first, second) -&gt; first));</span>
+<span class="fc" id="L797">                (first, second) -&gt; first));</span>
   }
 
   private static DeclaredActivity mainOf(
       DeclaredActivity declaredActivity, Map&lt;UUID, DeclaredActivity&gt; mainDeclaredActivityById) {
-<span class="fc" id="L963">    return mainDeclaredActivityById.getOrDefault(declaredActivity.getId(), declaredActivity);</span>
+<span class="fc" id="L802">    return mainDeclaredActivityById.getOrDefault(declaredActivity.getId(), declaredActivity);</span>
   }
 
   private EDeclaredActivityStatus getDeclaredActivityStatus(
       DeclaredActivity declaredActivity, boolean hasActiveFeedback) {
-<span class="fc bfc" id="L968" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
-<span class="fc" id="L969">      return EDeclaredActivityStatus.UNSUBSCRIBED;</span>
+<span class="fc bfc" id="L807" title="All 2 branches covered.">    if (declaredActivity.isUnsubscribed()) {</span>
+<span class="fc" id="L808">      return EDeclaredActivityStatus.UNSUBSCRIBED;</span>
     }
 
-<span class="fc bfc" id="L972" title="All 2 branches covered.">    if (declaredActivity.getFinishedAt().isPresent()) {</span>
-<span class="fc" id="L973">      return EDeclaredActivityStatus.COMPLETED;</span>
+<span class="fc bfc" id="L811" title="All 2 branches covered.">    if (declaredActivity.getFinishedAt().isPresent()) {</span>
+<span class="fc" id="L812">      return EDeclaredActivityStatus.COMPLETED;</span>
     }
 
-<span class="fc bfc" id="L976" title="All 2 branches covered.">    if (declaredActivity.getSubmittedAt().isPresent()) {</span>
-<span class="fc" id="L977">      return EDeclaredActivityStatus.SUBMITTED_FOR_ASSESSMENT;</span>
+<span class="fc bfc" id="L815" title="All 2 branches covered.">    if (declaredActivity.getSubmittedAt().isPresent()) {</span>
+<span class="fc" id="L816">      return EDeclaredActivityStatus.SUBMITTED_FOR_ASSESSMENT;</span>
     }
 
-<span class="fc bfc" id="L980" title="All 2 branches covered.">    if (hasActiveFeedback) {</span>
-<span class="fc" id="L981">      return EDeclaredActivityStatus.SUBMITTED_FOR_FEEDBACK;</span>
+<span class="fc bfc" id="L819" title="All 2 branches covered.">    if (hasActiveFeedback) {</span>
+<span class="fc" id="L820">      return EDeclaredActivityStatus.SUBMITTED_FOR_FEEDBACK;</span>
     }
 
-<span class="fc bfc" id="L984" title="All 2 branches covered.">    if (declaredActivity.getStartedAt().isPresent()</span>
-<span class="pc bpc" id="L985" title="1 of 2 branches missed.">        &amp;&amp; declaredActivity.getStartedAt().get().isBefore(Instant.now())) {</span>
-<span class="fc" id="L986">      return EDeclaredActivityStatus.IN_PROGRESS;</span>
+<span class="fc bfc" id="L823" title="All 2 branches covered.">    if (declaredActivity.getStartedAt().isPresent()</span>
+<span class="pc bpc" id="L824" title="1 of 2 branches missed.">        &amp;&amp; declaredActivity.getStartedAt().get().isBefore(Instant.now())) {</span>
+<span class="fc" id="L825">      return EDeclaredActivityStatus.IN_PROGRESS;</span>
     }
 
-<span class="fc" id="L989">    return EDeclaredActivityStatus.SUBSCRIBED;</span>
+<span class="fc" id="L828">    return EDeclaredActivityStatus.SUBSCRIBED;</span>
   }
 
   private List&lt;UUID&gt; findFeedbackPresenceByDeclaredActivityId(List&lt;UUID&gt; declaredActivityIds) {
-<span class="fc bfc" id="L993" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
-<span class="fc" id="L994">      return List.of();</span>
+<span class="fc bfc" id="L832" title="All 2 branches covered.">    if (declaredActivityIds.isEmpty()) {</span>
+<span class="fc" id="L833">      return List.of();</span>
     }
 
-<span class="fc" id="L997">    return feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(declaredActivityIds);</span>
+<span class="fc" id="L836">    return feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(declaredActivityIds);</span>
   }
 
   @Override
   public int countEnrolledStudents(Activity activity) {
-<span class="fc" id="L1002">    activityService.requireMainActivity(activity);</span>
-<span class="fc" id="L1003">    return declaredActivityRepository.countEnrolledByActivity(activity);</span>
+<span class="fc" id="L841">    activityService.requireMainActivity(activity);</span>
+<span class="fc" id="L842">    return declaredActivityRepository.countEnrolledByActivity(activity);</span>
   }
 
   @Override
   public int countUnsubscriptionsSince(Activity activity, Instant since) {
-<span class="fc" id="L1008">    activityService.requireMainActivity(activity);</span>
-<span class="fc" id="L1009">    return declaredActivityRepository.countUnsubscribedByActivitySince(activity, since);</span>
+<span class="fc" id="L847">    activityService.requireMainActivity(activity);</span>
+<span class="fc" id="L848">    return declaredActivityRepository.countUnsubscribedByActivitySince(activity, since);</span>
   }
 
   @Override
   public List&lt;DeclaredActivity&gt; getEnrolledStudents(Activity activity) {
-<span class="fc" id="L1014">    activityService.requireMainActivity(activity);</span>
-<span class="fc" id="L1015">    return declaredActivityRepository.findAllEnrolledByActivity(activity, enrolledStudentGraph());</span>
+<span class="fc" id="L853">    activityService.requireMainActivity(activity);</span>
+<span class="fc" id="L854">    return declaredActivityRepository.findAllEnrolledByActivity(activity, enrolledStudentGraph());</span>
   }
 
   @Override
   public List&lt;DeclaredActivity&gt; getEnrolledStudentsNotViewedSince(
       Activity activity, Instant since) {
-<span class="fc" id="L1021">    activityService.requireMainActivity(activity);</span>
-<span class="fc" id="L1022">    return declaredActivityRepository.findAllEnrolledNotViewedSince(</span>
-<span class="fc" id="L1023">        activity, since, enrolledStudentGraph());</span>
+<span class="fc" id="L860">    activityService.requireMainActivity(activity);</span>
+<span class="fc" id="L861">    return declaredActivityRepository.findAllEnrolledNotViewedSince(</span>
+<span class="fc" id="L862">        activity, since, enrolledStudentGraph());</span>
   }
 
   private static FetchGraph enrolledStudentGraph() {
-<span class="fc" id="L1027">    return FetchGraph.init().add(&quot;student&quot;).fetch(&quot;user&quot;).root().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
+<span class="fc" id="L866">    return FetchGraph.init().add(&quot;student&quot;).fetch(&quot;user&quot;).root().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
   }
 
   @Override
   public List&lt;UUID&gt; getEnrolledStudentIds(Activity activity) {
-<span class="fc" id="L1032">    activityService.requireMainActivity(activity);</span>
-<span class="fc" id="L1033">    return declaredActivityRepository.findEnrolledStudentIdsByActivity(activity);</span>
+<span class="fc" id="L871">    activityService.requireMainActivity(activity);</span>
+<span class="fc" id="L872">    return declaredActivityRepository.findEnrolledStudentIdsByActivity(activity);</span>
   }
 
   @Override
   public boolean isEnrolled(Activity activity, Student student) {
-<span class="fc" id="L1038">    return declaredActivityRepository</span>
-<span class="fc" id="L1039">        .findByStudentIdAndActivityId(</span>
-<span class="fc" id="L1040">            student.getId(), activity.getMainActivityId().orElse(activity.getId()))</span>
-<span class="fc bfc" id="L1041" title="All 2 branches covered.">        .filter(declaredActivity -&gt; !declaredActivity.isUnsubscribed())</span>
-<span class="fc" id="L1042">        .isPresent();</span>
+<span class="fc" id="L877">    return declaredActivityRepository</span>
+<span class="fc" id="L878">        .findByStudentIdAndActivityId(</span>
+<span class="fc" id="L879">            student.getId(), activity.getMainActivityId().orElse(activity.getId()))</span>
+<span class="fc bfc" id="L880" title="All 2 branches covered.">        .filter(declaredActivity -&gt; !declaredActivity.isUnsubscribed())</span>
+<span class="fc" id="L881">        .isPresent();</span>
   }
 
   @Override
   public void delete(UUID declaredActivityId) {
-<span class="fc" id="L1047">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
+<span class="fc" id="L886">    DeclaredActivity declaredActivity = fetchOwnMainDeclaredActivity(declaredActivityId);</span>
 
-<span class="fc bfc" id="L1049" title="All 2 branches covered.">    if (!declaredActivity.isUnsubscribed()) {</span>
-<span class="fc" id="L1050">      throw new DeclaredActivityNotUnsubscribedException();</span>
+<span class="fc bfc" id="L888" title="All 2 branches covered.">    if (!declaredActivity.isUnsubscribed()) {</span>
+<span class="fc" id="L889">      throw new DeclaredActivityNotUnsubscribedException();</span>
     }
 
-<span class="fc" id="L1053">    deleteSubDeclaredActivities(</span>
-<span class="fc" id="L1054">        declaredActivityRepository.findAllByStudentAndMainActivityIds(</span>
-<span class="fc" id="L1055">            declaredActivity.getStudent(),</span>
-<span class="fc" id="L1056">            List.of(declaredActivity.getActivity().getId()),</span>
-<span class="fc" id="L1057">            enrolledStudentGraph()));</span>
+<span class="fc" id="L892">    deleteSubDeclaredActivities(</span>
+<span class="fc" id="L893">        declaredActivityRepository.findAllByStudentAndMainActivityIds(</span>
+<span class="fc" id="L894">            declaredActivity.getStudent(),</span>
+<span class="fc" id="L895">            List.of(declaredActivity.getActivity().getId()),</span>
+<span class="fc" id="L896">            enrolledStudentGraph()));</span>
 
-<span class="fc" id="L1059">    var feedbackIds =</span>
-<span class="fc" id="L1060">        feedbackRepository.findAllByDeclaredActivityId(declaredActivityId).stream()</span>
-<span class="fc" id="L1061">            .map(Feedback::getId)</span>
-<span class="fc" id="L1062">            .toList();</span>
+<span class="fc" id="L898">    var feedbackIds =</span>
+<span class="fc" id="L899">        feedbackRepository.findAllByDeclaredActivityId(declaredActivityId).stream()</span>
+<span class="fc" id="L900">            .map(Feedback::getId)</span>
+<span class="fc" id="L901">            .toList();</span>
 
-<span class="fc" id="L1064">    associationService.deleteAllOf(List.of(declaredActivityId), DeclaredActivity.class);</span>
-<span class="fc" id="L1065">    notificationService.deleteNotificationsOf(ENotificationType.ASK_FOR_FEEDBACK, feedbackIds);</span>
-<span class="fc" id="L1066">    notificationService.deleteNotificationsOf(</span>
-<span class="fc" id="L1067">        ENotificationType.ASSESSMENT_SENT, List.of(declaredActivityId));</span>
-<span class="fc" id="L1068">    notificationService.deleteNotificationsOf(</span>
-<span class="fc" id="L1069">        ENotificationType.ASSESSMENT_MODIFIED, List.of(declaredActivityId));</span>
-<span class="fc" id="L1070">    feedbackService.deleteByDeclaredActivityId(declaredActivity);</span>
-<span class="fc" id="L1071">    declaredActivityRepository.removeFromDatabase(declaredActivity);</span>
+<span class="fc" id="L903">    associationService.deleteAllOf(List.of(declaredActivityId), DeclaredActivity.class);</span>
+<span class="fc" id="L904">    notificationService.deleteNotificationsOf(ENotificationType.ASK_FOR_FEEDBACK, feedbackIds);</span>
+<span class="fc" id="L905">    notificationService.deleteNotificationsOf(</span>
+<span class="fc" id="L906">        ENotificationType.ASSESSMENT_SENT, List.of(declaredActivityId));</span>
+<span class="fc" id="L907">    notificationService.deleteNotificationsOf(</span>
+<span class="fc" id="L908">        ENotificationType.ASSESSMENT_MODIFIED, List.of(declaredActivityId));</span>
+<span class="fc" id="L909">    feedbackService.deleteByDeclaredActivityId(declaredActivity);</span>
+<span class="fc" id="L910">    declaredActivityRepository.removeFromDatabase(declaredActivity);</span>
 
-<span class="fc" id="L1073">    log.debug(</span>
+<span class="fc" id="L912">    log.debug(</span>
         &quot;Deleted the declared activity {} of student {} with its associations, notifications&quot;
             + &quot; and feedbacks&quot;,
         declaredActivityId,
-<span class="fc" id="L1077">        declaredActivity.getStudent().getId());</span>
-<span class="fc" id="L1078">  }</span>
+<span class="fc" id="L916">        declaredActivity.getStudent().getId());</span>
+<span class="fc" id="L917">  }</span>
 
   @Override
   public void deleteAllOfActivity(Activity activity) {
     var graph =
-<span class="fc" id="L1083">        FetchGraph.init().add(&quot;student&quot;).fetch(&quot;user&quot;).root().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
-<span class="fc" id="L1084">    var declaredActivities = declaredActivityRepository.findAllByActivity(activity, graph);</span>
+<span class="fc" id="L922">        FetchGraph.init().add(&quot;student&quot;).fetch(&quot;user&quot;).root().add(&quot;activity&quot;).fetch(&quot;author&quot;);</span>
+<span class="fc" id="L923">    var declaredActivities = declaredActivityRepository.findAllByActivity(activity, graph);</span>
 
-<span class="fc bfc" id="L1086" title="All 2 branches covered.">    if (declaredActivities.isEmpty()) {</span>
-<span class="fc" id="L1087">      return;</span>
+<span class="fc bfc" id="L925" title="All 2 branches covered.">    if (declaredActivities.isEmpty()) {</span>
+<span class="fc" id="L926">      return;</span>
     }
 
-<span class="fc" id="L1090">    var declaredActivityIds = declaredActivities.stream().map(DeclaredActivity::getId).toList();</span>
-<span class="fc" id="L1091">    var feedbackIds = feedbackService.deleteAllOfDeclaredActivities(declaredActivityIds);</span>
+<span class="fc" id="L929">    var declaredActivityIds = declaredActivities.stream().map(DeclaredActivity::getId).toList();</span>
+<span class="fc" id="L930">    var feedbackIds = feedbackService.deleteAllOfDeclaredActivities(declaredActivityIds);</span>
 
-<span class="fc" id="L1093">    associationService.deleteAllOf(declaredActivityIds, DeclaredActivity.class);</span>
-<span class="fc" id="L1094">    notificationService.deleteNotificationsOf(ENotificationType.ASK_FOR_FEEDBACK, feedbackIds);</span>
-<span class="fc" id="L1095">    notificationService.deleteNotificationsOf(</span>
+<span class="fc" id="L932">    associationService.deleteAllOf(declaredActivityIds, DeclaredActivity.class);</span>
+<span class="fc" id="L933">    notificationService.deleteNotificationsOf(ENotificationType.ASK_FOR_FEEDBACK, feedbackIds);</span>
+<span class="fc" id="L934">    notificationService.deleteNotificationsOf(</span>
         ENotificationType.ACTIVITY_MODIFIED, declaredActivityIds);
-<span class="fc" id="L1097">    notificationService.deleteNotificationsOf(</span>
+<span class="fc" id="L936">    notificationService.deleteNotificationsOf(</span>
         ENotificationType.ASSESSMENT_SENT, declaredActivityIds);
-<span class="fc" id="L1099">    notificationService.deleteNotificationsOf(</span>
+<span class="fc" id="L938">    notificationService.deleteNotificationsOf(</span>
         ENotificationType.ASSESSMENT_MODIFIED, declaredActivityIds);
-<span class="fc" id="L1101">    declaredActivityRepository.removeAllFromDatabase(declaredActivities);</span>
+<span class="fc" id="L940">    declaredActivityRepository.removeAllFromDatabase(declaredActivities);</span>
 
-<span class="fc" id="L1103">    log.debug(</span>
+<span class="fc" id="L942">    log.debug(</span>
         &quot;Deleted the {} declared activities of activity {} with their associations, notifications&quot;
             + &quot; and feedbacks&quot;,
-<span class="fc" id="L1106">        declaredActivities.size(),</span>
-<span class="fc" id="L1107">        activity.getId());</span>
-<span class="fc" id="L1108">  }</span>
+<span class="fc" id="L945">        declaredActivities.size(),</span>
+<span class="fc" id="L946">        activity.getId());</span>
+<span class="fc" id="L947">  }</span>
 
   @Override
   public void createAllOfSubActivities(List&lt;Activity&gt; subActivities) {
-<span class="fc bfc" id="L1112" title="All 4 branches covered.">    if (subActivities.stream().anyMatch(subActivity -&gt; !subActivity.isSubActivity())) {</span>
-<span class="fc" id="L1113">      throw new SubActivityRequiredException();</span>
+<span class="fc bfc" id="L951" title="All 4 branches covered.">    if (subActivities.stream().anyMatch(subActivity -&gt; !subActivity.isSubActivity())) {</span>
+<span class="fc" id="L952">      throw new SubActivityRequiredException();</span>
     }
 
-<span class="fc bfc" id="L1116" title="All 2 branches covered.">    if (subActivities.isEmpty()) {</span>
-<span class="fc" id="L1117">      return;</span>
+<span class="fc bfc" id="L955" title="All 2 branches covered.">    if (subActivities.isEmpty()) {</span>
+<span class="fc" id="L956">      return;</span>
     }
 
-<span class="fc" id="L1120">    var mainActivityIds =</span>
-<span class="fc" id="L1121">        subActivities.stream()</span>
-<span class="fc" id="L1122">            .map(subActivity -&gt; subActivity.getMainActivityId().orElseThrow())</span>
-<span class="fc" id="L1123">            .distinct()</span>
-<span class="fc" id="L1124">            .toList();</span>
-<span class="fc" id="L1125">    var subActivityIds = subActivities.stream().map(Activity::getId).toList();</span>
+<span class="fc" id="L959">    var mainActivityIds =</span>
+<span class="fc" id="L960">        subActivities.stream()</span>
+<span class="fc" id="L961">            .map(subActivity -&gt; subActivity.getMainActivityId().orElseThrow())</span>
+<span class="fc" id="L962">            .distinct()</span>
+<span class="fc" id="L963">            .toList();</span>
+<span class="fc" id="L964">    var subActivityIds = subActivities.stream().map(Activity::getId).toList();</span>
 
-<span class="fc" id="L1127">    createMissingSubDeclaredActivities(</span>
-<span class="fc" id="L1128">        declaredActivityRepository.findAllByActivityIds(mainActivityIds, enrolledStudentGraph()),</span>
+<span class="fc" id="L966">    createMissingSubDeclaredActivities(</span>
+<span class="fc" id="L967">        declaredActivityRepository.findAllByActivityIds(mainActivityIds, enrolledStudentGraph()),</span>
         subActivities,
-<span class="fc" id="L1130">        declaredActivityRepository.findAllByActivityIds(subActivityIds, enrolledStudentGraph()));</span>
-<span class="fc" id="L1131">  }</span>
+<span class="fc" id="L969">        declaredActivityRepository.findAllByActivityIds(subActivityIds, enrolledStudentGraph()));</span>
+<span class="fc" id="L970">  }</span>
 
   private void createMissingSubDeclaredActivities(
       List&lt;DeclaredActivity&gt; mainDeclaredActivities,
       List&lt;Activity&gt; subActivities,
       List&lt;DeclaredActivity&gt; existingSubDeclaredActivities) {
-<span class="fc" id="L1137">    var existingKeys =</span>
-<span class="fc" id="L1138">        existingSubDeclaredActivities.stream()</span>
-<span class="fc" id="L1139">            .map(DeclaredActivityServiceImpl::keyOf)</span>
-<span class="fc" id="L1140">            .collect(Collectors.toSet());</span>
-<span class="fc" id="L1141">    var missingSubDeclaredActivities =</span>
-<span class="fc" id="L1142">        mainDeclaredActivities.stream()</span>
-<span class="fc" id="L1143">            .flatMap(</span>
+<span class="fc" id="L976">    var existingKeys =</span>
+<span class="fc" id="L977">        existingSubDeclaredActivities.stream()</span>
+<span class="fc" id="L978">            .map(DeclaredActivityServiceImpl::keyOf)</span>
+<span class="fc" id="L979">            .collect(Collectors.toSet());</span>
+<span class="fc" id="L980">    var missingSubDeclaredActivities =</span>
+<span class="fc" id="L981">        mainDeclaredActivities.stream()</span>
+<span class="fc" id="L982">            .flatMap(</span>
                 mainDeclaredActivity -&gt;
-<span class="fc" id="L1145">                    subActivities.stream()</span>
-<span class="fc" id="L1146">                        .filter(subActivity -&gt; isSubActivityOf(subActivity, mainDeclaredActivity))</span>
-<span class="fc" id="L1147">                        .filter(</span>
+<span class="fc" id="L984">                    subActivities.stream()</span>
+<span class="fc" id="L985">                        .filter(subActivity -&gt; isSubActivityOf(subActivity, mainDeclaredActivity))</span>
+<span class="fc" id="L986">                        .filter(</span>
                             subActivity -&gt;
-<span class="fc bfc" id="L1149" title="All 2 branches covered.">                                !existingKeys.contains(</span>
+<span class="fc bfc" id="L988" title="All 2 branches covered.">                                !existingKeys.contains(</span>
                                     new StudentActivityKey(
-<span class="fc" id="L1151">                                        mainDeclaredActivity.getStudent().getId(),</span>
-<span class="fc" id="L1152">                                        subActivity.getId())))</span>
-<span class="fc" id="L1153">                        .map(</span>
+<span class="fc" id="L990">                                        mainDeclaredActivity.getStudent().getId(),</span>
+<span class="fc" id="L991">                                        subActivity.getId())))</span>
+<span class="fc" id="L992">                        .map(</span>
                             subActivity -&gt;
-<span class="fc" id="L1155">                                DeclaredActivity.createSubDeclaredActivity(</span>
-<span class="fc" id="L1156">                                    mainDeclaredActivity.getStudent(), subActivity)))</span>
-<span class="fc" id="L1157">            .toList();</span>
+<span class="fc" id="L994">                                DeclaredActivity.createSubDeclaredActivity(</span>
+<span class="fc" id="L995">                                    mainDeclaredActivity.getStudent(), subActivity)))</span>
+<span class="fc" id="L996">            .toList();</span>
 
-<span class="fc bfc" id="L1159" title="All 2 branches covered.">    if (!missingSubDeclaredActivities.isEmpty()) {</span>
-<span class="fc" id="L1160">      declaredActivityRepository.saveAll(missingSubDeclaredActivities);</span>
+<span class="fc bfc" id="L998" title="All 2 branches covered.">    if (!missingSubDeclaredActivities.isEmpty()) {</span>
+<span class="fc" id="L999">      declaredActivityRepository.saveAll(missingSubDeclaredActivities);</span>
     }
-<span class="fc" id="L1162">  }</span>
+<span class="fc" id="L1001">  }</span>
 
   private static boolean isSubActivityOf(
       Activity subActivity, DeclaredActivity mainDeclaredActivity) {
-<span class="fc" id="L1166">    return subActivity</span>
-<span class="fc" id="L1167">        .getMainActivityId()</span>
-<span class="fc" id="L1168">        .filter(mainDeclaredActivity.getActivity().getId()::equals)</span>
-<span class="fc" id="L1169">        .isPresent();</span>
+<span class="fc" id="L1005">    return subActivity</span>
+<span class="fc" id="L1006">        .getMainActivityId()</span>
+<span class="fc" id="L1007">        .filter(mainDeclaredActivity.getActivity().getId()::equals)</span>
+<span class="fc" id="L1008">        .isPresent();</span>
   }
 
   @Override
   public void deleteAllOfSubActivities(List&lt;Activity&gt; subActivities) {
-<span class="fc bfc" id="L1174" title="All 4 branches covered.">    if (subActivities.stream().anyMatch(subActivity -&gt; !subActivity.isSubActivity())) {</span>
-<span class="fc" id="L1175">      throw new SubActivityRequiredException();</span>
+<span class="fc bfc" id="L1013" title="All 4 branches covered.">    if (subActivities.stream().anyMatch(subActivity -&gt; !subActivity.isSubActivity())) {</span>
+<span class="fc" id="L1014">      throw new SubActivityRequiredException();</span>
     }
 
-<span class="fc" id="L1178">    deleteSubDeclaredActivities(</span>
-<span class="fc" id="L1179">        declaredActivityRepository.findAllByActivityIds(</span>
-<span class="fc" id="L1180">            subActivities.stream().map(Activity::getId).toList(), enrolledStudentGraph()));</span>
-<span class="fc" id="L1181">  }</span>
+<span class="fc" id="L1017">    deleteSubDeclaredActivities(</span>
+<span class="fc" id="L1018">        declaredActivityRepository.findAllByActivityIds(</span>
+<span class="fc" id="L1019">            subActivities.stream().map(Activity::getId).toList(), enrolledStudentGraph()));</span>
+<span class="fc" id="L1020">  }</span>
 
   private void deleteSubDeclaredActivities(List&lt;DeclaredActivity&gt; subDeclaredActivities) {
-<span class="fc bfc" id="L1184" title="All 2 branches covered.">    if (subDeclaredActivities.isEmpty()) {</span>
-<span class="fc" id="L1185">      return;</span>
+<span class="fc bfc" id="L1023" title="All 2 branches covered.">    if (subDeclaredActivities.isEmpty()) {</span>
+<span class="fc" id="L1024">      return;</span>
     }
 
-<span class="fc" id="L1188">    associationService.deleteAllOf(</span>
-<span class="fc" id="L1189">        subDeclaredActivities.stream().map(DeclaredActivity::getId).toList(),</span>
+<span class="fc" id="L1027">    associationService.deleteAllOf(</span>
+<span class="fc" id="L1028">        subDeclaredActivities.stream().map(DeclaredActivity::getId).toList(),</span>
         DeclaredActivity.class);
-<span class="fc" id="L1191">    declaredActivityRepository.removeAllFromDatabase(subDeclaredActivities);</span>
-<span class="fc" id="L1192">  }</span>
+<span class="fc" id="L1030">    declaredActivityRepository.removeAllFromDatabase(subDeclaredActivities);</span>
+<span class="fc" id="L1031">  }</span>
 
   private boolean isSubmittedOrFinished(EDeclaredActivityStatus status) {
-<span class="pc bpc" id="L1195" title="1 of 6 branches missed.">    return status == EDeclaredActivityStatus.SUBMITTED_FOR_FEEDBACK</span>
+<span class="pc bpc" id="L1034" title="1 of 6 branches missed.">    return status == EDeclaredActivityStatus.SUBMITTED_FOR_FEEDBACK</span>
         || status == EDeclaredActivityStatus.SUBMITTED_FOR_ASSESSMENT
         || status == EDeclaredActivityStatus.COMPLETED;
   }
