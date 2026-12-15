@@ -1,12 +1,13 @@
 package fr.avenirsesr.portfolio.student.skill.infrastructure.adapter.model;
 
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.model.AvenirsBaseEntity;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.model.SkillEntity;
 import fr.avenirsesr.portfolio.student.skill.domain.model.enums.ESkillLevel;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.model.StudentEntity;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -39,7 +40,8 @@ public class SkillProgressEntity extends AvenirsBaseEntity {
   @Enumerated(EnumType.STRING)
   private ESkillLevel level;
 
-  @Column(length = RICH_TEXT_LENGTH)
+  @Size(max = RICH_TEXT_STORED_LENGTH, message = "reflection can not exceed {max} characters")
+  @Column(columnDefinition = "TEXT")
   private String reflection;
 
   @Column(nullable = false)

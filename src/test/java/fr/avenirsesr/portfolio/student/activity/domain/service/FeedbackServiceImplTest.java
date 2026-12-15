@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.activity.domain.service;
 
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_DESCRIPTION_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -375,9 +375,9 @@ class FeedbackServiceImplTest {
     void should_throw_FieldValidationException_when_reflexion_exceeds_max_length() {
       BddLogger.given(
           "A logged-in student and his declared activity with a reflexion exceeding"
-              + " RICH_DESCRIPTION_LENGTH");
+              + " RICH_TEXT_STORED_LENGTH");
       UUID declaredActivityId = UUID.randomUUID();
-      String tooLongReflexion = "a".repeat(RICH_DESCRIPTION_LENGTH + 1);
+      String tooLongReflexion = "a".repeat(RICH_TEXT_STORED_LENGTH + 1);
       Activity activity = ActivityFixture.create().toModel();
       DeclaredActivity declaredActivity =
           DeclaredActivity.create(
@@ -1426,7 +1426,7 @@ class FeedbackServiceImplTest {
 
     @Test
     void should_throw_FieldValidationException_when_feedback_text_exceeds_max_length() {
-      BddLogger.given("A valid feedback and a feedback text exceeding RICH_DESCRIPTION_LENGTH");
+      BddLogger.given("A valid feedback and a feedback text exceeding RICH_TEXT_STORED_LENGTH");
       UUID feedbackId = UUID.randomUUID();
       Activity activity = ActivityFixture.create().toModel();
       DeclaredActivity declaredActivity =
@@ -1444,7 +1444,7 @@ class FeedbackServiceImplTest {
               1,
               FeedbackAssociations.empty(),
               List.of());
-      String tooLongFeedback = "a".repeat(RICH_DESCRIPTION_LENGTH + 1);
+      String tooLongFeedback = "a".repeat(RICH_TEXT_STORED_LENGTH + 1);
       Staff staff = StaffFixture.create().withId(activity.getAuthor().getId()).toModel();
 
       when(feedbackRepository.findById(feedbackId)).thenReturn(Optional.of(feedback));

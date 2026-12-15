@@ -44,7 +44,7 @@ public class ActivityDraftEntity extends PeriodEntity<LocalDate> {
   @Column(length = SUMMARY_LENGTH)
   private String summary;
 
-  @Column(length = RICH_DESCRIPTION_LENGTH)
+  @Column(length = RICH_TEXT_STORED_LENGTH)
   private String description;
 
   @Column(

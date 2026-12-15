@@ -1,7 +1,7 @@
 package fr.avenirsesr.portfolio.student.activity.domain.service;
 
-import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_DESCRIPTION_LENGTH;
 import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_LENGTH;
+import static fr.avenirsesr.portfolio.common.validation.domain.constraints.FieldMaxLengths.RICH_TEXT_STORED_LENGTH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -3376,7 +3376,7 @@ class DeclaredActivityServiceImplTest {
       when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(List.of(activityId)))
           .thenReturn(List.of());
 
-      String reflection = "a".repeat(RICH_DESCRIPTION_LENGTH + 1);
+      String reflection = "a".repeat(RICH_TEXT_STORED_LENGTH + 1);
       BddLogger.and("An enriched reflection of " + reflection.length() + " characters");
 
       BddLogger.when("The updateReflection service is called");
