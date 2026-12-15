@@ -2344,10 +2344,9 @@ class DeclaredActivityServiceImplTest {
     BddLogger.then("A group per sub-activity is given in their order, whoever is logged in");
     assertThat(result)
         .containsExactly(
-            new SubActivityAssociations(
+            SubActivityAssociations.create(
                 firstSubActivity.getId(), List.of(trace), List.of(skill), List.of(experience)),
-            new SubActivityAssociations(
-                secondSubActivity.getId(), List.of(), List.of(), List.of()));
+            SubActivityAssociations.empty(secondSubActivity.getId()));
     verifyNoInteractions(loggedInUserService);
   }
 
@@ -2397,12 +2396,12 @@ class DeclaredActivityServiceImplTest {
             List.of(skill),
             List.of(experience),
             List.of(
-                new SubActivityAssociations(
+                SubActivityAssociations.create(
                     UUID.randomUUID(),
                     List.of(mock(Trace.class)),
                     List.of(mock(SkillProgress.class)),
                     List.of()),
-                new SubActivityAssociations(
+                SubActivityAssociations.create(
                     secondSubActivity.id(),
                     List.of(subTrace),
                     List.of(subSkill, skill),

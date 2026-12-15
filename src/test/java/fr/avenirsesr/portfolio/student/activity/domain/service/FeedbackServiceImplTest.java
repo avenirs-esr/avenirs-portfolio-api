@@ -610,7 +610,7 @@ class FeedbackServiceImplTest {
               UUID.randomUUID(), student, activity, null, null, null, null, null);
       List<SubActivityAssociations> subAssociations =
           List.of(
-              new SubActivityAssociations(
+              SubActivityAssociations.create(
                   UUID.randomUUID(),
                   List.of(mock(Trace.class)),
                   List.of(mock(SkillProgress.class)),
@@ -1143,7 +1143,7 @@ class FeedbackServiceImplTest {
               List.of(mock(DeclaredExperience.class)),
               List.of(),
               List.of(
-                  new SubActivityAssociations(
+                  SubActivityAssociations.create(
                       secondSubActivity.id(), List.of(mock(Trace.class)), List.of(), List.of())));
       Feedback feedback =
           Feedback.toDomain(
