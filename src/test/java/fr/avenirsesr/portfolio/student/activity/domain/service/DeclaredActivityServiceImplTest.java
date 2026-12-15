@@ -95,6 +95,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -3312,79 +3313,83 @@ class DeclaredActivityServiceImplTest {
     verify(declaredActivityRepository, never()).removeFromDatabase(any());
   }
 
-  @Test
-  void updateReflection_should_save_reflection_longer_than_rich_text_length() {
-    BddLogger.given("Une DeclaredActivity en cours, récupérée depuis le repository");
+  @Nested
+  class UpdateReflection {
 
-    UUID activityId = UUID.randomUUID();
+    @Test
+    void should_save_reflection_longer_than_rich_text_length() {
+      BddLogger.given("An ongoing DeclaredActivity fetched from the repository");
 
-    DeclaredActivity declaredActivity = mock(DeclaredActivity.class);
-    Activity activity = ActivityFixture.create().toModel();
-    Student student = mock(Student.class);
+      UUID activityId = UUID.randomUUID();
 
-    when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
-    when(declaredActivity.getStudent()).thenReturn(student);
-    when(declaredActivity.getActivity()).thenReturn(activity);
+      DeclaredActivity declaredActivity = mock(DeclaredActivity.class);
+      Activity activity = ActivityFixture.create().toModel();
+      Student student = mock(Student.class);
 
-    when(declaredActivity.getId()).thenReturn(activityId);
-    when(declaredActivity.isUnsubscribed()).thenReturn(false);
-    when(declaredActivity.getFinishedAt()).thenReturn(Optional.empty());
-    when(declaredActivity.getSubmittedAt()).thenReturn(Optional.empty());
-    when(declaredActivity.getStartedAt()).thenReturn(Optional.empty());
+      when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+      when(declaredActivity.getStudent()).thenReturn(student);
+      when(declaredActivity.getActivity()).thenReturn(activity);
 
-    when(declaredActivityRepository.findById(eq(activityId), any(FetchGraph.class)))
-        .thenReturn(Optional.of(declaredActivity));
-    when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(List.of(activityId)))
-        .thenReturn(List.of());
+      when(declaredActivity.getId()).thenReturn(activityId);
+      when(declaredActivity.isUnsubscribed()).thenReturn(false);
+      when(declaredActivity.getFinishedAt()).thenReturn(Optional.empty());
+      when(declaredActivity.getSubmittedAt()).thenReturn(Optional.empty());
+      when(declaredActivity.getStartedAt()).thenReturn(Optional.empty());
 
-    String reflection = "a".repeat(RICH_TEXT_LENGTH + 1);
-    BddLogger.and("Une reflection enrichie de " + reflection.length() + " caractères");
+      when(declaredActivityRepository.findById(eq(activityId), any(FetchGraph.class)))
+          .thenReturn(Optional.of(declaredActivity));
+      when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(List.of(activityId)))
+          .thenReturn(List.of());
 
-    BddLogger.when("Le service updateReflection est appelé");
-    declaredActivityService.updateReflection(activityId, reflection);
+      String reflection = "a".repeat(RICH_TEXT_LENGTH + 1);
+      BddLogger.and("An enriched reflection of " + reflection.length() + " characters");
 
-    BddLogger.then("La reflection doit être mise à jour et persistée");
-    verify(declaredActivity).setReflection(reflection);
-    verify(declaredActivityRepository).save(declaredActivity);
-  }
+      BddLogger.when("The updateReflection service is called");
+      declaredActivityService.updateReflection(activityId, reflection);
 
-  @Test
-  void updateReflection_should_throw_FieldValidationException_when_reflection_exceeds_max_length() {
-    BddLogger.given("Une DeclaredActivity en cours, récupérée depuis le repository");
+      BddLogger.then("The reflection is updated and saved");
+      verify(declaredActivity).setReflection(reflection);
+      verify(declaredActivityRepository).save(declaredActivity);
+    }
 
-    UUID activityId = UUID.randomUUID();
+    @Test
+    void should_throw_FieldValidationException_when_reflection_exceeds_max_length() {
+      BddLogger.given("An ongoing DeclaredActivity fetched from the repository");
 
-    DeclaredActivity declaredActivity = mock(DeclaredActivity.class);
-    Activity activity = ActivityFixture.create().toModel();
-    Student student = mock(Student.class);
+      UUID activityId = UUID.randomUUID();
 
-    when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
-    when(declaredActivity.getStudent()).thenReturn(student);
-    when(declaredActivity.getActivity()).thenReturn(activity);
+      DeclaredActivity declaredActivity = mock(DeclaredActivity.class);
+      Activity activity = ActivityFixture.create().toModel();
+      Student student = mock(Student.class);
 
-    when(declaredActivity.getId()).thenReturn(activityId);
-    when(declaredActivity.isUnsubscribed()).thenReturn(false);
-    when(declaredActivity.getFinishedAt()).thenReturn(Optional.empty());
-    when(declaredActivity.getSubmittedAt()).thenReturn(Optional.empty());
+      when(loggedInUserService.getLoggedInStudent()).thenReturn(student);
+      when(declaredActivity.getStudent()).thenReturn(student);
+      when(declaredActivity.getActivity()).thenReturn(activity);
 
-    when(declaredActivityRepository.findById(eq(activityId), any(FetchGraph.class)))
-        .thenReturn(Optional.of(declaredActivity));
-    when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(List.of(activityId)))
-        .thenReturn(List.of());
+      when(declaredActivity.getId()).thenReturn(activityId);
+      when(declaredActivity.isUnsubscribed()).thenReturn(false);
+      when(declaredActivity.getFinishedAt()).thenReturn(Optional.empty());
+      when(declaredActivity.getSubmittedAt()).thenReturn(Optional.empty());
 
-    String reflection = "a".repeat(RICH_DESCRIPTION_LENGTH + 1);
-    BddLogger.and("Une reflection enrichie de " + reflection.length() + " caractères");
+      when(declaredActivityRepository.findById(eq(activityId), any(FetchGraph.class)))
+          .thenReturn(Optional.of(declaredActivity));
+      when(feedbackRepository.findDeclaredActivityIdsHavingActiveFeedbacks(List.of(activityId)))
+          .thenReturn(List.of());
 
-    BddLogger.when("Le service updateReflection est appelé");
+      String reflection = "a".repeat(RICH_DESCRIPTION_LENGTH + 1);
+      BddLogger.and("An enriched reflection of " + reflection.length() + " characters");
 
-    BddLogger.then("Une FieldValidationException est levée et rien n'est enregistré");
-    FieldValidationException exception =
-        Assertions.assertThrows(
-            FieldValidationException.class,
-            () -> declaredActivityService.updateReflection(activityId, reflection));
+      BddLogger.when("The updateReflection service is called");
 
-    Assertions.assertEquals(EErrorCode.ENRICHED_TEXT_TOO_LONG, exception.getErrorCode());
-    verify(declaredActivity, never()).setReflection(any());
-    verify(declaredActivityRepository, never()).save(any());
+      BddLogger.then("A FieldValidationException is thrown and nothing is saved");
+      FieldValidationException exception =
+          Assertions.assertThrows(
+              FieldValidationException.class,
+              () -> declaredActivityService.updateReflection(activityId, reflection));
+
+      Assertions.assertEquals(EErrorCode.ENRICHED_TEXT_TOO_LONG, exception.getErrorCode());
+      verify(declaredActivity, never()).setReflection(any());
+      verify(declaredActivityRepository, never()).save(any());
+    }
   }
 }
