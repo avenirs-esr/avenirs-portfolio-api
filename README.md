@@ -3,9 +3,8 @@
 ## 🚀 Prérequis
 
 - **Java** 25
-- **Maven** 4.0.0
-- **PostgreSQL**
-- **Docker** pour lancer la BDD en conteneur
+- **Maven** 3.9 (versions de Java et Maven dans `.sdkmanrc`)
+- **Docker**, pour la plateforme locale [srv-dev](https://github.com/avenirs-esr/srv-dev) (PostgreSQL et autres services)
 
 ---
 
@@ -46,62 +45,75 @@ Pour construire l'image en local : `docker build --secret id=maven_settings,src=
 
 ## 🛠️ Lancer l’application
 
-### 🚀 Mode développement
+### 🐳 Dans la plateforme locale (srv-dev)
+
+La plateforme complète (passerelle, CAS, base de données, autres services) tourne avec
+[srv-dev](https://github.com/avenirs-esr/srv-dev) : voir son README pour l’installation. L’api y tourne
+depuis son image `ghcr.io/avenirs-esr/avenirs-portfolio-api`, au tag choisi dans le `.env` de srv-dev
+(`AVENIRS_PORTFOLIO_API_IMAGE_TAG`, `develop` par défaut).
+
+Pour tester ses modifications dans la plateforme, construire l’image avec le tag `local`, puis la
+sélectionner dans srv-dev :
 
 ```bash
-mvn spring-boot:run
+# dans ce dépôt
+docker build --secret id=maven_settings,src=$HOME/.m2/settings.xml -t ghcr.io/avenirs-esr/avenirs-portfolio-api:local .
+# dans srv-dev, après AVENIRS_PORTFOLIO_API_IMAGE_TAG=local dans .env
+docker compose up -d avenirs-portfolio-api
 ```
 
-L’API sera accessible sur : [http://localhost:10000](http://localhost:10000)
+### 🚀 Mode développement
+
+L’api peut aussi tourner hors conteneur, contre la base PostgreSQL de srv-dev (publiée sur le port
+`65432`, base `avenirs_api`, rôle `avenirs_api_admin`). Le mot de passe est lu dans la variable
+`DB_PASSWORD` : c’est la valeur de `SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD` du `.secrets.env` de srv-dev.
+
+```bash
+DB_PASSWORD=… mvn spring-boot:run
+```
+
+L’API sera accessible sur : [http://localhost:10000](http://localhost:10000). Des réglages locaux peuvent
+aussi être mis dans `src/main/resources/env.properties` (ignoré par git).
 
 ---
 
-## 📦 Génération et application des changelogs Liquibase
+## 📦 Base de données et changelogs Liquibase
 
-Pour initialiser la base de données avec tous les changelogs à jour, utilise la commande suivante **à partir du
-dossier `srv-dev`** :
+### ✅ Appliquer les changelogs
 
-**Commande :**
+Dans la plateforme, l’api applique elle-même ses changelogs Liquibase **à son démarrage**
+(`SPRING_LIQUIBASE_ENABLED=true` dans srv-dev) : un nouveau changelog s’applique en redémarrant le
+service. Il n’y a plus de commande à lancer.
+
+Pour repartir d’une base vide (supprimée, recréée, puis remplie par l’api à son démarrage), depuis le
+dossier `srv-dev` :
 
 ```bash
-npm run api:reset-db
+docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh drop api
+docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh create api
+docker compose restart avenirs-portfolio-api
 ```
-
-Cette commande :
-
-- Supprime la base de données existante
-- Recrée la base, les rôles et les schémas
-- Applique **tous les changelogs Liquibase** pour créer les tables
 
 ---
 
 ### 🛠️ Générer un nouveau changelog
 
-Toujours depuis `srv-dev`, exécute :
+Depuis ce dépôt, avec la plateforme srv-dev démarrée (la base de référence est celle de srv-dev, la
+configuration est dans `src/main/resources/liquibase.properties`) :
 
 ```bash
-npm run api:generate-changelog
+mvn liquibase:diff -Dliquibase.password=…   # SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD de srv-dev
 ```
 
-Un fichier sera généré dans :  
+Un fichier sera généré dans :
 `src/main/resources/db/changelog/generated/`
 
 **⚠️ Attention** :
 
 - Même si aucun changement n’est détecté, **un fichier vide est quand même généré** → pense à le **supprimer
   manuellement**
-- Liquibase ne détecte **pas tous les changements** (nullable, renommages, contraintes, etc.)  
+- Liquibase ne détecte **pas tous les changements** (nullable, renommages, contraintes, etc.)
   → Toujours **relire le changelog généré** et corriger manuellement si besoin.
-
----
-
-### ✅ Appliquer les nouveaux changelogs
-
-Deux options s’offrent à toi :
-
-- **Réinitialiser complètement** la base : `npm run api:reset-db`
-
-- **Appliquer les différences** sans supprimer les données : `mvn liquibase:update` _(à lancer depuis l’API)_
 
 ---
 
@@ -117,15 +129,12 @@ Les tests unitaires, d’intégration et les rapports de couverture sont génér
 
 ## 🌱 Remplir la base avec des données de test
 
-Pour initialiser la base avec des **données fictives** (faker), active le seeder:
+Le seeder remplit une base vide avec des **données fictives** (faker) au démarrage de l’api.
 
-1️⃣ Dans ton fichier `env.properties`:
-
-```properties
-seeder.enabled=true
-```
-
-2️⃣ Relance l’application:
+- Dans srv-dev, il est actif par défaut (`AVENIRS_PORTFOLIO_SEEDER_ENABLED`, à `false` dans le `.env`
+  des serveurs de qualif et de recette).
+- Hors conteneur, l’activer avec la propriété `seeder.enabled=true` (par exemple dans
+  `src/main/resources/env.properties`), puis relancer l’application :
 
 ```bash
 mvn spring-boot:run
