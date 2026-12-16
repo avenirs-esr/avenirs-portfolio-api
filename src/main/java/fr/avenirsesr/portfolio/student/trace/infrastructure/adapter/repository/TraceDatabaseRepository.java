@@ -1,11 +1,13 @@
 package fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.DateFilter;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.specification.DateFilterSpecificationBuilder;
 import fr.avenirsesr.portfolio.common.language.infrastructure.adapter.utils.TranslationUtil;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.student.trace.domain.filter.TraceFilter;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
 import fr.avenirsesr.portfolio.student.trace.domain.port.output.repository.TraceRepository;
@@ -17,6 +19,7 @@ import fr.avenirsesr.portfolio.user.domain.model.Student;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.repository.GenericUserJpaRepositoryAdapter;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +42,11 @@ public class TraceDatabaseRepository extends GenericUserJpaRepositoryAdapter<Tra
   }
 
   @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.trace();
+  }
+
+  @Override
   public List<Trace> findLastsOf(Student student, int limit) {
     return findAll(
             hasStudent(student),
@@ -53,15 +61,12 @@ public class TraceDatabaseRepository extends GenericUserJpaRepositoryAdapter<Tra
     }
 
     var associatedIds =
-        jpaRepository
-            .findAll(
-                Specification.where(TraceSpecification.associated())
+        Set.copyOf(
+            findIds(
+                TraceSpecification.associated()
                     .and(
                         (root, query, cb) ->
-                            root.get("id").in(traces.stream().map(Trace::getId).toList())))
-            .stream()
-            .map(TraceEntity::getId)
-            .collect(Collectors.toSet());
+                            root.get("id").in(traces.stream().map(Trace::getId).toList()))));
 
     return traces.stream()
         .collect(

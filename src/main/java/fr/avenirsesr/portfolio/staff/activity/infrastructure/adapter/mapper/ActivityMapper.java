@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
@@ -75,13 +75,12 @@ public class ActivityMapper implements Mapper<ActivityEntity, Activity> {
   }
 
   @Override
-  public Activity toDomain(ActivityEntity entity, EntityGrapher<?> graph) {
-    var attributes = graph.attributes();
+  public Activity toDomain(ActivityEntity entity, FetchGraph graph) {
     var domain =
         Activity.toDomain(
             entity.getId(),
-            attributes.contains("author")
-                ? StaffMapper.INSTANCE.toDomain(entity.getAuthor())
+            graph.has("author")
+                ? StaffMapper.INSTANCE.toDomain(entity.getAuthor(), graph.get("author"))
                 : null,
             entity.getTitle(),
             entity.getThematic(),
@@ -94,15 +93,15 @@ public class ActivityMapper implements Mapper<ActivityEntity, Activity> {
             entity.isEnableReflection(),
             entity.getTraceAllowedAssociations(),
             entity.getFeedbackAllowedIterations(),
-            attributes.contains("banner") && entity.getBanner() != null
-                ? FileMapper.INSTANCE.toDomain(entity.getBanner(), graph)
+            graph.has("banner") && entity.getBanner() != null
+                ? FileMapper.INSTANCE.toDomain(entity.getBanner())
                 : null,
-            entity.getLinks(),
-            attributes.contains("files")
+            graph.has("links") ? entity.getLinks() : List.of(),
+            graph.has("files")
                 ? entity.getFiles().stream().map(FileMapper.INSTANCE::toDomain).toList()
                 : List.of(),
-            entity.getTargetInstitutionIds(),
-            entity.getTargetGroupIds(),
+            graph.has("targetInstitutionIds") ? entity.getTargetInstitutionIds() : List.of(),
+            graph.has("targetGroupIds") ? entity.getTargetGroupIds() : List.of(),
             entity.isNational(),
             entity.getAssessment() == null
                 ? null

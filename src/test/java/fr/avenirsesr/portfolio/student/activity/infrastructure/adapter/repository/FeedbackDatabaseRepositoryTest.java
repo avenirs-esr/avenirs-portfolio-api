@@ -3,7 +3,9 @@ package fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.reposito
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyIterable;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -31,8 +33,8 @@ import fr.avenirsesr.portfolio.user.infrastructure.adapter.repository.StudentJpa
 import fr.avenirsesr.portfolio.user.infrastructure.fixture.StudentFixture;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,7 +54,7 @@ class FeedbackDatabaseRepositoryTest {
   @InjectMocks FeedbackDatabaseRepository repository;
 
   @Test
-  void findById_resolves_the_student_of_the_declared_experience() {
+  void save_resolves_the_student_of_the_declared_experience() {
     UUID feedbackId = UUID.randomUUID();
     Student student = StudentFixture.create().toModel();
 
@@ -61,13 +63,13 @@ class FeedbackDatabaseRepositoryTest {
 
     StudentEntity studentEntity = aStudentEntity(student);
 
-    when(jpaRepository.findById(feedbackId)).thenReturn(Optional.of(entity));
-    when(studentJpaRepository.findAllById(anyIterable())).thenReturn(List.of(studentEntity));
+    when(jpaRepository.save(any())).thenReturn(entity);
+    when(studentJpaRepository.findAllByIdIn(anyCollection())).thenReturn(List.of(studentEntity));
 
-    Feedback loaded = repository.findById(feedbackId).orElseThrow();
+    Feedback loaded = repository.save(domain);
 
-    ArgumentCaptor<Iterable<UUID>> captor = ArgumentCaptor.forClass(Iterable.class);
-    verify(studentJpaRepository).findAllById(captor.capture());
+    ArgumentCaptor<Collection<UUID>> captor = ArgumentCaptor.forClass(Collection.class);
+    verify(studentJpaRepository).findAllByIdIn(captor.capture());
     assertThat(captor.getValue()).contains(student.getId());
 
     DeclaredExperience exp = loaded.getAssociations().declaredExperiences().get(0);
@@ -79,7 +81,7 @@ class FeedbackDatabaseRepositoryTest {
   }
 
   @Test
-  void findById_resolves_the_students_and_files_of_the_sub_activity_snapshots() {
+  void save_resolves_the_students_and_files_of_the_sub_activity_snapshots() {
     UUID feedbackId = UUID.randomUUID();
     Student student = StudentFixture.create().toModel();
     Trace trace = TraceFixture.create().withStudent(student).toModel();
@@ -98,13 +100,13 @@ class FeedbackDatabaseRepositoryTest {
                     UUID.randomUUID(), List.of(trace), List.of(), List.of(declaredExperience)))));
     FeedbackEntity entity = FeedbackMapper.INSTANCE.fromDomain(domain);
 
-    when(jpaRepository.findById(feedbackId)).thenReturn(Optional.of(entity));
-    when(studentJpaRepository.findAllById(anyIterable()))
+    when(jpaRepository.save(any())).thenReturn(entity);
+    when(studentJpaRepository.findAllByIdIn(anyCollection()))
         .thenReturn(List.of(aStudentEntity(student)));
     when(fileJpaRepository.findAllById(anyIterable()))
         .thenReturn(List.of(FileMapper.INSTANCE.fromDomain(attachment)));
 
-    Feedback loaded = repository.findById(feedbackId).orElseThrow();
+    Feedback loaded = repository.save(domain);
 
     SubActivityAssociations subAssociations = loaded.getAssociations().subAssociations().get(0);
     Trace loadedTrace = subAssociations.getTraces().get(0);
@@ -115,6 +117,32 @@ class FeedbackDatabaseRepositoryTest {
 
     when(jpaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     assertThatCode(() -> repository.save(loaded)).doesNotThrowAnyException();
+  }
+
+  @Test
+  void saveAll_resolves_the_students_of_all_the_feedbacks_with_one_query() {
+    Student student = StudentFixture.create().toModel();
+    Student otherStudent = StudentFixture.create().toModel();
+    var feedbacks =
+        List.of(
+            aFeedbackWithDeclaredExperience(UUID.randomUUID(), student),
+            aFeedbackWithDeclaredExperience(UUID.randomUUID(), otherStudent));
+
+    when(jpaRepository.saveAll(anyList()))
+        .thenReturn(feedbacks.stream().map(FeedbackMapper.INSTANCE::fromDomain).toList());
+    when(studentJpaRepository.findAllByIdIn(anyCollection()))
+        .thenReturn(List.of(aStudentEntity(student), aStudentEntity(otherStudent)));
+
+    var loaded = repository.saveAll(feedbacks);
+
+    ArgumentCaptor<Collection<UUID>> captor = ArgumentCaptor.forClass(Collection.class);
+    verify(studentJpaRepository).findAllByIdIn(captor.capture());
+    assertThat(captor.getValue()).containsExactlyInAnyOrder(student.getId(), otherStudent.getId());
+    assertThat(loaded)
+        .extracting(
+            feedback ->
+                feedback.getAssociations().declaredExperiences().getFirst().getStudent().getId())
+        .containsExactly(student.getId(), otherStudent.getId());
   }
 
   private Feedback aFeedbackWithDeclaredExperience(UUID feedbackId, Student student) {

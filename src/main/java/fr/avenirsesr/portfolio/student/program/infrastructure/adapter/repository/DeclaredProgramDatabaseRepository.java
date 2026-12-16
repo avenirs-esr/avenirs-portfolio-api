@@ -1,8 +1,10 @@
 package fr.avenirsesr.portfolio.student.program.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.student.program.domain.model.DeclaredProgram;
 import fr.avenirsesr.portfolio.student.program.domain.port.output.DeclaredProgramRepository;
 import fr.avenirsesr.portfolio.student.program.infrastructure.adapter.mapper.DeclaredProgramMapper;
@@ -22,6 +24,11 @@ public class DeclaredProgramDatabaseRepository
   public DeclaredProgramDatabaseRepository(DeclaredProgramJpaRepository jpaRepository) {
     super(
         jpaRepository, jpaRepository, DeclaredProgramEntity.class, DeclaredProgramMapper.INSTANCE);
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.ownedByStudent();
   }
 
   @Override

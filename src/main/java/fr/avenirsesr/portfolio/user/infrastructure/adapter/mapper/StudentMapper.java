@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
@@ -45,20 +45,19 @@ public class StudentMapper implements Mapper<StudentEntity, Student> {
   }
 
   @Override
-  public Student toDomain(StudentEntity studentEntity, EntityGrapher<?> graph) {
-    var attributes = graph.attributes();
+  public Student toDomain(StudentEntity studentEntity, FetchGraph graph) {
     return Student.toDomain(
-        attributes.contains("user") ? UserMapper.INSTANCE.toDomain(studentEntity.getUser()) : null,
+        graph.has("user") ? UserMapper.INSTANCE.toDomain(studentEntity.getUser()) : null,
         studentEntity.getInstitutionEmail(),
         studentEntity.getBio(),
         studentEntity.isHasUnseenNotification(),
         studentEntity.getSelfKnowledgeCategories() == null
             ? List.of()
             : studentEntity.getSelfKnowledgeCategories(),
-        studentEntity.getCoverPicture() == null || !attributes.contains("coverPicture")
+        studentEntity.getCoverPicture() == null || !graph.has("coverPicture")
             ? null
             : FileMapper.INSTANCE.toDomain(studentEntity.getCoverPicture()),
-        studentEntity.getProfilePicture() == null || !attributes.contains("profilePicture")
+        studentEntity.getProfilePicture() == null || !graph.has("profilePicture")
             ? null
             : FileMapper.INSTANCE.toDomain(studentEntity.getProfilePicture()),
         studentEntity.getCreatedAt(),

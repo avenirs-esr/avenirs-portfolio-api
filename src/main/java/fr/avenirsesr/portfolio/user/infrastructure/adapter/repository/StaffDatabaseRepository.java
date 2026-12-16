@@ -1,6 +1,8 @@
 package fr.avenirsesr.portfolio.user.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import fr.avenirsesr.portfolio.user.domain.port.output.repository.StaffRepository;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper.StaffMapper;
@@ -15,5 +17,10 @@ public class StaffDatabaseRepository extends GenericJpaRepositoryAdapter<Staff, 
   public StaffDatabaseRepository(StaffJpaRepository repository) {
     super(repository, repository, StaffEntity.class, StaffMapper.INSTANCE);
     this.jpaRepository = repository;
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.profile();
   }
 }

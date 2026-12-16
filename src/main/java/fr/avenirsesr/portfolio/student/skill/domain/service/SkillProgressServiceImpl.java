@@ -4,7 +4,6 @@ import static fr.avenirsesr.portfolio.common.validation.domain.constraints.Field
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.requireNotNull;
 import static fr.avenirsesr.portfolio.common.validation.domain.utils.FieldValidationUtils.validateOptionalEnrichedTextMaxLength;
 
-import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
@@ -13,6 +12,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.security.domain.exception.UserNotAuthorizedException;
 import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.skill.domain.exception.SkillNotAssessableException;
@@ -134,7 +134,7 @@ public class SkillProgressServiceImpl implements SkillProgressService {
 
     SkillProgress skillProgress =
         skillProgressRepository
-            .findById(skillProgressId, FetchGraph.init().fetch("student").fetch("skill"))
+            .findById(skillProgressId, FetchGraphs.skillProgress())
             .orElseThrow(SkillProgressNotFoundException::new);
 
     if (!skillProgress.getStudent().getId().equals(student.getId())) {

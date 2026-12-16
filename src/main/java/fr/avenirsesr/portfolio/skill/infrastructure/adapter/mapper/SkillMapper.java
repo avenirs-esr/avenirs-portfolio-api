@@ -1,5 +1,6 @@
 package fr.avenirsesr.portfolio.skill.infrastructure.adapter.mapper;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.skill.domain.model.Skill;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.model.SkillEntity;
@@ -27,10 +28,19 @@ public class SkillMapper implements Mapper<SkillEntity, Skill> {
     return toDomainWithParent(entity, null);
   }
 
+  @Override
+  public Skill toDomain(SkillEntity entity, FetchGraph graph) {
+    return toDomainWithParent(entity, null, graph.has("referential"));
+  }
+
   public Skill toDomainWithParent(SkillEntity entity, Skill parent) {
+    return toDomainWithParent(entity, parent, true);
+  }
+
+  private Skill toDomainWithParent(SkillEntity entity, Skill parent, boolean withReferential) {
     return Skill.toDomain(
         entity.getId(),
-        SkillReferentialMapper.INSTANCE.toDomain(entity.getReferential()),
+        withReferential ? SkillReferentialMapper.INSTANCE.toDomain(entity.getReferential()) : null,
         entity.getExternalCode(),
         entity.getTitle(),
         entity.getDescription(),

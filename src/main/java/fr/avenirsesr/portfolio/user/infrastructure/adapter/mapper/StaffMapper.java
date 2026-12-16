@@ -1,5 +1,6 @@
 package fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
@@ -32,6 +33,23 @@ public class StaffMapper implements Mapper<StaffEntity, Staff> {
             ? null
             : FileMapper.INSTANCE.toDomain(staffEntity.getCoverPicture()),
         staffEntity.getProfilePicture() == null
+            ? null
+            : FileMapper.INSTANCE.toDomain(staffEntity.getProfilePicture()),
+        staffEntity.getCreatedAt(),
+        staffEntity.getUpdatedAt());
+  }
+
+  @Override
+  public Staff toDomain(StaffEntity staffEntity, FetchGraph graph) {
+    return Staff.toDomain(
+        graph.has("user") ? UserMapper.INSTANCE.toDomain(staffEntity.getUser()) : null,
+        staffEntity.getInstitutionEmail(),
+        staffEntity.getBio(),
+        staffEntity.isHasUnseenNotification(),
+        staffEntity.getCoverPicture() == null || !graph.has("coverPicture")
+            ? null
+            : FileMapper.INSTANCE.toDomain(staffEntity.getCoverPicture()),
+        staffEntity.getProfilePicture() == null || !graph.has("profilePicture")
             ? null
             : FileMapper.INSTANCE.toDomain(staffEntity.getProfilePicture()),
         staffEntity.getCreatedAt(),

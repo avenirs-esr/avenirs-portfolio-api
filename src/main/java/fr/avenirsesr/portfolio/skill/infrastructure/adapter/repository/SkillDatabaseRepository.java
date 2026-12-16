@@ -1,6 +1,8 @@
 package fr.avenirsesr.portfolio.skill.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.skill.domain.model.Skill;
 import fr.avenirsesr.portfolio.skill.domain.model.SkillReferential;
 import fr.avenirsesr.portfolio.skill.domain.port.output.repository.SkillRepository;
@@ -32,6 +34,11 @@ public class SkillDatabaseRepository extends GenericJpaRepositoryAdapter<Skill, 
   public SkillDatabaseRepository(SkillJpaRepository jpaRepository) {
     super(jpaRepository, jpaRepository, SkillEntity.class, SkillMapper.INSTANCE);
     this.jpaRepository = jpaRepository;
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.skill();
   }
 
   @Override

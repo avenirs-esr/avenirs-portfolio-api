@@ -6,6 +6,7 @@ import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityAssessmentType;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
@@ -45,6 +46,11 @@ public class DeclaredActivityDatabaseRepository
         DeclaredActivityEntity.class,
         DeclaredActivityMapper.INSTANCE);
     this.jpaRepository = jpaRepository;
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.declaredActivity();
   }
 
   @Override
@@ -143,9 +149,9 @@ public class DeclaredActivityDatabaseRepository
 
   @Override
   public Optional<DeclaredActivity> findByStudentIdAndActivityId(UUID studentId, UUID activityId) {
-    return jpaRepository
-        .findByStudentIdAndActivityId(studentId, activityId)
-        .map(DeclaredActivityMapper.INSTANCE::toDomain);
+    return findOne(
+        DeclaredActivitySpecification.hasStudentIdIn(List.of(studentId))
+            .and(DeclaredActivitySpecification.hasActivityId(activityId)));
   }
 
   @Override

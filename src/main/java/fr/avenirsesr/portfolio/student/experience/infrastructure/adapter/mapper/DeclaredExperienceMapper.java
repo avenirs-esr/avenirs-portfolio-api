@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.experience.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
 import fr.avenirsesr.portfolio.student.experience.infrastructure.adapter.model.DeclaredExperienceEntity;
@@ -55,15 +55,13 @@ public class DeclaredExperienceMapper
   }
 
   @Override
-  public DeclaredExperience toDomain(DeclaredExperienceEntity entity, EntityGrapher<?> graph) {
-    var attributes = graph.attributes();
-
+  public DeclaredExperience toDomain(DeclaredExperienceEntity entity, FetchGraph graph) {
     return DeclaredExperience.toDomain(
         entity.getId(),
         entity.getCreatedAt(),
         entity.getUpdatedAt(),
-        attributes.contains("student")
-            ? StudentMapper.INSTANCE.toDomain(entity.getStudent())
+        graph.has("student")
+            ? StudentMapper.INSTANCE.toDomain(entity.getStudent(), graph.get("student"))
             : null,
         entity.getTitle(),
         entity.getExperienceType(),

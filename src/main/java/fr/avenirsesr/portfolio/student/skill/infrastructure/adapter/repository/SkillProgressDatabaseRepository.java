@@ -4,6 +4,7 @@ import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
 import fr.avenirsesr.portfolio.student.skill.domain.port.output.repository.SkillProgressRepository;
 import fr.avenirsesr.portfolio.student.skill.infrastructure.adapter.mapper.SkillProgressMapper;
@@ -31,6 +32,11 @@ public class SkillProgressDatabaseRepository
   }
 
   @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.skillProgress();
+  }
+
+  @Override
   public boolean skillProgressAlreadyExists(SkillProgress skillProgress) {
     return jpaRepository.exists(
         SkillProgressSpecification.skillProgressAlreadyExists(
@@ -53,7 +59,7 @@ public class SkillProgressDatabaseRepository
             pageCriteria.page(),
             pageCriteria.pageSize(),
             SkillProgressSpecification.toSort(sortCriteria)),
-        FetchGraph.init().fetch("student").fetch("skill"));
+        FetchGraphs.skillProgress());
   }
 
   @Override
