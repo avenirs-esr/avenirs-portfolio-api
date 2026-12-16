@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.program.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.student.program.domain.model.DeclaredProgram;
 import fr.avenirsesr.portfolio.student.program.infrastructure.adapter.model.DeclaredProgramEntity;
@@ -46,13 +46,11 @@ public class DeclaredProgramMapper implements Mapper<DeclaredProgramEntity, Decl
   }
 
   @Override
-  public DeclaredProgram toDomain(DeclaredProgramEntity declaredProgram, EntityGrapher<?> graph) {
-    var attributes = graph.attributes();
-
+  public DeclaredProgram toDomain(DeclaredProgramEntity declaredProgram, FetchGraph graph) {
     return DeclaredProgram.of(
         declaredProgram.getId(),
-        attributes.contains("student")
-            ? StudentMapper.INSTANCE.toDomain(declaredProgram.getStudent())
+        graph.has("student")
+            ? StudentMapper.INSTANCE.toDomain(declaredProgram.getStudent(), graph.get("student"))
             : null,
         declaredProgram.getStatus(),
         declaredProgram.getTitle(),

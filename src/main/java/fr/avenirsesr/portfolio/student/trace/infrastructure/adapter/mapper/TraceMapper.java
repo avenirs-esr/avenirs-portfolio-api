@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
@@ -47,19 +47,18 @@ public class TraceMapper implements Mapper<TraceEntity, Trace> {
   }
 
   @Override
-  public Trace toDomain(TraceEntity traceEntity, EntityGrapher<?> graph) {
-    var attributes = graph.attributes();
+  public Trace toDomain(TraceEntity traceEntity, FetchGraph graph) {
     return Trace.toDomain(
         traceEntity.getId(),
-        attributes.contains("student")
-            ? StudentMapper.INSTANCE.toDomain(traceEntity.getStudent())
+        graph.has("student")
+            ? StudentMapper.INSTANCE.toDomain(traceEntity.getStudent(), graph.get("student"))
             : null,
         traceEntity.getTitle(),
         traceEntity.getAuthorType(),
         traceEntity.getAiUseJustification(),
         traceEntity.getPersonalNote(),
         traceEntity.getLink(),
-        attributes.contains("attachment")
+        graph.has("attachment") && traceEntity.getAttachment() != null
             ? FileMapper.INSTANCE.toDomain(traceEntity.getAttachment())
             : null,
         traceEntity.getCreatedAt(),

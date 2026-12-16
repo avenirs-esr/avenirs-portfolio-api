@@ -21,6 +21,7 @@ import fr.avenirsesr.portfolio.notification.domain.model.notification.Assessment
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AssessmentRequestNotification;
 import fr.avenirsesr.portfolio.notification.domain.model.notification.AssessmentSentNotification;
 import fr.avenirsesr.portfolio.notification.domain.port.input.NotificationService;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.SubActivityOverviewData;
@@ -117,7 +118,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
       SortCriteria sortCriterias,
       Boolean isValorized) {
     Student student = loggedInUserService.getLoggedInStudent();
-    var graph = FetchGraph.init().add("activity").fetch("author");
+    var graph = FetchGraph.init().with("activity", FetchGraphs.activitySummary());
 
     return declaredActivityRepository.findStudentActivitiesByProgressAndDate(
         student, keyword, thematics, statuses, sortCriterias, pageCriteria, isValorized, graph);
@@ -125,7 +126,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public List<DeclaredActivity> getAllDeclaredActivitiesOf(Student student) {
-    var graph = FetchGraph.init().add("activity").fetch("author");
+    var graph = FetchGraph.init().with("activity", FetchGraphs.activitySummary());
     return declaredActivityRepository.findAllByStudent(student, graph);
   }
 
@@ -135,8 +136,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
       List<EActivityAssessmentStatus> statuses,
       List<EActivityAssessmentType> types,
       PageCriteria pageCriteria) {
-    var graph =
-        FetchGraph.init().add("student").fetch("user").root().add("activity").fetch("author");
+    var graph = FetchGraphs.declaredActivitySummary();
 
     return declaredActivityRepository.findAllSubmittedForAssessmentBy(
         staff.getId(), statuses, types, pageCriteria, graph);
@@ -212,7 +212,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
             .findAllByStudentAndMainActivityIds(
                 loggedInUserService.getLoggedInStudent(),
                 mainActivityIds,
-                FetchGraph.init().fetch("activity"))
+                FetchGraph.init().with("activity", FetchGraphs.activitySummary()))
             .stream()
             .collect(
                 Collectors.groupingBy(
@@ -458,9 +458,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
     List<DeclaredActivity> declaredActivities =
         declaredActivityRepository.findAllByActivityIdAndStudent(
-            activityIds,
-            student,
-            FetchGraph.init().add("activity").fetch("author").root().add("student").fetch("user"));
+            activityIds, student, FetchGraphs.declaredActivitySummary());
 
     if (!declaredActivities.stream()
         .map(declaredActivity -> declaredActivity.getActivity().getId())
@@ -751,14 +749,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   @Override
   public DeclaredActivityAssessmentDetailsData getAssessmentDetails(UUID declaredActivityId) {
     Staff staff = loggedInUserService.getLoggedInStaff();
-    var graph =
-        FetchGraph.init()
-            .add("student")
-            .fetch("user")
-            .root()
-            .add("activity")
-            .fetch("author")
-            .fetch("files");
+    var graph = FetchGraphs.declaredActivity();
 
     DeclaredActivity declaredActivity =
         declaredActivityRepository
@@ -870,7 +861,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   public PagedResult<DeclaredActivity> searchDeclaredActivity(
       String keyword, PageCriteria pageCriteria) {
     var student = loggedInUserService.getLoggedInStudent();
-    var graph = FetchGraph.init().fetch("activity");
+    var graph = FetchGraph.init().with("activity", FetchGraphs.activitySummary());
     return declaredActivityRepository.findAllByStudent(student, keyword, pageCriteria, graph);
   }
 
@@ -883,14 +874,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   public DeclaredActivity fetchActivityAndCheckLoggedInStudentAuthorization(
       UUID declaredActivityId) {
     Student student = loggedInUserService.getLoggedInStudent();
-    var graph =
-        FetchGraph.init()
-            .add("student")
-            .fetch("user")
-            .root()
-            .add("activity")
-            .fetch("author")
-            .fetch("files");
+    var graph = FetchGraphs.declaredActivity();
 
     DeclaredActivity declaredActivity =
         declaredActivityRepository
@@ -1025,7 +1009,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
   }
 
   private static FetchGraph enrolledStudentGraph() {
-    return FetchGraph.init().add("student").fetch("user").root().add("activity").fetch("author");
+    return FetchGraphs.declaredActivitySummary();
   }
 
   @Override
@@ -1080,8 +1064,7 @@ public class DeclaredActivityServiceImpl implements DeclaredActivityService {
 
   @Override
   public void deleteAllOfActivity(Activity activity) {
-    var graph =
-        FetchGraph.init().add("student").fetch("user").root().add("activity").fetch("author");
+    var graph = FetchGraphs.declaredActivitySummary();
     var declaredActivities = declaredActivityRepository.findAllByActivity(activity, graph);
 
     if (declaredActivities.isEmpty()) {

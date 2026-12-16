@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.skill.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.mapper.SkillMapper;
 import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
@@ -37,14 +37,15 @@ public class SkillProgressMapper implements Mapper<SkillProgressEntity, SkillPro
   }
 
   @Override
-  public SkillProgress toDomain(SkillProgressEntity entity, EntityGrapher<?> graph) {
-    var attributes = graph.attributes();
+  public SkillProgress toDomain(SkillProgressEntity entity, FetchGraph graph) {
     return SkillProgress.toDomain(
         entity.getId(),
-        attributes.contains("student")
-            ? StudentMapper.INSTANCE.toDomain(entity.getStudent())
+        graph.has("student")
+            ? StudentMapper.INSTANCE.toDomain(entity.getStudent(), graph.get("student"))
             : null,
-        attributes.contains("skill") ? SkillMapper.INSTANCE.toDomain(entity.getSkill()) : null,
+        graph.has("skill")
+            ? SkillMapper.INSTANCE.toDomain(entity.getSkill(), graph.get("skill"))
+            : null,
         entity.getLevel(),
         entity.getReflection(),
         entity.isValorized(),

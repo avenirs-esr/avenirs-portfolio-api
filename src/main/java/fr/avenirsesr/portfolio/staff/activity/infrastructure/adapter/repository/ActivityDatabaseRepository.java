@@ -1,8 +1,10 @@
 package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
@@ -20,6 +22,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -30,6 +33,11 @@ public class ActivityDatabaseRepository
   protected ActivityDatabaseRepository(ActivityJpaRepository jpaRepository) {
     super(jpaRepository, jpaRepository, ActivityEntity.class, ActivityMapper.INSTANCE);
     this.activityJpaRepository = jpaRepository;
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.activity();
   }
 
   @Override
@@ -46,9 +54,7 @@ public class ActivityDatabaseRepository
   public List<Activity> findAllSubActivitiesOf(UUID mainActivityId) {
     return ActivityNode.orderedFrom(
         mainActivityId,
-        activityJpaRepository.findAllByMainActivityId(mainActivityId).stream()
-            .map(ActivityMapper.INSTANCE::toDomain)
-            .toList());
+        findAll((root, query, cb) -> cb.equal(root.get("mainActivityId"), mainActivityId)));
   }
 
   @Override
@@ -56,7 +62,9 @@ public class ActivityDatabaseRepository
     if (ids.isEmpty()) {
       return Map.of();
     }
-    return activityJpaRepository.findAllByIdInAndMainActivityIdIsNotNull(ids).stream()
+    Specification<ActivityEntity> subActivitiesIn =
+        (root, query, cb) -> cb.and(root.get("id").in(ids), root.get("mainActivityId").isNotNull());
+    return load(subActivitiesIn, Sort.unsorted(), null, FetchGraph.init()).stream()
         .collect(Collectors.toMap(ActivityEntity::getId, ActivityEntity::getMainActivityId));
   }
 
@@ -96,7 +104,10 @@ public class ActivityDatabaseRepository
             : ActivitySpecification.isMainActivity();
     var sort = Sort.by(Sort.Direction.DESC, "updatedAt");
     var pagedActivities =
-        findAll(specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));
+        findAll(
+            specification,
+            PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort),
+            FetchGraph.init());
     return new PagedResult<>(
         pagedActivities.content().stream()
             .map(

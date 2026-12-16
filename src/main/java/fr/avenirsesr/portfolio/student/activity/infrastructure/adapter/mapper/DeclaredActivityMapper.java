@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.mapper.ActivityMapper;
 import fr.avenirsesr.portfolio.student.activity.domain.model.DeclaredActivity;
@@ -54,15 +54,14 @@ public class DeclaredActivityMapper implements Mapper<DeclaredActivityEntity, De
   }
 
   @Override
-  public DeclaredActivity toDomain(DeclaredActivityEntity entity, EntityGrapher<?> graph) {
-    var attributs = graph.attributes();
+  public DeclaredActivity toDomain(DeclaredActivityEntity entity, FetchGraph graph) {
     return DeclaredActivity.toDomain(
         entity.getId(),
-        attributs.contains("student")
-            ? StudentMapper.INSTANCE.toDomain(entity.getStudent(), graph.from("student"))
+        graph.has("student")
+            ? StudentMapper.INSTANCE.toDomain(entity.getStudent(), graph.get("student"))
             : null,
-        attributs.contains("activity")
-            ? ActivityMapper.INSTANCE.toDomain(entity.getActivity(), graph.from("activity"))
+        graph.has("activity")
+            ? ActivityMapper.INSTANCE.toDomain(entity.getActivity(), graph.get("activity"))
             : null,
         entity.getStartedAt(),
         entity.getReflection(),

@@ -1,7 +1,9 @@
 package fr.avenirsesr.portfolio.user.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
 import fr.avenirsesr.portfolio.common.error.domain.exception.UserNotFoundException;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.student.selfknowledge.domain.exception.SelfKnowledgeCategoryNotLinkedToStudentException;
 import fr.avenirsesr.portfolio.student.selfknowledge.domain.model.enums.ESelfKnowledgeCategory;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
@@ -21,6 +23,11 @@ public class StudentDatabaseRepository extends GenericJpaRepositoryAdapter<Stude
   public StudentDatabaseRepository(StudentJpaRepository repository) {
     super(repository, repository, StudentEntity.class, StudentMapper.INSTANCE);
     this.jpaRepository = repository;
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.profile();
   }
 
   @Override

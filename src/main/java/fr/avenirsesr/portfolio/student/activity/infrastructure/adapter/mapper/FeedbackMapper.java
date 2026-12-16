@@ -1,6 +1,6 @@
 package fr.avenirsesr.portfolio.student.activity.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
@@ -251,7 +251,7 @@ public class FeedbackMapper implements Mapper<FeedbackEntity, Feedback> {
   }
 
   @Override
-  public Feedback toDomain(FeedbackEntity entity, EntityGrapher<?> graph) {
+  public Feedback toDomain(FeedbackEntity entity, FetchGraph graph) {
     throw new UnsupportedOperationException("Use toDomain(entity, files, students, skills).");
   }
 

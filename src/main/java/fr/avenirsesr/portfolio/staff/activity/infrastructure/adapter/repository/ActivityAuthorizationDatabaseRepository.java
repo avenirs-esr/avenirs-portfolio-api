@@ -1,9 +1,11 @@
 package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageInfo;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAuthorization;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAuthorizationSummary;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
@@ -46,17 +48,23 @@ public class ActivityAuthorizationDatabaseRepository
   }
 
   @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.activityAuthorization();
+  }
+
+  @Override
   public List<ActivityAuthorization> findAllByActivityId(UUID activityId) {
-    return jpaRepository.findAllByActivityId(activityId).stream()
-        .map(ActivityAuthorizationMapper.INSTANCE::toDomain)
-        .toList();
+    return findAll(
+        ActivityAuthorizationSpecification.<ActivityAuthorizationEntity>withEntityIdIn(
+            "activityId", List.of(activityId)));
   }
 
   @Override
   public Optional<ActivityAuthorization> findByActivityIdAndStaffId(UUID activityId, UUID staffId) {
-    return jpaRepository
-        .findByActivityIdAndStaff_Id(activityId, staffId)
-        .map(ActivityAuthorizationMapper.INSTANCE::toDomain);
+    return findOne(
+        ActivityAuthorizationSpecification.<ActivityAuthorizationEntity>withEntityIdIn(
+                "activityId", List.of(activityId))
+            .and(ActivityAuthorizationSpecification.withStaffId(staffId)));
   }
 
   @Override
@@ -64,9 +72,9 @@ public class ActivityAuthorizationDatabaseRepository
     if (activityIds.isEmpty()) {
       return List.of();
     }
-    return jpaRepository.findAllByActivityIdIn(activityIds).stream()
-        .map(ActivityAuthorizationMapper.INSTANCE::toDomain)
-        .toList();
+    return findAll(
+        ActivityAuthorizationSpecification.<ActivityAuthorizationEntity>withEntityIdIn(
+            "activityId", activityIds));
   }
 
   @Override
@@ -75,14 +83,10 @@ public class ActivityAuthorizationDatabaseRepository
     if (activityIds.isEmpty()) {
       return List.of();
     }
-    return jpaRepository
-        .findAll(
-            ActivityAuthorizationSpecification.<ActivityAuthorizationEntity>withEntityIdIn(
-                    "activityId", activityIds)
-                .and(ActivityAuthorizationSpecification.withStaffId(staffId)))
-        .stream()
-        .map(ActivityAuthorizationMapper.INSTANCE::toDomain)
-        .toList();
+    return findAll(
+        ActivityAuthorizationSpecification.<ActivityAuthorizationEntity>withEntityIdIn(
+                "activityId", activityIds)
+            .and(ActivityAuthorizationSpecification.withStaffId(staffId)));
   }
 
   @Override
@@ -119,8 +123,11 @@ public class ActivityAuthorizationDatabaseRepository
       return new PagedResult<>(
           List.of(), new PageInfo(pageRequest.getPageNumber(), pageRequest.getPageSize(), 0));
     }
+    // Only the title is read: the fetch graph keeps the relations of the activities unloaded
     Page<ActivityEntity> page =
-        activityJpaRepository.findAll(visibleToStaff(staffId, institutionIds), pageRequest);
+        activityJpaRepository.findBy(
+            visibleToStaff(staffId, institutionIds),
+            query -> query.project("title").page(pageRequest));
     Map<UUID, Set<EActivityRight>> rightsByActivityId =
         findAllByActivityIdsAndStaffId(
                 page.getContent().stream().map(ActivityEntity::getId).toList(), staffId)

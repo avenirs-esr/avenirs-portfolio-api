@@ -9,6 +9,7 @@ import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.Gen
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.repository.FileJpaRepository;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.skill.domain.model.Skill;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.mapper.SkillMapper;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.repository.SkillJpaRepository;
@@ -29,9 +30,9 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -55,26 +56,32 @@ public class FeedbackDatabaseRepository
     this.skillJpaRepository = skillJpaRepository;
   }
 
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.feedback();
+  }
+
   // ── save ────────────────────────────────────────────────────────────
 
   @Override
   public Feedback save(Feedback domain) {
     FeedbackEntity saved = jpaRepository.save(FeedbackMapper.INSTANCE.fromDomain(domain));
-    return toDomainWithDependencies(saved);
+    return toDomainWithDependencies(List.of(saved)).getFirst();
   }
 
   @Override
   public List<Feedback> saveAll(List<Feedback> domains) {
     List<FeedbackEntity> saved =
         jpaRepository.saveAll(domains.stream().map(FeedbackMapper.INSTANCE::fromDomain).toList());
-    return saved.stream().map(this::toDomainWithDependencies).toList();
+    return toDomainWithDependencies(saved);
   }
 
   // ── find ────────────────────────────────────────────────────────────
 
   @Override
   public Optional<Feedback> findById(UUID id) {
-    return jpaRepository.findById(id).map(this::toDomainWithDependencies);
+    return findAll((root, query, cb) -> cb.equal(root.get("id"), id), Sort.unsorted()).stream()
+        .findFirst();
   }
 
   @Override
@@ -84,12 +91,15 @@ public class FeedbackDatabaseRepository
 
   @Override
   public List<Feedback> findAllById(List<UUID> ids) {
-    return jpaRepository.findAllById(ids).stream().map(this::toDomainWithDependencies).toList();
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return findAll((root, query, cb) -> root.get("id").in(ids), Sort.unsorted());
   }
 
   @Override
   public List<Feedback> findAll() {
-    return jpaRepository.findAll().stream().map(this::toDomainWithDependencies).toList();
+    return findAll(Specification.unrestricted(), Sort.unsorted());
   }
 
   @Override
@@ -100,7 +110,7 @@ public class FeedbackDatabaseRepository
             .and(FeedbackSpecification.hasStatus(status));
 
     var sort = Sort.by("createdAt").descending();
-    return jpaRepository.findAll(spec, sort).stream().map(this::toDomainWithDependencies).toList();
+    return findAll(spec, sort);
   }
 
   @Override
@@ -114,21 +124,16 @@ public class FeedbackDatabaseRepository
     // Status strings sort alphabetically in the required priority order:
     // "IN_PROCESS" < "NEW" < "SUBMITTED"
     var sort = Sort.by("status").ascending().and(Sort.by("createdAt").descending());
-    return findAll(
-        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));
-  }
+    var pageRequest = PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort);
 
-  // ── pagination ──────────────────────────────────────────────────────
-
-  @Override
-  protected PagedResult<Feedback> toPagedResult(Page<FeedbackEntity> page) {
-    var content = page.getContent().stream().map(this::toDomainWithDependencies).toList();
+    var content =
+        toDomainWithDependencies(load(specification, sort, pageRequest, defaultFetchGraph()));
     return new PagedResult<>(
         content,
         new PageInfo(
-            page.getPageable().getPageNumber(),
-            page.getPageable().getPageSize(),
-            page.getTotalElements()));
+            pageRequest.getPageNumber(),
+            pageRequest.getPageSize(),
+            jpaRepository.count(specification)));
   }
 
   @Override
@@ -140,8 +145,7 @@ public class FeedbackDatabaseRepository
 
     var sort = Sort.by("createdAt").descending();
 
-    return jpaRepository.findAll(specification, sort).stream()
-        .map(this::toDomainWithDependencies)
+    return findAll(specification, sort).stream()
         .collect(
             Collectors.toMap(
                 feedback -> feedback.getDeclaredActivity().getStudent().getId(),
@@ -151,6 +155,11 @@ public class FeedbackDatabaseRepository
         .values()
         .stream()
         .toList();
+  }
+
+  @Override
+  protected List<Feedback> findAll(Specification<FeedbackEntity> specification, Sort sort) {
+    return toDomainWithDependencies(load(specification, sort, null, defaultFetchGraph()));
   }
 
   @Override
@@ -187,19 +196,29 @@ public class FeedbackDatabaseRepository
 
   // ── private helpers ─────────────────────────────────────────────────
 
-  private Feedback toDomainWithDependencies(FeedbackEntity entity) {
-    AssociationsJson associations = entity.getAssociations();
+  /**
+   * Maps the feedbacks with the files, students and skills of their association snapshots, each
+   * loaded with one query for all the feedbacks.
+   */
+  private List<Feedback> toDomainWithDependencies(List<FeedbackEntity> entities) {
+    if (entities.isEmpty()) {
+      return List.of();
+    }
+    var associations = entities.stream().map(FeedbackEntity::getAssociations).toList();
 
     Map<UUID, File> files = resolveFiles(associations);
     Map<UUID, Student> students = resolveStudents(associations);
     Map<UUID, Skill> skills = resolveSkills(associations);
 
-    return FeedbackMapper.INSTANCE.toDomain(entity, files, students, skills);
+    return entities.stream()
+        .map(entity -> FeedbackMapper.INSTANCE.toDomain(entity, files, students, skills))
+        .toList();
   }
 
-  private Map<UUID, File> resolveFiles(AssociationsJson associations) {
+  private Map<UUID, File> resolveFiles(List<AssociationsJson> associations) {
     Set<UUID> ids =
-        allTraces(associations)
+        associations.stream()
+            .flatMap(FeedbackDatabaseRepository::allTraces)
             .map(AssociationsJson.TraceSnapshot::attachmentId)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
@@ -210,31 +229,39 @@ public class FeedbackDatabaseRepository
         .collect(Collectors.toMap(AvenirsBaseEntity::getId, FileMapper.INSTANCE::toDomain));
   }
 
-  private Map<UUID, Student> resolveStudents(AssociationsJson associations) {
+  private Map<UUID, Student> resolveStudents(List<AssociationsJson> associations) {
     Set<UUID> ids =
-        Stream.of(
-                allTraces(associations).map(AssociationsJson.TraceSnapshot::studentId),
-                allSkillProgresses(associations)
-                    .map(AssociationsJson.SkillProgressSnapshot::studentId),
-                allDeclaredExperiences(associations)
-                    .map(AssociationsJson.DeclaredExperienceSnapshot::studentId),
-                associations.declaredPrograms().stream()
-                    .map(AssociationsJson.DeclaredprogramSnapshot::studentId))
-            .flatMap(s -> s)
+        associations.stream()
+            .flatMap(
+                association ->
+                    Stream.of(
+                            allTraces(association).map(AssociationsJson.TraceSnapshot::studentId),
+                            allSkillProgresses(association)
+                                .map(AssociationsJson.SkillProgressSnapshot::studentId),
+                            allDeclaredExperiences(association)
+                                .map(AssociationsJson.DeclaredExperienceSnapshot::studentId),
+                            association.declaredPrograms().stream()
+                                .map(AssociationsJson.DeclaredprogramSnapshot::studentId))
+                        .flatMap(Function.identity()))
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
 
-    return studentJpaRepository.findAllById(ids).stream()
+    if (ids.isEmpty()) return Map.of();
+
+    return studentJpaRepository.findAllByIdIn(ids).stream()
         .collect(Collectors.toMap(AvenirsBaseEntity::getId, StudentMapper.INSTANCE::toDomain));
   }
 
-  private Map<UUID, Skill> resolveSkills(AssociationsJson associations) {
+  private Map<UUID, Skill> resolveSkills(List<AssociationsJson> associations) {
     Set<UUID> ids =
-        allSkillProgresses(associations)
+        associations.stream()
+            .flatMap(FeedbackDatabaseRepository::allSkillProgresses)
             .map(AssociationsJson.SkillProgressSnapshot::skillId)
             .collect(Collectors.toSet());
 
-    return skillJpaRepository.findAllById(ids).stream()
+    if (ids.isEmpty()) return Map.of();
+
+    return skillJpaRepository.findAllByIdInFetchingReferential(ids).stream()
         .collect(Collectors.toMap(AvenirsBaseEntity::getId, SkillMapper.INSTANCE::toDomain));
   }
 

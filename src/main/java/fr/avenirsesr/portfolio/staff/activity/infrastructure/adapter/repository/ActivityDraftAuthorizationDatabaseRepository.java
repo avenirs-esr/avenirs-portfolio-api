@@ -1,6 +1,8 @@
 package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAuthorization;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityRight;
 import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityDraftAuthorizationRepository;
@@ -30,18 +32,24 @@ public class ActivityDraftAuthorizationDatabaseRepository
   }
 
   @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.activityAuthorization();
+  }
+
+  @Override
   public List<ActivityAuthorization> findAllByActivityId(UUID activityDraftId) {
-    return jpaRepository.findAllByActivityDraftId(activityDraftId).stream()
-        .map(ActivityDraftAuthorizationMapper.INSTANCE::toDomain)
-        .toList();
+    return findAll(
+        ActivityAuthorizationSpecification.<ActivityDraftAuthorizationEntity>withEntityIdIn(
+            "activityDraftId", List.of(activityDraftId)));
   }
 
   @Override
   public Optional<ActivityAuthorization> findByActivityIdAndStaffId(
       UUID activityDraftId, UUID staffId) {
-    return jpaRepository
-        .findByActivityDraftIdAndStaff_Id(activityDraftId, staffId)
-        .map(ActivityDraftAuthorizationMapper.INSTANCE::toDomain);
+    return findOne(
+        ActivityAuthorizationSpecification.<ActivityDraftAuthorizationEntity>withEntityIdIn(
+                "activityDraftId", List.of(activityDraftId))
+            .and(ActivityAuthorizationSpecification.withStaffId(staffId)));
   }
 
   @Override
@@ -49,9 +57,9 @@ public class ActivityDraftAuthorizationDatabaseRepository
     if (activityDraftIds.isEmpty()) {
       return List.of();
     }
-    return jpaRepository.findAllByActivityDraftIdIn(activityDraftIds).stream()
-        .map(ActivityDraftAuthorizationMapper.INSTANCE::toDomain)
-        .toList();
+    return findAll(
+        ActivityAuthorizationSpecification.<ActivityDraftAuthorizationEntity>withEntityIdIn(
+            "activityDraftId", activityDraftIds));
   }
 
   @Override
@@ -60,14 +68,10 @@ public class ActivityDraftAuthorizationDatabaseRepository
     if (activityDraftIds.isEmpty()) {
       return List.of();
     }
-    return jpaRepository
-        .findAll(
-            ActivityAuthorizationSpecification.<ActivityDraftAuthorizationEntity>withEntityIdIn(
-                    "activityDraftId", activityDraftIds)
-                .and(ActivityAuthorizationSpecification.withStaffId(staffId)))
-        .stream()
-        .map(ActivityDraftAuthorizationMapper.INSTANCE::toDomain)
-        .toList();
+    return findAll(
+        ActivityAuthorizationSpecification.<ActivityDraftAuthorizationEntity>withEntityIdIn(
+                "activityDraftId", activityDraftIds)
+            .and(ActivityAuthorizationSpecification.withStaffId(staffId)));
   }
 
   @Override

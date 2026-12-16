@@ -1,8 +1,10 @@
 package fr.avenirsesr.portfolio.student.experience.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.student.experience.domain.model.DeclaredExperience;
 import fr.avenirsesr.portfolio.student.experience.domain.model.enums.EExperienceType;
 import fr.avenirsesr.portfolio.student.experience.domain.port.output.repository.DeclaredExperienceRepository;
@@ -26,6 +28,11 @@ public class DeclaredExperienceDatabaseRepository
         jpaRepository,
         DeclaredExperienceEntity.class,
         DeclaredExperienceMapper.INSTANCE);
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraphs.ownedByStudent();
   }
 
   @Override

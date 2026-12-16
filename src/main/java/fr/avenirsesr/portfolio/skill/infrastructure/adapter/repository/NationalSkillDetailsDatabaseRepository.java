@@ -1,7 +1,9 @@
 package fr.avenirsesr.portfolio.skill.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
 import fr.avenirsesr.portfolio.common.skill.domain.model.enums.ESkillKind;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.skill.domain.model.NationalSkillDetails;
 import fr.avenirsesr.portfolio.skill.domain.port.output.repository.NationalSkillDetailsRepository;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.mapper.NationalSkillDetailsMapper;
@@ -28,6 +30,11 @@ public class NationalSkillDetailsDatabaseRepository
         NationalSkillDetailsEntity.class,
         NationalSkillDetailsMapper.INSTANCE);
     this.jpaRepository = jpaRepository;
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraph.init().with("skill", FetchGraphs.skill());
   }
 
   @Override

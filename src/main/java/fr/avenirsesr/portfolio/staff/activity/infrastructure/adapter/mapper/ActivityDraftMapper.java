@@ -1,11 +1,12 @@
 package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.mapper;
 
-import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.EntityGrapher;
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.mapper.Mapper;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityDraft;
 import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.model.ActivityDraftEntity;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper.StaffMapper;
+import java.util.List;
 
 public class ActivityDraftMapper implements Mapper<ActivityDraftEntity, ActivityDraft> {
   public static ActivityDraftMapper INSTANCE = new ActivityDraftMapper();
@@ -75,16 +76,15 @@ public class ActivityDraftMapper implements Mapper<ActivityDraftEntity, Activity
   }
 
   @Override
-  public ActivityDraft toDomain(ActivityDraftEntity entity, EntityGrapher<?> graph) {
-    var attributes = graph.attributes();
+  public ActivityDraft toDomain(ActivityDraftEntity entity, FetchGraph graph) {
     var domain =
         ActivityDraft.toDomain(
             entity.getId(),
             entity.getCreatedAt(),
             entity.getUpdatedAt(),
             entity.getTitle(),
-            attributes.contains("author")
-                ? StaffMapper.INSTANCE.toDomain(entity.getAuthor(), graph)
+            graph.has("author")
+                ? StaffMapper.INSTANCE.toDomain(entity.getAuthor(), graph.get("author"))
                 : null,
             entity.getThematic(),
             entity.getSummary(),
@@ -95,13 +95,15 @@ public class ActivityDraftMapper implements Mapper<ActivityDraftEntity, Activity
             entity.getTraceAllowedAssociations(),
             entity.getFeedbackAllowedIterations(),
             entity.isEnableReflection(),
-            attributes.contains("banner") && entity.getBanner() != null
-                ? FileMapper.INSTANCE.toDomain(entity.getBanner(), graph)
+            graph.has("banner") && entity.getBanner() != null
+                ? FileMapper.INSTANCE.toDomain(entity.getBanner())
                 : null,
-            entity.getLinks(),
-            entity.getFiles().stream().map(FileMapper.INSTANCE::toDomain).toList(),
-            entity.getTargetInstitutionIds(),
-            entity.getTargetGroupIds(),
+            graph.has("links") ? entity.getLinks() : List.of(),
+            graph.has("files")
+                ? entity.getFiles().stream().map(FileMapper.INSTANCE::toDomain).toList()
+                : List.of(),
+            graph.has("targetInstitutionIds") ? entity.getTargetInstitutionIds() : List.of(),
+            graph.has("targetGroupIds") ? entity.getTargetGroupIds() : List.of(),
             entity.isNational(),
             entity.getAssessment() == null
                 ? null

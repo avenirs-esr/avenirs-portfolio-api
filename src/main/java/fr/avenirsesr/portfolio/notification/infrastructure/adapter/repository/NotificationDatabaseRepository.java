@@ -1,5 +1,6 @@
 package fr.avenirsesr.portfolio.notification.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
@@ -23,6 +24,11 @@ public class NotificationDatabaseRepository
 
   public NotificationDatabaseRepository(NotificationJpaRepository jpaRepository) {
     super(jpaRepository, jpaRepository, NotificationEntity.class, NotificationMapper.INSTANCE);
+  }
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+    return FetchGraph.of("user");
   }
 
   @Override
