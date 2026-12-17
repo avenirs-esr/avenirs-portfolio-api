@@ -9,7 +9,6 @@ import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.Gen
 import fr.avenirsesr.portfolio.common.file.domain.model.File;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.mapper.FileMapper;
 import fr.avenirsesr.portfolio.common.file.infrastructure.adapter.repository.FileJpaRepository;
-import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.skill.domain.model.Skill;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.mapper.SkillMapper;
 import fr.avenirsesr.portfolio.skill.infrastructure.adapter.repository.SkillJpaRepository;
@@ -30,9 +29,9 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -49,240 +48,214 @@ public class FeedbackDatabaseRepository
       FileJpaRepository fileJpaRepository,
       StudentJpaRepository studentJpaRepository,
       SkillJpaRepository skillJpaRepository) {
-<span class="fc" id="L52">    super(jpaRepository, jpaRepository, FeedbackEntity.class, FeedbackMapper.INSTANCE);</span>
-<span class="fc" id="L53">    this.jpaRepository = jpaRepository;</span>
-<span class="fc" id="L54">    this.fileJpaRepository = fileJpaRepository;</span>
-<span class="fc" id="L55">    this.studentJpaRepository = studentJpaRepository;</span>
-<span class="fc" id="L56">    this.skillJpaRepository = skillJpaRepository;</span>
-<span class="fc" id="L57">  }</span>
-
-  @Override
-  protected FetchGraph defaultFetchGraph() {
-<span class="fc" id="L61">    return FetchGraphs.feedback();</span>
-  }
+<span class="fc" id="L51">    super(jpaRepository, jpaRepository, FeedbackEntity.class, FeedbackMapper.INSTANCE);</span>
+<span class="fc" id="L52">    this.jpaRepository = jpaRepository;</span>
+<span class="fc" id="L53">    this.fileJpaRepository = fileJpaRepository;</span>
+<span class="fc" id="L54">    this.studentJpaRepository = studentJpaRepository;</span>
+<span class="fc" id="L55">    this.skillJpaRepository = skillJpaRepository;</span>
+<span class="fc" id="L56">  }</span>
 
   // ── save ────────────────────────────────────────────────────────────
 
   @Override
   public Feedback save(Feedback domain) {
-<span class="fc" id="L68">    FeedbackEntity saved = jpaRepository.save(FeedbackMapper.INSTANCE.fromDomain(domain));</span>
-<span class="fc" id="L69">    return toDomainWithDependencies(List.of(saved)).getFirst();</span>
+<span class="fc" id="L62">    FeedbackEntity saved = jpaRepository.save(FeedbackMapper.INSTANCE.fromDomain(domain));</span>
+<span class="fc" id="L63">    return toDomainWithDependencies(saved);</span>
   }
 
   @Override
   public List&lt;Feedback&gt; saveAll(List&lt;Feedback&gt; domains) {
-<span class="fc" id="L74">    List&lt;FeedbackEntity&gt; saved =</span>
-<span class="fc" id="L75">        jpaRepository.saveAll(domains.stream().map(FeedbackMapper.INSTANCE::fromDomain).toList());</span>
-<span class="fc" id="L76">    return toDomainWithDependencies(saved);</span>
+<span class="nc" id="L68">    List&lt;FeedbackEntity&gt; saved =</span>
+<span class="nc" id="L69">        jpaRepository.saveAll(domains.stream().map(FeedbackMapper.INSTANCE::fromDomain).toList());</span>
+<span class="nc" id="L70">    return saved.stream().map(this::toDomainWithDependencies).toList();</span>
   }
 
   // ── find ────────────────────────────────────────────────────────────
 
   @Override
   public Optional&lt;Feedback&gt; findById(UUID id) {
-<span class="fc" id="L83">    return findAll((root, query, cb) -&gt; cb.equal(root.get(&quot;id&quot;), id), Sort.unsorted()).stream()</span>
-<span class="fc" id="L84">        .findFirst();</span>
+<span class="fc" id="L77">    return jpaRepository.findById(id).map(this::toDomainWithDependencies);</span>
   }
 
   @Override
   public Optional&lt;Feedback&gt; findById(UUID id, FetchGraph fetchGraph) {
-<span class="nc" id="L89">    return findById(id);</span>
+<span class="nc" id="L82">    return findById(id);</span>
   }
 
   @Override
   public List&lt;Feedback&gt; findAllById(List&lt;UUID&gt; ids) {
-<span class="nc bnc" id="L94" title="All 2 branches missed.">    if (ids.isEmpty()) {</span>
-<span class="nc" id="L95">      return List.of();</span>
-    }
-<span class="nc" id="L97">    return findAll((root, query, cb) -&gt; root.get(&quot;id&quot;).in(ids), Sort.unsorted());</span>
+<span class="nc" id="L87">    return jpaRepository.findAllById(ids).stream().map(this::toDomainWithDependencies).toList();</span>
   }
 
   @Override
   public List&lt;Feedback&gt; findAll() {
-<span class="nc" id="L102">    return findAll(Specification.unrestricted(), Sort.unsorted());</span>
+<span class="nc" id="L92">    return jpaRepository.findAll().stream().map(this::toDomainWithDependencies).toList();</span>
   }
 
   @Override
   public List&lt;Feedback&gt; findAllByDeclaredActivityId(
       UUID declaredActivityId, EFeedbackStatus... status) {
-<span class="fc" id="L108">    var spec =</span>
-<span class="fc" id="L109">        FeedbackSpecification.hasDeclaredActivityId(declaredActivityId)</span>
-<span class="fc" id="L110">            .and(FeedbackSpecification.hasStatus(status));</span>
+<span class="fc" id="L98">    var spec =</span>
+<span class="fc" id="L99">        FeedbackSpecification.hasDeclaredActivityId(declaredActivityId)</span>
+<span class="fc" id="L100">            .and(FeedbackSpecification.hasStatus(status));</span>
 
-<span class="fc" id="L112">    var sort = Sort.by(&quot;createdAt&quot;).descending();</span>
-<span class="fc" id="L113">    return findAll(spec, sort);</span>
+<span class="fc" id="L102">    var sort = Sort.by(&quot;createdAt&quot;).descending();</span>
+<span class="fc" id="L103">    return jpaRepository.findAll(spec, sort).stream().map(this::toDomainWithDependencies).toList();</span>
   }
 
   @Override
   public PagedResult&lt;Feedback&gt; findByStaff(
       UUID staffId, UUID activityId, PageCriteria pageCriteria, EFeedbackStatus... status) {
-<span class="fc" id="L119">    var specification =</span>
-<span class="fc" id="L120">        FeedbackSpecification.isAssignedToStaff(staffId)</span>
-<span class="fc" id="L121">            .and(FeedbackSpecification.hasStatus(status))</span>
-<span class="fc" id="L122">            .and(FeedbackSpecification.hasActivityId(activityId))</span>
-<span class="fc" id="L123">            .and(FeedbackSpecification.isLatestOfItsDeclaredActivity());</span>
+<span class="fc" id="L109">    var specification =</span>
+<span class="fc" id="L110">        FeedbackSpecification.isAssignedToStaff(staffId)</span>
+<span class="fc" id="L111">            .and(FeedbackSpecification.hasStatus(status))</span>
+<span class="fc" id="L112">            .and(FeedbackSpecification.hasActivityId(activityId))</span>
+<span class="fc" id="L113">            .and(FeedbackSpecification.isLatestOfItsDeclaredActivity());</span>
     // Status strings sort alphabetically in the required priority order:
     // &quot;IN_PROCESS&quot; &lt; &quot;NEW&quot; &lt; &quot;SUBMITTED&quot;
-<span class="fc" id="L126">    var sort = Sort.by(&quot;status&quot;).ascending().and(Sort.by(&quot;createdAt&quot;).descending());</span>
-<span class="fc" id="L127">    var pageRequest = PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort);</span>
+<span class="fc" id="L116">    var sort = Sort.by(&quot;status&quot;).ascending().and(Sort.by(&quot;createdAt&quot;).descending());</span>
+<span class="fc" id="L117">    return findAll(</span>
+<span class="fc" id="L118">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
+  }
 
-<span class="fc" id="L129">    var content =</span>
-<span class="fc" id="L130">        toDomainWithDependencies(load(specification, sort, pageRequest, defaultFetchGraph()));</span>
-<span class="fc" id="L131">    return new PagedResult&lt;&gt;(</span>
+  // ── pagination ──────────────────────────────────────────────────────
+
+  @Override
+  protected PagedResult&lt;Feedback&gt; toPagedResult(Page&lt;FeedbackEntity&gt; page) {
+<span class="fc" id="L125">    var content = page.getContent().stream().map(this::toDomainWithDependencies).toList();</span>
+<span class="fc" id="L126">    return new PagedResult&lt;&gt;(</span>
         content,
         new PageInfo(
-<span class="fc" id="L134">            pageRequest.getPageNumber(),</span>
-<span class="fc" id="L135">            pageRequest.getPageSize(),</span>
-<span class="fc" id="L136">            jpaRepository.count(specification)));</span>
+<span class="fc" id="L129">            page.getPageable().getPageNumber(),</span>
+<span class="fc" id="L130">            page.getPageable().getPageSize(),</span>
+<span class="fc" id="L131">            page.getTotalElements()));</span>
   }
 
   @Override
   public List&lt;Feedback&gt; findLatestFeedbacksByStaffAndActivityForEachStudent(
       UUID staffId, UUID activityId) {
-<span class="fc" id="L142">    var specification =</span>
-<span class="fc" id="L143">        FeedbackSpecification.isAssignedToStaff(staffId)</span>
-<span class="fc" id="L144">            .and(FeedbackSpecification.hasActivityId(activityId));</span>
+<span class="fc" id="L137">    var specification =</span>
+<span class="fc" id="L138">        FeedbackSpecification.isAssignedToStaff(staffId)</span>
+<span class="fc" id="L139">            .and(FeedbackSpecification.hasActivityId(activityId));</span>
 
-<span class="fc" id="L146">    var sort = Sort.by(&quot;createdAt&quot;).descending();</span>
+<span class="fc" id="L141">    var sort = Sort.by(&quot;createdAt&quot;).descending();</span>
 
-<span class="fc" id="L148">    return findAll(specification, sort).stream()</span>
-<span class="fc" id="L149">        .collect(</span>
-<span class="fc" id="L150">            Collectors.toMap(</span>
-<span class="fc" id="L151">                feedback -&gt; feedback.getDeclaredActivity().getStudent().getId(),</span>
-<span class="fc" id="L152">                Function.identity(),</span>
-<span class="fc" id="L153">                (existing, ignored) -&gt; existing,</span>
+<span class="fc" id="L143">    return jpaRepository.findAll(specification, sort).stream()</span>
+<span class="fc" id="L144">        .map(this::toDomainWithDependencies)</span>
+<span class="fc" id="L145">        .collect(</span>
+<span class="fc" id="L146">            Collectors.toMap(</span>
+<span class="fc" id="L147">                feedback -&gt; feedback.getDeclaredActivity().getStudent().getId(),</span>
+<span class="fc" id="L148">                Function.identity(),</span>
+<span class="fc" id="L149">                (existing, ignored) -&gt; existing,</span>
                 LinkedHashMap::new))
-<span class="fc" id="L155">        .values()</span>
-<span class="fc" id="L156">        .stream()</span>
-<span class="fc" id="L157">        .toList();</span>
-  }
-
-  @Override
-  protected List&lt;Feedback&gt; findAll(Specification&lt;FeedbackEntity&gt; specification, Sort sort) {
-<span class="fc" id="L162">    return toDomainWithDependencies(load(specification, sort, null, defaultFetchGraph()));</span>
+<span class="fc" id="L151">        .values()</span>
+<span class="fc" id="L152">        .stream()</span>
+<span class="fc" id="L153">        .toList();</span>
   }
 
   @Override
   public List&lt;UUID&gt; findDeclaredActivityIdsHavingActiveFeedbacks(List&lt;UUID&gt; declaredActivityIds) {
-<span class="pc bpc" id="L167" title="1 of 2 branches missed.">    if (declaredActivityIds.isEmpty()) {</span>
-<span class="nc" id="L168">      return List.of();</span>
+<span class="pc bpc" id="L158" title="1 of 2 branches missed.">    if (declaredActivityIds.isEmpty()) {</span>
+<span class="nc" id="L159">      return List.of();</span>
     }
 
-<span class="fc" id="L171">    return jpaRepository.findDeclaredActivityIdsWithActiveFeedbacks(declaredActivityIds);</span>
+<span class="fc" id="L162">    return jpaRepository.findDeclaredActivityIdsWithActiveFeedbacks(declaredActivityIds);</span>
   }
 
   @Override
   public Set&lt;UUID&gt; findAttachmentIdsUsedByTraceSnapshots(
       List&lt;UUID&gt; declaredActivityIds, List&lt;UUID&gt; traceIds) {
-<span class="nc" id="L177">    return jpaRepository.findAttachmentIdsUsedByTraceSnapshots(declaredActivityIds, traceIds);</span>
+<span class="nc" id="L168">    return jpaRepository.findAttachmentIdsUsedByTraceSnapshots(declaredActivityIds, traceIds);</span>
   }
 
   @Override
   public int countByStatus(Staff staff, Activity activity, EFeedbackStatus status) {
-<span class="fc" id="L182">    var spec =</span>
-<span class="fc" id="L183">        FeedbackSpecification.isAssignedToStaff(staff.getId())</span>
-<span class="fc bfc" id="L184" title="All 2 branches covered.">            .and(FeedbackSpecification.hasActivityId(activity != null ? activity.getId() : null))</span>
-<span class="fc" id="L185">            .and(FeedbackSpecification.hasStatus(status))</span>
-<span class="fc" id="L186">            .and(FeedbackSpecification.isLatestOfItsDeclaredActivity());</span>
-<span class="fc" id="L187">    return (int) jpaRepository.count(spec);</span>
+<span class="fc" id="L173">    var spec =</span>
+<span class="fc" id="L174">        FeedbackSpecification.isAssignedToStaff(staff.getId())</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">            .and(FeedbackSpecification.hasActivityId(activity != null ? activity.getId() : null))</span>
+<span class="fc" id="L176">            .and(FeedbackSpecification.hasStatus(status))</span>
+<span class="fc" id="L177">            .and(FeedbackSpecification.isLatestOfItsDeclaredActivity());</span>
+<span class="fc" id="L178">    return (int) jpaRepository.count(spec);</span>
   }
 
   @Override
   public void deleteByDeclaredActivityId(DeclaredActivity declaredActivity) {
-<span class="fc" id="L192">    var spec = FeedbackSpecification.hasDeclaredActivityId(declaredActivity.getId());</span>
-<span class="fc" id="L193">    var feedbacks = jpaRepository.findAll(spec);</span>
-<span class="fc" id="L194">    jpaRepository.deleteAll(feedbacks);</span>
-<span class="fc" id="L195">  }</span>
+<span class="fc" id="L183">    var spec = FeedbackSpecification.hasDeclaredActivityId(declaredActivity.getId());</span>
+<span class="fc" id="L184">    var feedbacks = jpaRepository.findAll(spec);</span>
+<span class="fc" id="L185">    jpaRepository.deleteAll(feedbacks);</span>
+<span class="fc" id="L186">  }</span>
 
   // ── private helpers ─────────────────────────────────────────────────
 
-  /**
-   * Maps the feedbacks with the files, students and skills of their association snapshots, each
-   * loaded with one query for all the feedbacks.
-   */
-  private List&lt;Feedback&gt; toDomainWithDependencies(List&lt;FeedbackEntity&gt; entities) {
-<span class="fc bfc" id="L204" title="All 2 branches covered.">    if (entities.isEmpty()) {</span>
-<span class="fc" id="L205">      return List.of();</span>
-    }
-<span class="fc" id="L207">    var associations = entities.stream().map(FeedbackEntity::getAssociations).toList();</span>
+  private Feedback toDomainWithDependencies(FeedbackEntity entity) {
+<span class="fc" id="L191">    AssociationsJson associations = entity.getAssociations();</span>
 
-<span class="fc" id="L209">    Map&lt;UUID, File&gt; files = resolveFiles(associations);</span>
-<span class="fc" id="L210">    Map&lt;UUID, Student&gt; students = resolveStudents(associations);</span>
-<span class="fc" id="L211">    Map&lt;UUID, Skill&gt; skills = resolveSkills(associations);</span>
+<span class="fc" id="L193">    Map&lt;UUID, File&gt; files = resolveFiles(associations);</span>
+<span class="fc" id="L194">    Map&lt;UUID, Student&gt; students = resolveStudents(associations);</span>
+<span class="fc" id="L195">    Map&lt;UUID, Skill&gt; skills = resolveSkills(associations);</span>
 
-<span class="fc" id="L213">    return entities.stream()</span>
-<span class="fc" id="L214">        .map(entity -&gt; FeedbackMapper.INSTANCE.toDomain(entity, files, students, skills))</span>
-<span class="fc" id="L215">        .toList();</span>
+<span class="fc" id="L197">    return FeedbackMapper.INSTANCE.toDomain(entity, files, students, skills);</span>
   }
 
-  private Map&lt;UUID, File&gt; resolveFiles(List&lt;AssociationsJson&gt; associations) {
-<span class="fc" id="L219">    Set&lt;UUID&gt; ids =</span>
-<span class="fc" id="L220">        associations.stream()</span>
-<span class="fc" id="L221">            .flatMap(FeedbackDatabaseRepository::allTraces)</span>
-<span class="fc" id="L222">            .map(AssociationsJson.TraceSnapshot::attachmentId)</span>
-<span class="fc" id="L223">            .filter(Objects::nonNull)</span>
-<span class="fc" id="L224">            .collect(Collectors.toSet());</span>
+  private Map&lt;UUID, File&gt; resolveFiles(AssociationsJson associations) {
+<span class="fc" id="L201">    Set&lt;UUID&gt; ids =</span>
+<span class="fc" id="L202">        allTraces(associations)</span>
+<span class="fc" id="L203">            .map(AssociationsJson.TraceSnapshot::attachmentId)</span>
+<span class="fc" id="L204">            .filter(Objects::nonNull)</span>
+<span class="fc" id="L205">            .collect(Collectors.toSet());</span>
 
-<span class="fc bfc" id="L226" title="All 2 branches covered.">    if (ids.isEmpty()) return Map.of();</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">    if (ids.isEmpty()) return Map.of();</span>
 
-<span class="fc" id="L228">    return fileJpaRepository.findAllById(ids).stream()</span>
-<span class="fc" id="L229">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, FileMapper.INSTANCE::toDomain));</span>
+<span class="fc" id="L209">    return fileJpaRepository.findAllById(ids).stream()</span>
+<span class="fc" id="L210">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, FileMapper.INSTANCE::toDomain));</span>
   }
 
-  private Map&lt;UUID, Student&gt; resolveStudents(List&lt;AssociationsJson&gt; associations) {
-<span class="fc" id="L233">    Set&lt;UUID&gt; ids =</span>
-<span class="fc" id="L234">        associations.stream()</span>
-<span class="fc" id="L235">            .flatMap(</span>
-                association -&gt;
-<span class="fc" id="L237">                    Stream.of(</span>
-<span class="fc" id="L238">                            allTraces(association).map(AssociationsJson.TraceSnapshot::studentId),</span>
-<span class="fc" id="L239">                            allSkillProgresses(association)</span>
-<span class="fc" id="L240">                                .map(AssociationsJson.SkillProgressSnapshot::studentId),</span>
-<span class="fc" id="L241">                            allDeclaredExperiences(association)</span>
-<span class="fc" id="L242">                                .map(AssociationsJson.DeclaredExperienceSnapshot::studentId),</span>
-<span class="fc" id="L243">                            association.declaredPrograms().stream()</span>
-<span class="fc" id="L244">                                .map(AssociationsJson.DeclaredprogramSnapshot::studentId))</span>
-<span class="fc" id="L245">                        .flatMap(Function.identity()))</span>
-<span class="fc" id="L246">            .filter(Objects::nonNull)</span>
-<span class="fc" id="L247">            .collect(Collectors.toSet());</span>
+  private Map&lt;UUID, Student&gt; resolveStudents(AssociationsJson associations) {
+<span class="fc" id="L214">    Set&lt;UUID&gt; ids =</span>
+<span class="fc" id="L215">        Stream.of(</span>
+<span class="fc" id="L216">                allTraces(associations).map(AssociationsJson.TraceSnapshot::studentId),</span>
+<span class="fc" id="L217">                allSkillProgresses(associations)</span>
+<span class="fc" id="L218">                    .map(AssociationsJson.SkillProgressSnapshot::studentId),</span>
+<span class="fc" id="L219">                allDeclaredExperiences(associations)</span>
+<span class="fc" id="L220">                    .map(AssociationsJson.DeclaredExperienceSnapshot::studentId),</span>
+<span class="fc" id="L221">                associations.declaredPrograms().stream()</span>
+<span class="fc" id="L222">                    .map(AssociationsJson.DeclaredprogramSnapshot::studentId))</span>
+<span class="fc" id="L223">            .flatMap(s -&gt; s)</span>
+<span class="fc" id="L224">            .filter(Objects::nonNull)</span>
+<span class="fc" id="L225">            .collect(Collectors.toSet());</span>
 
-<span class="fc bfc" id="L249" title="All 2 branches covered.">    if (ids.isEmpty()) return Map.of();</span>
-
-<span class="fc" id="L251">    return studentJpaRepository.findAllByIdIn(ids).stream()</span>
-<span class="fc" id="L252">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, StudentMapper.INSTANCE::toDomain));</span>
+<span class="fc" id="L227">    return studentJpaRepository.findAllById(ids).stream()</span>
+<span class="fc" id="L228">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, StudentMapper.INSTANCE::toDomain));</span>
   }
 
-  private Map&lt;UUID, Skill&gt; resolveSkills(List&lt;AssociationsJson&gt; associations) {
-<span class="fc" id="L256">    Set&lt;UUID&gt; ids =</span>
-<span class="fc" id="L257">        associations.stream()</span>
-<span class="fc" id="L258">            .flatMap(FeedbackDatabaseRepository::allSkillProgresses)</span>
-<span class="fc" id="L259">            .map(AssociationsJson.SkillProgressSnapshot::skillId)</span>
-<span class="fc" id="L260">            .collect(Collectors.toSet());</span>
+  private Map&lt;UUID, Skill&gt; resolveSkills(AssociationsJson associations) {
+<span class="fc" id="L232">    Set&lt;UUID&gt; ids =</span>
+<span class="fc" id="L233">        allSkillProgresses(associations)</span>
+<span class="fc" id="L234">            .map(AssociationsJson.SkillProgressSnapshot::skillId)</span>
+<span class="fc" id="L235">            .collect(Collectors.toSet());</span>
 
-<span class="fc bfc" id="L262" title="All 2 branches covered.">    if (ids.isEmpty()) return Map.of();</span>
-
-<span class="fc" id="L264">    return skillJpaRepository.findAllByIdInFetchingReferential(ids).stream()</span>
-<span class="fc" id="L265">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, SkillMapper.INSTANCE::toDomain));</span>
+<span class="fc" id="L237">    return skillJpaRepository.findAllById(ids).stream()</span>
+<span class="fc" id="L238">        .collect(Collectors.toMap(AvenirsBaseEntity::getId, SkillMapper.INSTANCE::toDomain));</span>
   }
 
   private static Stream&lt;AssociationsJson.TraceSnapshot&gt; allTraces(AssociationsJson associations) {
-<span class="fc" id="L269">    return Stream.concat(</span>
-<span class="fc" id="L270">        associations.traces().stream(),</span>
-<span class="fc" id="L271">        associations.subAssociations().stream().flatMap(sub -&gt; sub.traces().stream()));</span>
+<span class="fc" id="L242">    return Stream.concat(</span>
+<span class="fc" id="L243">        associations.traces().stream(),</span>
+<span class="fc" id="L244">        associations.subAssociations().stream().flatMap(sub -&gt; sub.traces().stream()));</span>
   }
 
   private static Stream&lt;AssociationsJson.SkillProgressSnapshot&gt; allSkillProgresses(
       AssociationsJson associations) {
-<span class="fc" id="L276">    return Stream.concat(</span>
-<span class="fc" id="L277">        associations.skillProgresses().stream(),</span>
-<span class="fc" id="L278">        associations.subAssociations().stream().flatMap(sub -&gt; sub.skillProgresses().stream()));</span>
+<span class="fc" id="L249">    return Stream.concat(</span>
+<span class="fc" id="L250">        associations.skillProgresses().stream(),</span>
+<span class="fc" id="L251">        associations.subAssociations().stream().flatMap(sub -&gt; sub.skillProgresses().stream()));</span>
   }
 
   private static Stream&lt;AssociationsJson.DeclaredExperienceSnapshot&gt; allDeclaredExperiences(
       AssociationsJson associations) {
-<span class="fc" id="L283">    return Stream.concat(</span>
-<span class="fc" id="L284">        associations.declaredExperiences().stream(),</span>
-<span class="fc" id="L285">        associations.subAssociations().stream().flatMap(sub -&gt; sub.declaredExperiences().stream()));</span>
+<span class="fc" id="L256">    return Stream.concat(</span>
+<span class="fc" id="L257">        associations.declaredExperiences().stream(),</span>
+<span class="fc" id="L258">        associations.subAssociations().stream().flatMap(sub -&gt; sub.declaredExperiences().stream()));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

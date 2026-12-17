@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NotificationDatabaseRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-api</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.notification.infrastructure.adapter.repository</a> &gt; <span class="el_source">NotificationDatabaseRepository.java</span></div><h1>NotificationDatabaseRepository.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.notification.infrastructure.adapter.repository;
 
-import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
@@ -23,38 +22,33 @@ public class NotificationDatabaseRepository
     implements NotificationRepository {
 
   public NotificationDatabaseRepository(NotificationJpaRepository jpaRepository) {
-<span class="fc" id="L26">    super(jpaRepository, jpaRepository, NotificationEntity.class, NotificationMapper.INSTANCE);</span>
-<span class="fc" id="L27">  }</span>
-
-  @Override
-  protected FetchGraph defaultFetchGraph() {
-<span class="fc" id="L31">    return FetchGraph.of(&quot;user&quot;);</span>
-  }
+<span class="fc" id="L25">    super(jpaRepository, jpaRepository, NotificationEntity.class, NotificationMapper.INSTANCE);</span>
+<span class="fc" id="L26">  }</span>
 
   @Override
   public PagedResult&lt;Notification&gt; findByUserAndCategory(
       UUID userId, EUserCategory userCategory, PageCriteria pageCriteria) {
-<span class="fc" id="L37">    var specification =</span>
-<span class="fc" id="L38">        NotificationSpecification.hasUser(userId)</span>
-<span class="fc" id="L39">            .and(NotificationSpecification.hasUserCategoryNullOrEquals(userCategory));</span>
-<span class="fc" id="L40">    return findAll(</span>
+<span class="fc" id="L31">    var specification =</span>
+<span class="fc" id="L32">        NotificationSpecification.hasUser(userId)</span>
+<span class="fc" id="L33">            .and(NotificationSpecification.hasUserCategoryNullOrEquals(userCategory));</span>
+<span class="fc" id="L34">    return findAll(</span>
         specification,
-<span class="fc" id="L42">        PageRequest.of(</span>
-<span class="fc" id="L43">            pageCriteria.page(), pageCriteria.pageSize(), Sort.by(&quot;createdAt&quot;).descending()));</span>
+<span class="fc" id="L36">        PageRequest.of(</span>
+<span class="fc" id="L37">            pageCriteria.page(), pageCriteria.pageSize(), Sort.by(&quot;createdAt&quot;).descending()));</span>
   }
 
   @Override
   public long countUnreadByUserAndCategory(UUID userId, EUserCategory userCategory) {
-<span class="fc" id="L48">    var specification =</span>
-<span class="fc" id="L49">        NotificationSpecification.hasUser(userId)</span>
-<span class="fc" id="L50">            .and(NotificationSpecification.hasUserCategoryNullOrEquals(userCategory))</span>
-<span class="fc" id="L51">            .and(NotificationSpecification.isNotSeen());</span>
-<span class="fc" id="L52">    return jpaSpecificationExecutor.count(specification);</span>
+<span class="fc" id="L42">    var specification =</span>
+<span class="fc" id="L43">        NotificationSpecification.hasUser(userId)</span>
+<span class="fc" id="L44">            .and(NotificationSpecification.hasUserCategoryNullOrEquals(userCategory))</span>
+<span class="fc" id="L45">            .and(NotificationSpecification.isNotSeen());</span>
+<span class="fc" id="L46">    return jpaSpecificationExecutor.count(specification);</span>
   }
 
   @Override
   public void deleteByTypeAndElementIds(ENotificationType type, List&lt;UUID&gt; elementIds) {
-<span class="fc" id="L57">    removeAllFromDatabase(NotificationSpecification.ofTypeAndElements(type, elementIds));</span>
-<span class="fc" id="L58">  }</span>
+<span class="fc" id="L51">    removeAllFromDatabase(NotificationSpecification.ofTypeAndElements(type, elementIds));</span>
+<span class="fc" id="L52">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
