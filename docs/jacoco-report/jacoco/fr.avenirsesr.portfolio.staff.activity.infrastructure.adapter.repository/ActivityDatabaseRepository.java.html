@@ -3,7 +3,7 @@
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
-import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
@@ -87,7 +87,7 @@ public class ActivityDatabaseRepository
   }
 
   @Override
-  public PagedResult&lt;ActivityStaffOverviewData&gt; findAllStaffOverview(
+  public PagedResult&lt;ActivityStaffLibraryData&gt; findAllStaffOverview(
       EActivityThematic thematic, PageCriteria pageCriteria) {
     var specification =
 <span class="fc bfc" id="L93" title="All 2 branches covered.">        thematic != null</span>
@@ -101,7 +101,7 @@ public class ActivityDatabaseRepository
 <span class="fc" id="L101">        pagedActivities.content().stream()</span>
 <span class="fc" id="L102">            .map(</span>
                 a -&gt;
-<span class="fc" id="L104">                    new ActivityStaffOverviewData(</span>
+<span class="fc" id="L104">                    new ActivityStaffLibraryData(</span>
 <span class="fc" id="L105">                        a.getId(),</span>
 <span class="fc" id="L106">                        a.getTitle(),</span>
 <span class="fc" id="L107">                        a.getThematic(),</span>

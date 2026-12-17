@@ -37,8 +37,8 @@ import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.Activi
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.response.ActivityDraftCreationResponse;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.response.ActivityDraftUpdateResponse;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
-import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewGroup;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.InactiveStudentData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
@@ -221,7 +221,7 @@ public class ActivityController {
 <span class="fc" id="L221">        pageCriteria.page(),</span>
 <span class="fc" id="L222">        pageCriteria.pageSize());</span>
 
-<span class="fc" id="L224">    PagedResult&lt;ActivityStaffOverviewGroup&gt; pagedResult =</span>
+<span class="fc" id="L224">    PagedResult&lt;ActivityStaffOverviewData&gt; pagedResult =</span>
 <span class="fc" id="L225">        activityService.staffActivityWorkingSpace(pageCriteria, status);</span>
 
 <span class="fc" id="L227">    var viewResponse =</span>
@@ -248,7 +248,7 @@ public class ActivityController {
 <span class="fc" id="L248">        pageCriteria.page(),</span>
 <span class="fc" id="L249">        pageCriteria.pageSize());</span>
 
-<span class="fc" id="L251">    PagedResult&lt;ActivityStaffOverviewData&gt; pagedResult =</span>
+<span class="fc" id="L251">    PagedResult&lt;ActivityStaffLibraryData&gt; pagedResult =</span>
 <span class="fc" id="L252">        activityService.staffActivityLibrary(thematic, pageCriteria);</span>
 
 <span class="fc" id="L254">    var viewResponse =</span>
