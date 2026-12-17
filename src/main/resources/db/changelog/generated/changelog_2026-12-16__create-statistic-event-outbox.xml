@@ -1,0 +1,55 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog logicalFilePath="src/main/resources/db/changelog/generated/changelog_2026-12-16__create-statistic-event-outbox.xml"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet author="nathp" id="create-statistic-event-outbox-1">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="statistic_event_outbox"/>
+            </not>
+        </preConditions>
+        <createTable tableName="statistic_event_outbox">
+            <column name="event_id" type="UUID">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="statistic_event_outbox_pkey"/>
+            </column>
+            <column name="eppn" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_type" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="actor_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="actor_category" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="occurred_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="object_type" type="VARCHAR(64)"/>
+            <column name="object_id" type="UUID"/>
+            <column name="metadata" type="JSONB"/>
+            <column name="attempts" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="next_attempt_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet author="nathp" id="create-statistic-event-outbox-2">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists indexName="idx_statistic_event_outbox_next_attempt_at"/>
+            </not>
+        </preConditions>
+        <createIndex indexName="idx_statistic_event_outbox_next_attempt_at" tableName="statistic_event_outbox">
+            <column name="next_attempt_at"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
