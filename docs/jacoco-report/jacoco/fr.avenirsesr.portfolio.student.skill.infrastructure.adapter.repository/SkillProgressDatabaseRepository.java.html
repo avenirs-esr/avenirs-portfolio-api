@@ -4,6 +4,7 @@ import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.student.skill.domain.model.SkillProgress;
 import fr.avenirsesr.portfolio.student.skill.domain.port.output.repository.SkillProgressRepository;
 import fr.avenirsesr.portfolio.student.skill.infrastructure.adapter.mapper.SkillProgressMapper;
@@ -26,53 +27,58 @@ public class SkillProgressDatabaseRepository
   @PersistenceContext private EntityManager em;
 
   public SkillProgressDatabaseRepository(SkillProgressJpaRepository jpaRepository) {
-<span class="fc" id="L29">    super(jpaRepository, jpaRepository, SkillProgressEntity.class, SkillProgressMapper.INSTANCE);</span>
-<span class="fc" id="L30">    this.jpaRepository = jpaRepository;</span>
-<span class="fc" id="L31">  }</span>
+<span class="fc" id="L30">    super(jpaRepository, jpaRepository, SkillProgressEntity.class, SkillProgressMapper.INSTANCE);</span>
+<span class="fc" id="L31">    this.jpaRepository = jpaRepository;</span>
+<span class="fc" id="L32">  }</span>
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+<span class="fc" id="L36">    return FetchGraphs.skillProgress();</span>
+  }
 
   @Override
   public boolean skillProgressAlreadyExists(SkillProgress skillProgress) {
-<span class="fc" id="L35">    return jpaRepository.exists(</span>
-<span class="fc" id="L36">        SkillProgressSpecification.skillProgressAlreadyExists(</span>
-<span class="fc" id="L37">            skillProgress.getSkill().getId(), skillProgress.getStudent().getId()));</span>
+<span class="fc" id="L41">    return jpaRepository.exists(</span>
+<span class="fc" id="L42">        SkillProgressSpecification.skillProgressAlreadyExists(</span>
+<span class="fc" id="L43">            skillProgress.getSkill().getId(), skillProgress.getStudent().getId()));</span>
   }
 
   @Override
   public List&lt;SkillProgress&gt; findAllByStudent(Student student) {
-<span class="fc" id="L42">    return findAll(hasStudent(student));</span>
+<span class="fc" id="L48">    return findAll(hasStudent(student));</span>
   }
 
   @Override
   public PagedResult&lt;SkillProgress&gt; findAllByStudent(
       Student student, PageCriteria pageCriteria, Boolean isValorized, SortCriteria sortCriteria) {
-<span class="fc" id="L48">    var specification =</span>
-<span class="fc" id="L49">        hasStudent(student).and(SkillProgressSpecification.isValorized(isValorized));</span>
-<span class="fc" id="L50">    return findAll(</span>
+<span class="fc" id="L54">    var specification =</span>
+<span class="fc" id="L55">        hasStudent(student).and(SkillProgressSpecification.isValorized(isValorized));</span>
+<span class="fc" id="L56">    return findAll(</span>
         specification,
-<span class="fc" id="L52">        PageRequest.of(</span>
-<span class="fc" id="L53">            pageCriteria.page(),</span>
-<span class="fc" id="L54">            pageCriteria.pageSize(),</span>
-<span class="fc" id="L55">            SkillProgressSpecification.toSort(sortCriteria)),</span>
-<span class="fc" id="L56">        FetchGraph.init().fetch(&quot;student&quot;).fetch(&quot;skill&quot;));</span>
+<span class="fc" id="L58">        PageRequest.of(</span>
+<span class="fc" id="L59">            pageCriteria.page(),</span>
+<span class="fc" id="L60">            pageCriteria.pageSize(),</span>
+<span class="fc" id="L61">            SkillProgressSpecification.toSort(sortCriteria)),</span>
+<span class="fc" id="L62">        FetchGraphs.skillProgress());</span>
   }
 
   @Override
   public PagedResult&lt;SkillProgress&gt; findAllByStudent(
       Student student, PageCriteria pageCriteria, String keyword, SortCriteria sortCriteria) {
-<span class="fc" id="L62">    var specification = hasStudent(student).and(SkillProgressSpecification.search(keyword));</span>
-<span class="fc" id="L63">    return findAllByStudent(specification, pageCriteria, sortCriteria);</span>
+<span class="fc" id="L68">    var specification = hasStudent(student).and(SkillProgressSpecification.search(keyword));</span>
+<span class="fc" id="L69">    return findAllByStudent(specification, pageCriteria, sortCriteria);</span>
   }
 
   private PagedResult&lt;SkillProgress&gt; findAllByStudent(
       Specification&lt;SkillProgressEntity&gt; specification,
       PageCriteria pageCriteria,
       SortCriteria sortCriteria) {
-<span class="fc" id="L70">    return findAll(</span>
+<span class="fc" id="L76">    return findAll(</span>
         specification,
-<span class="fc" id="L72">        PageRequest.of(</span>
-<span class="fc" id="L73">            pageCriteria.page(),</span>
-<span class="fc" id="L74">            pageCriteria.pageSize(),</span>
-<span class="fc" id="L75">            SkillProgressSpecification.toSort(sortCriteria)));</span>
+<span class="fc" id="L78">        PageRequest.of(</span>
+<span class="fc" id="L79">            pageCriteria.page(),</span>
+<span class="fc" id="L80">            pageCriteria.pageSize(),</span>
+<span class="fc" id="L81">            SkillProgressSpecification.toSort(sortCriteria)));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

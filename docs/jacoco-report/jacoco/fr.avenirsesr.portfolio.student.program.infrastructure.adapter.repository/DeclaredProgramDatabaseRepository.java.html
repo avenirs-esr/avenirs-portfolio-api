@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DeclaredProgramDatabaseRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-api</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.student.program.infrastructure.adapter.repository</a> &gt; <span class="el_source">DeclaredProgramDatabaseRepository.java</span></div><h1>DeclaredProgramDatabaseRepository.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.student.program.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.model.SortCriteria;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.student.program.domain.model.DeclaredProgram;
 import fr.avenirsesr.portfolio.student.program.domain.port.output.DeclaredProgramRepository;
 import fr.avenirsesr.portfolio.student.program.infrastructure.adapter.mapper.DeclaredProgramMapper;
@@ -20,9 +22,14 @@ public class DeclaredProgramDatabaseRepository
     extends GenericUserJpaRepositoryAdapter&lt;DeclaredProgram, DeclaredProgramEntity&gt;
     implements DeclaredProgramRepository {
   public DeclaredProgramDatabaseRepository(DeclaredProgramJpaRepository jpaRepository) {
-<span class="fc" id="L23">    super(</span>
+<span class="fc" id="L25">    super(</span>
         jpaRepository, jpaRepository, DeclaredProgramEntity.class, DeclaredProgramMapper.INSTANCE);
-<span class="fc" id="L25">  }</span>
+<span class="fc" id="L27">  }</span>
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+<span class="fc" id="L31">    return FetchGraphs.ownedByStudent();</span>
+  }
 
   @Override
   public PagedResult&lt;DeclaredProgram&gt; findAllByStudent(
@@ -30,27 +37,27 @@ public class DeclaredProgramDatabaseRepository
       PageCriteria pageCriteria,
       Boolean isValorized,
       SortCriteria... sortCriterias) {
-<span class="fc" id="L33">    return findAll(</span>
-<span class="fc" id="L34">        hasStudent(student).and(DeclaredProgramSpecification.isValorized(isValorized)),</span>
-<span class="fc" id="L35">        PageRequest.of(</span>
-<span class="fc" id="L36">            pageCriteria.page(),</span>
-<span class="fc" id="L37">            pageCriteria.pageSize(),</span>
-<span class="fc" id="L38">            Arrays.stream(sortCriterias)</span>
-<span class="fc" id="L39">                .map(DeclaredProgramSpecification::toSort)</span>
-<span class="fc" id="L40">                .reduce(Sort.unsorted(), Sort::and)));</span>
+<span class="fc" id="L40">    return findAll(</span>
+<span class="fc" id="L41">        hasStudent(student).and(DeclaredProgramSpecification.isValorized(isValorized)),</span>
+<span class="fc" id="L42">        PageRequest.of(</span>
+<span class="fc" id="L43">            pageCriteria.page(),</span>
+<span class="fc" id="L44">            pageCriteria.pageSize(),</span>
+<span class="fc" id="L45">            Arrays.stream(sortCriterias)</span>
+<span class="fc" id="L46">                .map(DeclaredProgramSpecification::toSort)</span>
+<span class="fc" id="L47">                .reduce(Sort.unsorted(), Sort::and)));</span>
   }
 
   @Override
   public PagedResult&lt;DeclaredProgram&gt; searchByStudent(
       Student student, PageCriteria pageCriteria, String keyword, SortCriteria... sortCriterias) {
-<span class="fc" id="L46">    return findAll(</span>
-<span class="fc" id="L47">        hasStudent(student).and(DeclaredProgramSpecification.search(keyword)),</span>
-<span class="fc" id="L48">        PageRequest.of(</span>
-<span class="fc" id="L49">            pageCriteria.page(),</span>
-<span class="fc" id="L50">            pageCriteria.pageSize(),</span>
-<span class="fc" id="L51">            Arrays.stream(sortCriterias)</span>
-<span class="fc" id="L52">                .map(DeclaredProgramSpecification::toSort)</span>
-<span class="fc" id="L53">                .reduce(Sort.unsorted(), Sort::and)));</span>
+<span class="fc" id="L53">    return findAll(</span>
+<span class="fc" id="L54">        hasStudent(student).and(DeclaredProgramSpecification.search(keyword)),</span>
+<span class="fc" id="L55">        PageRequest.of(</span>
+<span class="fc" id="L56">            pageCriteria.page(),</span>
+<span class="fc" id="L57">            pageCriteria.pageSize(),</span>
+<span class="fc" id="L58">            Arrays.stream(sortCriterias)</span>
+<span class="fc" id="L59">                .map(DeclaredProgramSpecification::toSort)</span>
+<span class="fc" id="L60">                .reduce(Sort.unsorted(), Sort::and)));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

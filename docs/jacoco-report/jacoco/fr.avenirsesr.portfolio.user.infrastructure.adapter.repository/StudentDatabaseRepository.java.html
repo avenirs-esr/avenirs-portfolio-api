@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StudentDatabaseRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-api</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.user.infrastructure.adapter.repository</a> &gt; <span class="el_source">StudentDatabaseRepository.java</span></div><h1>StudentDatabaseRepository.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.user.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
 import fr.avenirsesr.portfolio.common.error.domain.exception.UserNotFoundException;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
 import fr.avenirsesr.portfolio.student.selfknowledge.domain.exception.SelfKnowledgeCategoryNotLinkedToStudentException;
 import fr.avenirsesr.portfolio.student.selfknowledge.domain.model.enums.ESelfKnowledgeCategory;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
@@ -19,32 +21,37 @@ public class StudentDatabaseRepository extends GenericJpaRepositoryAdapter&lt;St
   private final StudentJpaRepository jpaRepository;
 
   public StudentDatabaseRepository(StudentJpaRepository repository) {
-<span class="fc" id="L22">    super(repository, repository, StudentEntity.class, StudentMapper.INSTANCE);</span>
-<span class="fc" id="L23">    this.jpaRepository = repository;</span>
-<span class="fc" id="L24">  }</span>
+<span class="fc" id="L24">    super(repository, repository, StudentEntity.class, StudentMapper.INSTANCE);</span>
+<span class="fc" id="L25">    this.jpaRepository = repository;</span>
+<span class="fc" id="L26">  }</span>
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+<span class="fc" id="L30">    return FetchGraphs.profile();</span>
+  }
 
   @Override
   public void addSelfKnowledgeCategories(Student student, List&lt;ESelfKnowledgeCategory&gt; categories) {
-<span class="fc" id="L28">    StudentEntity studentEntity =</span>
-<span class="fc" id="L29">        jpaRepository.findById(student.getId()).orElseThrow(UserNotFoundException::new);</span>
-<span class="fc" id="L30">    List&lt;ESelfKnowledgeCategory&gt; updated =</span>
-<span class="fc" id="L31">        Stream.concat(studentEntity.getSelfKnowledgeCategories().stream(), categories.stream())</span>
-<span class="fc" id="L32">            .distinct()</span>
-<span class="fc" id="L33">            .toList();</span>
-<span class="fc" id="L34">    studentEntity.setSelfKnowledgeCategories(new ArrayList&lt;&gt;(updated));</span>
-<span class="fc" id="L35">    jpaRepository.save(studentEntity);</span>
-<span class="fc" id="L36">  }</span>
+<span class="fc" id="L35">    StudentEntity studentEntity =</span>
+<span class="fc" id="L36">        jpaRepository.findById(student.getId()).orElseThrow(UserNotFoundException::new);</span>
+<span class="fc" id="L37">    List&lt;ESelfKnowledgeCategory&gt; updated =</span>
+<span class="fc" id="L38">        Stream.concat(studentEntity.getSelfKnowledgeCategories().stream(), categories.stream())</span>
+<span class="fc" id="L39">            .distinct()</span>
+<span class="fc" id="L40">            .toList();</span>
+<span class="fc" id="L41">    studentEntity.setSelfKnowledgeCategories(new ArrayList&lt;&gt;(updated));</span>
+<span class="fc" id="L42">    jpaRepository.save(studentEntity);</span>
+<span class="fc" id="L43">  }</span>
 
   @Override
   public void removeSelfKnowledgeCategories(
       Student student, List&lt;ESelfKnowledgeCategory&gt; selfKnowledgeCategories) {
-<span class="nc" id="L41">    StudentEntity studentEntity =</span>
-<span class="nc" id="L42">        jpaRepository.findById(student.getId()).orElseThrow(UserNotFoundException::new);</span>
-<span class="nc" id="L43">    boolean removed = studentEntity.getSelfKnowledgeCategories().removeAll(selfKnowledgeCategories);</span>
-<span class="nc bnc" id="L44" title="All 2 branches missed.">    if (!removed) {</span>
-<span class="nc" id="L45">      throw new SelfKnowledgeCategoryNotLinkedToStudentException();</span>
+<span class="nc" id="L48">    StudentEntity studentEntity =</span>
+<span class="nc" id="L49">        jpaRepository.findById(student.getId()).orElseThrow(UserNotFoundException::new);</span>
+<span class="nc" id="L50">    boolean removed = studentEntity.getSelfKnowledgeCategories().removeAll(selfKnowledgeCategories);</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">    if (!removed) {</span>
+<span class="nc" id="L52">      throw new SelfKnowledgeCategoryNotLinkedToStudentException();</span>
     }
-<span class="nc" id="L47">    jpaRepository.save(studentEntity);</span>
-<span class="nc" id="L48">  }</span>
+<span class="nc" id="L54">    jpaRepository.save(studentEntity);</span>
+<span class="nc" id="L55">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ActivityDatabaseRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-api</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.repository</a> &gt; <span class="el_source">ActivityDatabaseRepository.java</span></div><h1>ActivityDatabaseRepository.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.repository;
 
+import fr.avenirsesr.portfolio.common.data.domain.FetchGraph;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
-import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
+import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
@@ -20,6 +22,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -28,36 +31,41 @@ public class ActivityDatabaseRepository
   private final ActivityJpaRepository activityJpaRepository;
 
   protected ActivityDatabaseRepository(ActivityJpaRepository jpaRepository) {
-<span class="fc" id="L31">    super(jpaRepository, jpaRepository, ActivityEntity.class, ActivityMapper.INSTANCE);</span>
-<span class="fc" id="L32">    this.activityJpaRepository = jpaRepository;</span>
-<span class="fc" id="L33">  }</span>
+<span class="fc" id="L34">    super(jpaRepository, jpaRepository, ActivityEntity.class, ActivityMapper.INSTANCE);</span>
+<span class="fc" id="L35">    this.activityJpaRepository = jpaRepository;</span>
+<span class="fc" id="L36">  }</span>
+
+  @Override
+  protected FetchGraph defaultFetchGraph() {
+<span class="fc" id="L40">    return FetchGraphs.activity();</span>
+  }
 
   @Override
   public boolean existsById(UUID id) {
-<span class="fc" id="L37">    return jpaRepository.existsById(id);</span>
+<span class="fc" id="L45">    return jpaRepository.existsById(id);</span>
   }
 
   @Override
   public boolean existsSubActivityById(UUID id) {
-<span class="fc" id="L42">    return activityJpaRepository.existsByIdAndMainActivityIdIsNotNull(id);</span>
+<span class="fc" id="L50">    return activityJpaRepository.existsByIdAndMainActivityIdIsNotNull(id);</span>
   }
 
   @Override
   public List&lt;Activity&gt; findAllSubActivitiesOf(UUID mainActivityId) {
-<span class="fc" id="L47">    return ActivityNode.orderedFrom(</span>
+<span class="fc" id="L55">    return ActivityNode.orderedFrom(</span>
         mainActivityId,
-<span class="fc" id="L49">        activityJpaRepository.findAllByMainActivityId(mainActivityId).stream()</span>
-<span class="fc" id="L50">            .map(ActivityMapper.INSTANCE::toDomain)</span>
-<span class="fc" id="L51">            .toList());</span>
+<span class="fc" id="L57">        findAll((root, query, cb) -&gt; cb.equal(root.get(&quot;mainActivityId&quot;), mainActivityId)));</span>
   }
 
   @Override
   public Map&lt;UUID, UUID&gt; findMainActivityIdsOfSubActivities(Collection&lt;UUID&gt; ids) {
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">    if (ids.isEmpty()) {</span>
-<span class="nc" id="L57">      return Map.of();</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">    if (ids.isEmpty()) {</span>
+<span class="nc" id="L63">      return Map.of();</span>
     }
-<span class="fc" id="L59">    return activityJpaRepository.findAllByIdInAndMainActivityIdIsNotNull(ids).stream()</span>
-<span class="fc" id="L60">        .collect(Collectors.toMap(ActivityEntity::getId, ActivityEntity::getMainActivityId));</span>
+<span class="fc" id="L65">    Specification&lt;ActivityEntity&gt; subActivitiesIn =</span>
+<span class="fc" id="L66">        (root, query, cb) -&gt; cb.and(root.get(&quot;id&quot;).in(ids), root.get(&quot;mainActivityId&quot;).isNotNull());</span>
+<span class="fc" id="L67">    return load(subActivitiesIn, Sort.unsorted(), null, FetchGraph.init()).stream()</span>
+<span class="fc" id="L68">        .collect(Collectors.toMap(ActivityEntity::getId, ActivityEntity::getMainActivityId));</span>
   }
 
   @Override
@@ -68,48 +76,51 @@ public class ActivityDatabaseRepository
       List&lt;UUID&gt; studentGroupIds,
       UUID studentId) {
 
-<span class="fc" id="L71">    var targetingOrEnrolled =</span>
-<span class="fc" id="L72">        ActivitySpecification.visibleByInstitutions(studentInstitutionIds)</span>
-<span class="fc" id="L73">            .and(ActivitySpecification.visibleByGroups(studentGroupIds))</span>
-<span class="fc" id="L74">            .or(ActivitySpecification.isEnrolledBy(studentId));</span>
+<span class="fc" id="L79">    var targetingOrEnrolled =</span>
+<span class="fc" id="L80">        ActivitySpecification.visibleByInstitutions(studentInstitutionIds)</span>
+<span class="fc" id="L81">            .and(ActivitySpecification.visibleByGroups(studentGroupIds))</span>
+<span class="fc" id="L82">            .or(ActivitySpecification.isEnrolledBy(studentId));</span>
     var specification =
-<span class="fc" id="L76">        ActivitySpecification.isPublished()</span>
-<span class="fc" id="L77">            .and(ActivitySpecification.isMainActivity())</span>
-<span class="fc" id="L78">            .and(targetingOrEnrolled);</span>
+<span class="fc" id="L84">        ActivitySpecification.isPublished()</span>
+<span class="fc" id="L85">            .and(ActivitySpecification.isMainActivity())</span>
+<span class="fc" id="L86">            .and(targetingOrEnrolled);</span>
 
-<span class="fc bfc" id="L80" title="All 2 branches covered.">    if (thematic != null)</span>
-<span class="fc" id="L81">      specification = specification.and(ActivitySpecification.withThematic(thematic));</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">    if (thematic != null)</span>
+<span class="fc" id="L89">      specification = specification.and(ActivitySpecification.withThematic(thematic));</span>
 
-<span class="fc" id="L83">    var sort = Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;);</span>
+<span class="fc" id="L91">    var sort = Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;);</span>
 
-<span class="fc" id="L85">    return findAll(</span>
-<span class="fc" id="L86">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
+<span class="fc" id="L93">    return findAll(</span>
+<span class="fc" id="L94">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
   }
 
   @Override
-  public PagedResult&lt;ActivityStaffLibraryData&gt; findAllStaffOverview(
+  public PagedResult&lt;ActivityStaffOverviewData&gt; findAllStaffOverview(
       EActivityThematic thematic, PageCriteria pageCriteria) {
     var specification =
-<span class="fc bfc" id="L93" title="All 2 branches covered.">        thematic != null</span>
-<span class="fc" id="L94">            ? ActivitySpecification.isMainActivity()</span>
-<span class="fc" id="L95">                .and(ActivitySpecification.withThematic(thematic))</span>
-<span class="fc" id="L96">            : ActivitySpecification.isMainActivity();</span>
-<span class="fc" id="L97">    var sort = Sort.by(Sort.Direction.DESC, &quot;updatedAt&quot;);</span>
-<span class="fc" id="L98">    var pagedActivities =</span>
-<span class="fc" id="L99">        findAll(specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
-<span class="fc" id="L100">    return new PagedResult&lt;&gt;(</span>
-<span class="fc" id="L101">        pagedActivities.content().stream()</span>
-<span class="fc" id="L102">            .map(</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        thematic != null</span>
+<span class="fc" id="L102">            ? ActivitySpecification.isMainActivity()</span>
+<span class="fc" id="L103">                .and(ActivitySpecification.withThematic(thematic))</span>
+<span class="fc" id="L104">            : ActivitySpecification.isMainActivity();</span>
+<span class="fc" id="L105">    var sort = Sort.by(Sort.Direction.DESC, &quot;updatedAt&quot;);</span>
+<span class="fc" id="L106">    var pagedActivities =</span>
+<span class="fc" id="L107">        findAll(</span>
+            specification,
+<span class="fc" id="L109">            PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort),</span>
+<span class="fc" id="L110">            FetchGraph.init());</span>
+<span class="fc" id="L111">    return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L112">        pagedActivities.content().stream()</span>
+<span class="fc" id="L113">            .map(</span>
                 a -&gt;
-<span class="fc" id="L104">                    new ActivityStaffLibraryData(</span>
-<span class="fc" id="L105">                        a.getId(),</span>
-<span class="fc" id="L106">                        a.getTitle(),</span>
-<span class="fc" id="L107">                        a.getThematic(),</span>
-<span class="fc" id="L108">                        List.of(),</span>
-<span class="fc" id="L109">                        a.getStatus(),</span>
-<span class="fc" id="L110">                        a.getUpdatedAt()))</span>
-<span class="fc" id="L111">            .toList(),</span>
-<span class="fc" id="L112">        pagedActivities.pageInfo());</span>
+<span class="fc" id="L115">                    new ActivityStaffOverviewData(</span>
+<span class="fc" id="L116">                        a.getId(),</span>
+<span class="fc" id="L117">                        a.getTitle(),</span>
+<span class="fc" id="L118">                        a.getThematic(),</span>
+<span class="fc" id="L119">                        List.of(),</span>
+<span class="fc" id="L120">                        a.getStatus(),</span>
+<span class="fc" id="L121">                        a.getUpdatedAt()))</span>
+<span class="fc" id="L122">            .toList(),</span>
+<span class="fc" id="L123">        pagedActivities.pageInfo());</span>
   }
 
   @Override
@@ -119,27 +130,27 @@ public class ActivityDatabaseRepository
       PageCriteria pageCriteria,
       List&lt;UUID&gt; studentInstitutionIds,
       List&lt;UUID&gt; studentGroupIds) {
-<span class="fc" id="L122">    var sort = Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;);</span>
+<span class="fc" id="L133">    var sort = Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;);</span>
     var specification =
-<span class="fc" id="L124">        ActivitySpecification.isPublished()</span>
-<span class="fc" id="L125">            .and(ActivitySpecification.isMainActivity())</span>
-<span class="fc" id="L126">            .and(ActivitySpecification.latest(durationForLate))</span>
-<span class="fc" id="L127">            .and(ActivitySpecification.visibleByInstitutions(studentInstitutionIds))</span>
-<span class="fc" id="L128">            .and(ActivitySpecification.visibleByGroups(studentGroupIds))</span>
-<span class="fc" id="L129">            .and(</span>
-<span class="fc" id="L130">                ActivitySpecification.exclude(</span>
-<span class="fc" id="L131">                    activityToExclude.stream().map(ActivityMapper.INSTANCE::fromDomain).toList()));</span>
-<span class="fc" id="L132">    return findAll(</span>
-<span class="fc" id="L133">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
+<span class="fc" id="L135">        ActivitySpecification.isPublished()</span>
+<span class="fc" id="L136">            .and(ActivitySpecification.isMainActivity())</span>
+<span class="fc" id="L137">            .and(ActivitySpecification.latest(durationForLate))</span>
+<span class="fc" id="L138">            .and(ActivitySpecification.visibleByInstitutions(studentInstitutionIds))</span>
+<span class="fc" id="L139">            .and(ActivitySpecification.visibleByGroups(studentGroupIds))</span>
+<span class="fc" id="L140">            .and(</span>
+<span class="fc" id="L141">                ActivitySpecification.exclude(</span>
+<span class="fc" id="L142">                    activityToExclude.stream().map(ActivityMapper.INSTANCE::fromDomain).toList()));</span>
+<span class="fc" id="L143">    return findAll(</span>
+<span class="fc" id="L144">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
   }
 
   @Override
   public PagedResult&lt;Activity&gt; findWithFeedbacks(
       UUID staffId, PageCriteria pageCriteria, EFeedbackStatus... status) {
-<span class="fc" id="L139">    var specification = ActivitySpecification.hasFeedback(staffId, status);</span>
-<span class="fc" id="L140">    var sort = Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;);</span>
-<span class="fc" id="L141">    return findAll(</span>
-<span class="fc" id="L142">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
+<span class="fc" id="L150">    var specification = ActivitySpecification.hasFeedback(staffId, status);</span>
+<span class="fc" id="L151">    var sort = Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;);</span>
+<span class="fc" id="L152">    return findAll(</span>
+<span class="fc" id="L153">        specification, PageRequest.of(pageCriteria.page(), pageCriteria.pageSize(), sort));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
