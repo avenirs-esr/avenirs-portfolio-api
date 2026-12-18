@@ -7,6 +7,7 @@ import fr.avenirsesr.portfolio.common.file.domain.model.FileContent;
 import fr.avenirsesr.portfolio.common.file.domain.model.FileDownload;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
@@ -97,7 +98,7 @@ public interface ActivityService {
   PagedResult<ActivityStaffOverviewData> staffActivityWorkingSpace(
       PageCriteria pageCriteria, EActivityStatus activityStatus);
 
-  PagedResult<ActivityStaffOverviewData> staffActivityLibrary(
+  PagedResult<ActivityStaffLibraryData> staffActivityLibrary(
       EActivityThematic thematic, PageCriteria pageCriteria);
 
   ActivityDraft createActivityDraft(String title);

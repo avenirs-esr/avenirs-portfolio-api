@@ -5,7 +5,7 @@ import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.infrastructure.adapter.repository.GenericJpaRepositoryAdapter;
 import fr.avenirsesr.portfolio.shared.domain.model.FetchGraphs;
-import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityNode;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
@@ -95,7 +95,7 @@ public class ActivityDatabaseRepository
   }
 
   @Override
-  public PagedResult<ActivityStaffOverviewData> findAllStaffOverview(
+  public PagedResult<ActivityStaffLibraryData> findAllStaffOverview(
       EActivityThematic thematic, PageCriteria pageCriteria) {
     var specification =
         thematic != null
@@ -112,7 +112,7 @@ public class ActivityDatabaseRepository
         pagedActivities.content().stream()
             .map(
                 a ->
-                    new ActivityStaffOverviewData(
+                    new ActivityStaffLibraryData(
                         a.getId(),
                         a.getTitle(),
                         a.getThematic(),

@@ -3,7 +3,7 @@ package fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository;
 import fr.avenirsesr.portfolio.common.data.domain.model.PageCriteria;
 import fr.avenirsesr.portfolio.common.data.domain.model.PagedResult;
 import fr.avenirsesr.portfolio.common.data.domain.port.output.repository.GenericRepositoryPort;
-import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EFeedbackStatus;
@@ -29,7 +29,7 @@ public interface ActivityRepository extends GenericRepositoryPort<Activity> {
       List<UUID> studentGroupIds,
       UUID studentId);
 
-  PagedResult<ActivityStaffOverviewData> findAllStaffOverview(
+  PagedResult<ActivityStaffLibraryData> findAllStaffOverview(
       EActivityThematic thematic, PageCriteria pageCriteria);
 
   PagedResult<Activity> findLatest(

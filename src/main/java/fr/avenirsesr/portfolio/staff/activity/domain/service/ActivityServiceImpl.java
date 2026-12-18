@@ -45,6 +45,7 @@ import fr.avenirsesr.portfolio.shared.domain.port.input.LoggedInUserService;
 import fr.avenirsesr.portfolio.shared.domain.port.input.StatisticEventEmitter;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityDashboardData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityPresentationData;
+import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffLibraryData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityStaffOverviewData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityTargetsData;
 import fr.avenirsesr.portfolio.staff.activity.domain.data.ActivityWithStudentStatusData;
@@ -102,6 +103,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -793,46 +795,53 @@ public class ActivityServiceImpl implements ActivityService {
   public PagedResult<ActivityStaffOverviewData> staffActivityWorkingSpace(
       PageCriteria pageCriteria, EActivityStatus activityStatus) {
     var staff = loggedInUserService.getLoggedInStaff();
-    return withLeaders(
+    var paged =
         staffActivityOverviewRepository.findAllAccessibleByStaffAndStatus(
-            staff, activityStatus, pageCriteria));
+            staff, activityStatus, pageCriteria);
+
+    var leaders =
+        withLeaders(overviewIds(paged.content(), false), overviewIds(paged.content(), true));
+    return new PagedResult<>(
+        paged.content().stream()
+            .map(d -> d.withLeaders(leaders.getOrDefault(d.activityId(), List.of())))
+            .toList(),
+        paged.pageInfo());
   }
 
   @Override
-  public PagedResult<ActivityStaffOverviewData> staffActivityLibrary(
+  public PagedResult<ActivityStaffLibraryData> staffActivityLibrary(
       EActivityThematic thematic, PageCriteria pageCriteria) {
     loggedInUserService.getLoggedInStaff();
-    return withLeaders(activityRepository.findAllStaffOverview(thematic, pageCriteria));
-  }
+    var paged = activityRepository.findAllStaffOverview(thematic, pageCriteria);
 
-  private PagedResult<ActivityStaffOverviewData> withLeaders(
-      PagedResult<ActivityStaffOverviewData> pagedActivities) {
-    var activityLeaders =
-        activityAuthorizationService.getLeadersByActivityIds(
-            idsOf(pagedActivities.content(), false));
-    var draftLeaders =
-        activityAuthorizationService.getLeadersByDraftIds(idsOf(pagedActivities.content(), true));
+    var activityIds = paged.content().stream().map(ActivityStaffLibraryData::activityId).toList();
+    var leaders = activityAuthorizationService.getLeadersByActivityIds(activityIds);
+
     return new PagedResult<>(
-        pagedActivities.content().stream()
-            .map(
-                a -> {
-                  var leaders = isDraft(a) ? draftLeaders : activityLeaders;
-                  return a.withLeaders(leaders.getOrDefault(a.activityId(), List.of()));
-                })
+        paged.content().stream()
+            .map(d -> d.withLeaders(leaders.getOrDefault(d.activityId(), List.of())))
             .toList(),
-        pagedActivities.pageInfo());
+        paged.pageInfo());
   }
 
-  private List<UUID> idsOf(List<ActivityStaffOverviewData> activities, boolean drafts) {
-    return activities.stream()
-        .filter(a -> isDraft(a) == drafts)
+  private Map<UUID, List<Staff>> withLeaders(
+      Collection<UUID> activityIds, Collection<UUID> draftIds) {
+    var leaders =
+        new HashMap<UUID, List<Staff>>(
+            activityAuthorizationService.getLeadersByActivityIds(activityIds));
+    leaders.putAll(activityAuthorizationService.getLeadersByDraftIds(draftIds));
+    return leaders;
+  }
+
+  private static boolean isDraftOnly(ActivityStaffOverviewData d) {
+    return d.states().stream().allMatch(s -> s.activityStatus() == EActivityStatus.DRAFT);
+  }
+
+  private static List<UUID> overviewIds(List<ActivityStaffOverviewData> content, boolean draft) {
+    return content.stream()
+        .filter(d -> isDraftOnly(d) == draft)
         .map(ActivityStaffOverviewData::activityId)
-        .distinct()
         .toList();
-  }
-
-  private boolean isDraft(ActivityStaffOverviewData activity) {
-    return activity.activityStatus() == EActivityStatus.DRAFT;
   }
 
   @Override
