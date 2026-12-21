@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -84,8 +85,18 @@ public class SkillDatabaseRepository extends GenericJpaRepositoryAdapter<Skill, 
 
   @Override
   public List<Skill> findAllByReferential(SkillReferential referential) {
-    return jpaRepository.findAllByReferentialId(referential.getId()).stream()
-        .map(SkillMapper.INSTANCE::toDomain)
+    Map<UUID, SkillEntity> entityById = new LinkedHashMap<>();
+    Map<UUID, UUID> parentById = new HashMap<>();
+    for (SkillEntity entity : jpaRepository.findAllByReferentialId(referential.getId())) {
+      entityById.put(entity.getId(), entity);
+      if (entity.getParent() != null) {
+        parentById.put(entity.getId(), entity.getParent().getId());
+      }
+    }
+
+    Map<UUID, Skill> assembled = new HashMap<>();
+    return entityById.keySet().stream()
+        .map(id -> assemble(id, entityById, parentById, assembled))
         .toList();
   }
 

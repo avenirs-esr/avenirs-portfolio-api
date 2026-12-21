@@ -164,6 +164,41 @@ class SkillSyncServiceImplTest {
   }
 
   @Test
+  void shouldKeepTheStoredSkillsWhenTheCatalogComesWithOtherIdentifiers() {
+    BddLogger.given("stored skills, and the same catalog with new identifiers");
+    Skill domain =
+        SkillFixture.create()
+            .withReferential(referential)
+            .withTitle("domain")
+            .withExternalCode(null)
+            .toModel();
+    Skill skill =
+        SkillFixture.create()
+            .withReferential(referential)
+            .withTitle("skill")
+            .withExternalCode("1")
+            .withParent(domain)
+            .toModel();
+    when(skillReferentialRepository.findNationalByType(ESkillReferentialType.XXI))
+        .thenReturn(Optional.of(referential));
+    when(skillReferentialRepository.save(referential)).thenReturn(referential);
+    when(skillRepository.findAllByReferential(referential)).thenReturn(List.of(domain, skill));
+
+    BddLogger.when("applying the catalog");
+    service.applyCatalog(
+        catalogOf(
+            List.of(
+                node(DOMAIN_ID, null, "domain", null, ESkillKind.DOMAIN, false),
+                node(SKILL_ID, "1", "renamed", DOMAIN_ID, null, true))));
+
+    BddLogger.then("they are updated in place, and none is archived");
+    List<Skill> saved = capturedSavedSkills();
+    assertThat(saved).extracting(Skill::getId).containsExactly(domain.getId(), skill.getId());
+    assertThat(saved).extracting(Skill::getTitle).containsExactly("domain", "renamed");
+    verify(skillRepository).archiveAll(List.of());
+  }
+
+  @Test
   void shouldArchiveTheSkillsThatLeftTheCatalog() {
     BddLogger.given("a stored skill that the catalog no longer holds");
     Skill removed =

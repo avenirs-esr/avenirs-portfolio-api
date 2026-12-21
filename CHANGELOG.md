@@ -20,6 +20,10 @@ and [Conventional Commits](https://www.conventionalcommits.org/) standard.
       `POST /admin/seeding/{table}/run` only accepts `system-activities`.
     - The integration tests run on PostgreSQL 17 (Testcontainers) with the Liquibase changelogs,
       instead of H2. Docker is required.
+- **Skill catalogs**
+    - The synchronization recognizes a national skill by its code, and a category by its title and
+      parent, when interoperability gives it another identifier. It used to fail on
+      `uk_skill_referential_external_code`.
 - **Update process**
     - `seeder.source` (`SEEDER_SOURCE`) is no longer read.
 
