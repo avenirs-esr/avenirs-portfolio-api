@@ -10,7 +10,6 @@ import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.student.trace.application.adapter.dto.CreateTraceDTO;
 import fr.avenirsesr.portfolio.student.trace.application.adapter.dto.UpdateTraceDTO;
 import fr.avenirsesr.portfolio.student.trace.domain.filter.TraceFilter;
@@ -18,7 +17,6 @@ import fr.avenirsesr.portfolio.student.trace.domain.model.enums.ETraceAuthorType
 import fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.client.TraceConfigurationClient;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -51,11 +49,6 @@ class TraceControllerIT extends ContainerConfigurationTest {
 
   @Value("${user.no-permission.signature}")
   private String noPermissionSignature;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   @TestConfiguration
   static class TestConfig {

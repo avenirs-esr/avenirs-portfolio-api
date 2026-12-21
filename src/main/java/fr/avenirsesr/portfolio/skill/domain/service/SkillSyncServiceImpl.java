@@ -76,20 +76,27 @@ public class SkillSyncServiceImpl implements SkillSyncService {
         skillRepository.findAllByReferential(referential).stream()
             .collect(Collectors.toMap(Skill::getId, Function.identity()));
 
+    Map<SkillKey, Skill> renumberedByKey = findRenumberable(existingById, catalog);
     Map<UUID, Skill> syncedById = new LinkedHashMap<>();
     List<Skill> toSave = new ArrayList<>();
 
     for (SkillNodeDTO node : orderByHierarchy(catalog.nodes())) {
       Skill parent = node.parentId() == null ? null : syncedById.get(node.parentId());
-      Skill skill = merge(existingById.get(node.id()), node, referential, parent);
+      Skill existing = existingById.get(node.id());
+      if (existing == null) {
+        existing = renumberedByKey.remove(SkillKey.of(node, parent));
+      }
+      Skill skill = merge(existing, node, referential, parent);
       syncedById.put(node.id(), skill);
       toSave.add(skill);
     }
 
     saveSkillsInChunks(toSave);
 
+    Set<UUID> syncedIds =
+        syncedById.values().stream().map(Skill::getId).collect(Collectors.toSet());
     List<UUID> obsoleteIds =
-        existingById.keySet().stream().filter(id -> !syncedById.containsKey(id)).toList();
+        existingById.keySet().stream().filter(id -> !syncedIds.contains(id)).toList();
     skillRepository.archiveAll(obsoleteIds);
 
     replaceNationalDetails(catalog, syncedById, existingById.keySet());
@@ -101,6 +108,41 @@ public class SkillSyncServiceImpl implements SkillSyncService {
         obsoleteIds.size());
 
     return List.copyOf(syncedById.values());
+  }
+
+  /**
+   * The skills already known under another identifier: interoperability gives new ones to its
+   * catalogs when its database is created again. They keep the identifier the students' data uses.
+   */
+  private Map<SkillKey, Skill> findRenumberable(
+      Map<UUID, Skill> existingById, SkillCatalogDTO catalog) {
+    Set<UUID> catalogIds =
+        catalog.nodes().stream().map(SkillNodeDTO::id).collect(Collectors.toSet());
+    Map<SkillKey, Skill> renumberable = new HashMap<>();
+    existingById.values().stream()
+        .filter(skill -> !catalogIds.contains(skill.getId()))
+        .forEach(skill -> renumberable.putIfAbsent(SkillKey.of(skill), skill));
+    return renumberable;
+  }
+
+  /** The external code when there is one, the title under its parent otherwise. */
+  private record SkillKey(String externalCode, String title, UUID parentId) {
+    static SkillKey of(Skill skill) {
+      return of(
+          skill.getExternalCode(),
+          skill.getTitle(),
+          skill.getParent().map(Skill::getId).orElse(null));
+    }
+
+    static SkillKey of(SkillNodeDTO node, Skill parent) {
+      return of(node.externalCode(), node.title(), parent == null ? null : parent.getId());
+    }
+
+    private static SkillKey of(String externalCode, String title, UUID parentId) {
+      return externalCode != null
+          ? new SkillKey(externalCode, null, null)
+          : new SkillKey(null, title, parentId);
+    }
   }
 
   private SkillReferential upsertReferential(SkillCatalogDTO catalog) {
@@ -144,8 +186,8 @@ public class SkillSyncServiceImpl implements SkillSyncService {
 
   private void replaceNationalDetails(
       SkillCatalogDTO catalog, Map<UUID, Skill> syncedById, Set<UUID> previousIds) {
-    Set<UUID> impactedIds = new LinkedHashSet<>(syncedById.keySet());
-    impactedIds.addAll(previousIds);
+    Set<UUID> impactedIds = new LinkedHashSet<>(previousIds);
+    syncedById.values().forEach(skill -> impactedIds.add(skill.getId()));
     nationalSkillDetailsRepository.deleteAllBySkillIds(List.copyOf(impactedIds));
 
     List<NationalSkillDetails> details =

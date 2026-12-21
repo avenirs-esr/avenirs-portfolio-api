@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.ActivityAuthorizationsRequest;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.ActivityDraftCreationRequest;
 import fr.avenirsesr.portfolio.staff.activity.application.adapter.request.ActivityDraftUpdateRequest;
@@ -78,8 +77,7 @@ public class FeedbackControllerIT extends ContainerConfigurationTest {
   private String declaredActivityId;
 
   @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) throws Exception {
-    seederRunner.run();
+  void setup() throws Exception {
     declaredActivityId = subscribeToDeclaredActivity();
   }
 

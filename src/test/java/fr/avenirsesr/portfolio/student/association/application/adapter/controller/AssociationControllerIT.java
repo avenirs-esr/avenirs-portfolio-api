@@ -10,7 +10,6 @@ import fr.avenirsesr.portfolio.common.configuration.domain.model.TraceConfigurat
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.skill.domain.model.Skill;
 import fr.avenirsesr.portfolio.skill.domain.port.output.repository.SkillRepository;
 import fr.avenirsesr.portfolio.student.association.application.adapter.request.AssociationsCreationRequest;
@@ -27,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -109,11 +107,6 @@ class AssociationControllerIT extends ContainerConfigurationTest {
   private final String unlimitedDeclaredActivityId = "7f3a2b91-3d44-4c6a-8a9e-2b6d5f1c0a22";
   private final String limitedDeclaredActivityId = "a1f6c2d2-6c2b-4a5e-9c4f-8e2a6b1d3f01";
   private final int limitedDeclaredActivityMaxTraces = 8;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   private UUID getFirstTraceId() throws Exception {
     String body =

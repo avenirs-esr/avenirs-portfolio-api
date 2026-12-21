@@ -8,7 +8,6 @@ import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
 import fr.avenirsesr.portfolio.common.security.infrastructure.adapter.model.AvenirsSecurityHeaders;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.student.trace.application.adapter.dto.CreateTraceDTO;
 import fr.avenirsesr.portfolio.student.trace.application.adapter.dto.UpdateTraceDTO;
 import fr.avenirsesr.portfolio.student.trace.domain.model.enums.ETraceAuthorType;
@@ -21,7 +20,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -59,11 +57,6 @@ class KitControllerIT extends ContainerConfigurationTest {
 
   @Value("${user.no-permission.signature}")
   private String noPermissionSignature;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   @Test
   void shouldIncludeValorizedTraceAttachmentInDownloadedKit() throws Exception {

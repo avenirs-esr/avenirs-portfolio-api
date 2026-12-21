@@ -6,10 +6,7 @@ import fr.avenirsesr.portfolio.staff.activity.domain.model.ActivityAssessment;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityStatus;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
-import fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper.StaffMapper;
-import fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper.UserMapper;
-import fr.avenirsesr.portfolio.user.infrastructure.adapter.seeder.fake.FakeStaff;
-import fr.avenirsesr.portfolio.user.infrastructure.fixture.UserFixture;
+import fr.avenirsesr.portfolio.user.infrastructure.fixture.StaffFixture;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,10 +15,7 @@ import java.util.UUID;
 public class ActivityFixture {
 
   private UUID id = UUID.randomUUID();
-  private Staff author =
-      StaffMapper.INSTANCE.toDomain(
-          FakeStaff.create(UserMapper.INSTANCE.fromDomain(UserFixture.create().toModel()))
-              .toEntity());
+  private Staff author = StaffFixture.create().toModel();
   private String title = "Default Title";
   private EActivityThematic thematic = EActivityThematic.EXPERIENCES;
   private String summary = "Default Summary";

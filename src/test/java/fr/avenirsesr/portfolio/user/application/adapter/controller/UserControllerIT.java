@@ -7,7 +7,6 @@ import fr.avenirsesr.portfolio.common.cgu.application.adapter.dto.CguDTO;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.application.adapter.Utils;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.user.application.adapter.dto.AcceptedCguDTO;
 import fr.avenirsesr.portfolio.user.application.adapter.dto.LoggedInUserDTO;
 import fr.avenirsesr.portfolio.user.domain.port.output.repository.CguRepository;
@@ -19,7 +18,6 @@ import java.util.UUID;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,11 +59,6 @@ public class UserControllerIT extends ContainerConfigurationTest {
 
   @Value("${user.no-permission.signature}")
   private String noPermissionSignature;
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   @Nested
   class GetMe {

@@ -10,7 +10,6 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortField;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.staff.activity.domain.model.enums.EActivityThematic;
 import fr.avenirsesr.portfolio.student.activity.domain.model.enums.EDeclaredActivityStatus;
 import java.time.Instant;
@@ -85,8 +84,7 @@ public class DeclaredActivityControllerIT extends ContainerConfigurationTest {
   private String declaredActivityId;
 
   @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) throws Exception {
-    seederRunner.run();
+  void setup() throws Exception {
     declaredActivityId = createActivityAndGetId();
   }
 
