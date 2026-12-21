@@ -106,14 +106,14 @@ public class StudentServiceImpl implements StudentService {
 
   @Override
   public Student createStudent(UUID userId, String institutionEmail, String bio) {
-<span class="fc" id="L109">    var user = userRepository.findById(userId).orElseThrow(UserNotFoundException::new);</span>
-<span class="fc" id="L110">    var student = Student.create(user, institutionEmail, bio);</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">    if (user.getEmail() == null) {</span>
-<span class="fc" id="L112">      user.setEmail(institutionEmail);</span>
-<span class="fc" id="L113">      userRepository.save(user);</span>
+<span class="nc" id="L109">    var user = userRepository.findById(userId).orElseThrow(UserNotFoundException::new);</span>
+<span class="nc" id="L110">    var student = Student.create(user, institutionEmail, bio);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">    if (user.getEmail() == null) {</span>
+<span class="nc" id="L112">      user.setEmail(institutionEmail);</span>
+<span class="nc" id="L113">      userRepository.save(user);</span>
     }
-<span class="fc" id="L115">    studentRepository.save(student);</span>
-<span class="fc" id="L116">    return student;</span>
+<span class="nc" id="L115">    studentRepository.save(student);</span>
+<span class="nc" id="L116">    return student;</span>
   }
 
   @Override

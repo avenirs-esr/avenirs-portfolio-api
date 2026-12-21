@@ -49,28 +49,28 @@ public class UserPrincipalDatabaseRepository implements UserPrincipalRepository 
 
   @Override
   public void saveOrUpdate(User user, String eppn) {
-<span class="fc" id="L52">    var existing = jpaRepository.findByUserId(user.getId());</span>
+<span class="nc" id="L52">    var existing = jpaRepository.findByUserId(user.getId());</span>
 
-<span class="fc" id="L54">    var now = Instant.now();</span>
+<span class="nc" id="L54">    var now = Instant.now();</span>
 
-<span class="fc bfc" id="L56" title="All 2 branches covered.">    if (existing.isPresent()) {</span>
-<span class="fc" id="L57">      var entity = existing.get();</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">    if (existing.isPresent()) {</span>
+<span class="nc" id="L57">      var entity = existing.get();</span>
 
-<span class="fc" id="L59">      entity.setEppn(eppn);</span>
-<span class="fc" id="L60">      entity.setUpdatedAt(now);</span>
+<span class="nc" id="L59">      entity.setEppn(eppn);</span>
+<span class="nc" id="L60">      entity.setUpdatedAt(now);</span>
 
-<span class="fc" id="L62">      jpaRepository.save(entity);</span>
-<span class="fc" id="L63">      return;</span>
+<span class="nc" id="L62">      jpaRepository.save(entity);</span>
+<span class="nc" id="L63">      return;</span>
     }
 
-<span class="fc" id="L66">    jpaRepository.save(</span>
-<span class="fc" id="L67">        UserPrincipalEntity.of(</span>
-<span class="fc" id="L68">            UUID.randomUUID(), UserMapper.INSTANCE.fromDomain(user), eppn, now, now));</span>
-<span class="fc" id="L69">  }</span>
+<span class="nc" id="L66">    jpaRepository.save(</span>
+<span class="nc" id="L67">        UserPrincipalEntity.of(</span>
+<span class="nc" id="L68">            UUID.randomUUID(), UserMapper.INSTANCE.fromDomain(user), eppn, now, now));</span>
+<span class="nc" id="L69">  }</span>
 
   @Override
   public long countAll() {
-<span class="fc" id="L73">    return jpaRepository.count();</span>
+<span class="nc" id="L73">    return jpaRepository.count();</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

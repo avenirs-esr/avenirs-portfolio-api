@@ -22,13 +22,13 @@ import lombok.extern.slf4j.Slf4j;
 
   @Override
   public void fixed(Instant instant) {
-<span class="fc" id="L25">    this.clock = Clock.fixed(instant, ZoneId.systemDefault());</span>
-<span class="fc" id="L26">  }</span>
+<span class="nc" id="L25">    this.clock = Clock.fixed(instant, ZoneId.systemDefault());</span>
+<span class="nc" id="L26">  }</span>
 
   @Override
   public void clear() {
-<span class="fc" id="L30">    this.clock = Clock.systemDefaultZone();</span>
-<span class="fc" id="L31">  }</span>
+<span class="nc" id="L30">    this.clock = Clock.systemDefaultZone();</span>
+<span class="nc" id="L31">  }</span>
 
   @Override
   public Instant now() {

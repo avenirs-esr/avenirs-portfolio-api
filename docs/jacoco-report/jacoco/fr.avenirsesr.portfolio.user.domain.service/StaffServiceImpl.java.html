@@ -104,14 +104,14 @@ public class StaffServiceImpl implements StaffService {
 
   @Override
   public Staff createStaff(UUID userId, String institutionEmail, String bio) {
-<span class="fc" id="L107">    var user = userRepository.findById(userId).orElseThrow(UserNotFoundException::new);</span>
-<span class="fc" id="L108">    var staff = Staff.create(user, institutionEmail, bio);</span>
-<span class="fc" id="L109">    staffRepository.save(staff);</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">    if (user.getEmail() == null) {</span>
-<span class="fc" id="L111">      user.setEmail(institutionEmail);</span>
-<span class="fc" id="L112">      userRepository.save(user);</span>
+<span class="nc" id="L107">    var user = userRepository.findById(userId).orElseThrow(UserNotFoundException::new);</span>
+<span class="nc" id="L108">    var staff = Staff.create(user, institutionEmail, bio);</span>
+<span class="nc" id="L109">    staffRepository.save(staff);</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">    if (user.getEmail() == null) {</span>
+<span class="nc" id="L111">      user.setEmail(institutionEmail);</span>
+<span class="nc" id="L112">      userRepository.save(user);</span>
     }
-<span class="fc" id="L114">    return staff;</span>
+<span class="nc" id="L114">    return staff;</span>
   }
 
   @Override

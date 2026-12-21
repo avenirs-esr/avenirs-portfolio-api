@@ -35,9 +35,9 @@ public class SkillReferentialDatabaseRepository
 
   @Override
   public List&lt;SkillReferential&gt; findAllNational() {
-<span class="fc" id="L38">    return jpaRepository.findAllByInstitutionIdIsNull().stream()</span>
-<span class="fc" id="L39">        .map(SkillReferentialMapper.INSTANCE::toDomain)</span>
-<span class="fc" id="L40">        .toList();</span>
+<span class="nc" id="L38">    return jpaRepository.findAllByInstitutionIdIsNull().stream()</span>
+<span class="nc" id="L39">        .map(SkillReferentialMapper.INSTANCE::toDomain)</span>
+<span class="nc" id="L40">        .toList();</span>
   }
 
   @Override

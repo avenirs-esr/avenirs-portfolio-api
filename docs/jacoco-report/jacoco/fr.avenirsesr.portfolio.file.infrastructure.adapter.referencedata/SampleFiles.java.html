@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SampleFiles.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-api</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.file.infrastructure.adapter.referencedata</a> &gt; <span class="el_source">SampleFiles.java</span></div><h1>SampleFiles.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.file.infrastructure.adapter.referencedata;
+
+import fr.avenirsesr.portfolio.common.dataset.ReferenceData;
+import fr.avenirsesr.portfolio.common.file.domain.model.FileResource;
+import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
+import fr.avenirsesr.portfolio.common.file.domain.port.output.service.FileStorageService;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+/**
+ * Gives a content to the files of the dataset, whose uri is {@code sample}: a sample of their type
+ * is written in the storage of the environment (local or S3).
+ */
+<span class="fc" id="L23">@Slf4j</span>
+@Component
+@RequiredArgsConstructor
+public class SampleFiles implements ReferenceData {
+
+  private final JdbcTemplate jdbcTemplate;
+  private final FileStorageService fileStorageService;
+
+<span class="fc" id="L31">  private record SampleFile(UUID id, String name, EFileType type) {}</span>
+
+  @Override
+  public void initialize() {
+<span class="fc" id="L35">    var files =</span>
+<span class="fc" id="L36">        jdbcTemplate.query(</span>
+            &quot;SELECT id, file_name, file_type FROM file WHERE uri = 'sample'&quot;,
+            (row, index) -&gt;
+<span class="fc" id="L39">                new SampleFile(</span>
+<span class="fc" id="L40">                    row.getObject(&quot;id&quot;, UUID.class),</span>
+<span class="fc" id="L41">                    row.getString(&quot;file_name&quot;),</span>
+<span class="fc" id="L42">                    EFileType.valueOf(row.getString(&quot;file_type&quot;))));</span>
+<span class="fc" id="L43">    files.forEach(this::store);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">    if (!files.isEmpty()) {</span>
+<span class="fc" id="L45">      log.info(&quot;✔ {} sample files stored&quot;, files.size());</span>
+    }
+<span class="fc" id="L47">  }</span>
+
+  private void store(SampleFile file) {
+<span class="fc" id="L50">    var sample = sampleOf(file.type());</span>
+    try {
+<span class="fc" id="L52">      var size = sample.contentLength();</span>
+<span class="fc" id="L53">      var uri =</span>
+<span class="fc" id="L54">          fileStorageService.upload(</span>
+<span class="fc" id="L55">              new FileResource(file.id(), file.name(), file.type(), size, sample::getInputStream));</span>
+<span class="fc" id="L56">      jdbcTemplate.update(&quot;UPDATE file SET uri = ?, size = ? WHERE id = ?&quot;, uri, size, file.id());</span>
+<span class="nc" id="L57">    } catch (IOException e) {</span>
+<span class="nc" id="L58">      throw new UncheckedIOException(&quot;Cannot read the sample of &quot; + file.type(), e);</span>
+<span class="fc" id="L59">    }</span>
+<span class="fc" id="L60">  }</span>
+
+  private static Resource sampleOf(EFileType type) {
+<span class="fc" id="L63">    var sample = new ClassPathResource(&quot;dataset/files/sample.&quot; + type.name().toLowerCase());</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">    return sample.exists()</span>
+<span class="fc" id="L65">        ? sample</span>
+<span class="fc" id="L66">        : new ByteArrayResource(&quot;placeholder&quot;.getBytes(StandardCharsets.UTF_8));</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

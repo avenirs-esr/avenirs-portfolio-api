@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscoveryActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-api</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.referencedata</a> &gt; <span class="el_source">DiscoveryActivity.java</span></div><h1>DiscoveryActivity.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.referencedata;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import fr.avenirsesr.portfolio.common.dataset.ReferenceData;
+import fr.avenirsesr.portfolio.common.file.domain.model.File;
+import fr.avenirsesr.portfolio.common.file.domain.port.input.FileResourceService;
+import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
+import fr.avenirsesr.portfolio.common.utils.FileReader;
+import fr.avenirsesr.portfolio.common.web.infrastructure.context.RequestContext;
+import fr.avenirsesr.portfolio.common.web.infrastructure.context.RequestData;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.Activity;
+import fr.avenirsesr.portfolio.staff.activity.domain.model.SystemActivities;
+import fr.avenirsesr.portfolio.staff.activity.domain.port.input.ActivityService;
+import fr.avenirsesr.portfolio.staff.activity.domain.port.output.repository.ActivityRepository;
+import fr.avenirsesr.portfolio.user.domain.model.Staff;
+import fr.avenirsesr.portfolio.user.domain.port.input.StaffService;
+import fr.avenirsesr.portfolio.user.domain.port.input.StudentService;
+import fr.avenirsesr.portfolio.user.domain.port.input.UserService;
+import fr.avenirsesr.portfolio.user.domain.port.output.repository.StaffRepository;
+import fr.avenirsesr.portfolio.user.domain.port.output.repository.UserPrincipalRepository;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Activity offered to every student to discover the application, in every environment. */
+<span class="fc" id="L33">@Slf4j</span>
+@Component
+@RequiredArgsConstructor
+public class DiscoveryActivity implements ReferenceData {
+  private static final String RESOURCE_DIR = &quot;referencedata/discovery-cofolio/&quot;;
+  private static final String PATH_FILE = RESOURCE_DIR + &quot;activity.json&quot;;
+
+  private final FileReader fileReader;
+  private final UserService userService;
+  private final StaffService staffService;
+  private final UserPrincipalRepository userPrincipalRepository;
+  private final StudentService studentService;
+  private final StaffRepository staffRepository;
+  private final ActivityService activityService;
+  private final ActivityRepository activityRepository;
+  private final FileResourceService fileResourceService;
+
+  @Override
+  public void initialize() {
+<span class="fc bfc" id="L52" title="All 2 branches covered.">    if (activityRepository.findById(SystemActivities.DISCOVERY_COFOLIO_ID).isEmpty()) {</span>
+<span class="fc" id="L53">      create();</span>
+    }
+<span class="fc" id="L55">  }</span>
+
+  /** Replaces the texts of the activity by the ones of the sources. Its files do not change. */
+  @Transactional
+  public void refresh() {
+<span class="nc" id="L60">    activityRepository</span>
+<span class="nc" id="L61">        .findById(SystemActivities.DISCOVERY_COFOLIO_ID)</span>
+<span class="nc" id="L62">        .ifPresentOrElse(activity -&gt; overwrite(activity, read()), this::create);</span>
+<span class="nc" id="L63">  }</span>
+
+  private void create() {
+<span class="fc" id="L66">    var data = read();</span>
+<span class="fc" id="L67">    create(getOrCreateAuthor(data.author()), data);</span>
+<span class="fc" id="L68">    log.info(&quot;✔ {} created&quot;, data.title());</span>
+<span class="fc" id="L69">  }</span>
+
+  private DiscoveryActivityData read() {
+<span class="fc" id="L72">    return fileReader</span>
+<span class="fc" id="L73">        .readJSON(PATH_FILE, new TypeReference&lt;List&lt;DiscoveryActivityData&gt;&gt;() {})</span>
+<span class="fc" id="L74">        .getFirst();</span>
+  }
+
+  private Staff getOrCreateAuthor(DiscoveryActivityData.Author author) {
+<span class="fc" id="L78">    var user =</span>
+        userPrincipalRepository
+<span class="fc" id="L80">            .findByEppn(author.eppn())</span>
+<span class="fc" id="L81">            .orElseGet(</span>
+                () -&gt;
+<span class="nc" id="L83">                    userService.createUser(</span>
+<span class="nc" id="L84">                        UUID.randomUUID(),</span>
+<span class="nc" id="L85">                        author.firstName(),</span>
+<span class="nc" id="L86">                        author.lastName(),</span>
+<span class="nc" id="L87">                        author.email(),</span>
+<span class="nc" id="L88">                        author.eppn()));</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">    if (!studentService.existsById(user.getId())) {</span>
+<span class="nc" id="L90">      studentService.createStudent(user.getId(), author.email(), null);</span>
+    }
+<span class="fc" id="L92">    return staffRepository</span>
+<span class="fc" id="L93">        .findById(user.getId())</span>
+<span class="pc" id="L94">        .orElseGet(() -&gt; staffService.createStaff(user.getId(), author.email(), null));</span>
+  }
+
+  private void create(Staff author, DiscoveryActivityData data) {
+<span class="fc" id="L98">    var activity =</span>
+<span class="fc" id="L99">        activityService.create(</span>
+            SystemActivities.DISCOVERY_COFOLIO_ID,
+            author,
+<span class="fc" id="L102">            data.title(),</span>
+<span class="fc" id="L103">            data.thematic(),</span>
+<span class="fc" id="L104">            data.summary(),</span>
+<span class="fc" id="L105">            data.description(),</span>
+<span class="fc" id="L106">            data.recommendedCompletionContexts(),</span>
+            null,
+            null,
+<span class="fc" id="L109">            data.enableReflection(),</span>
+<span class="fc" id="L110">            data.traceAllowedAssociations(),</span>
+<span class="fc" id="L111">            data.feedbackAllowedIterations(),</span>
+<span class="fc" id="L112">            data.links());</span>
+
+<span class="fc" id="L114">    RequestContext.set(new RequestData(Optional.of(author.getUser()), ELanguage.FRENCH));</span>
+    try {
+<span class="fc" id="L116">      activity.setBanner(upload(data.bannerFileName(), data.bannerMimeType(), false));</span>
+<span class="fc" id="L117">      activity.addFile(upload(data.attachmentFileName(), data.attachmentMimeType(), true));</span>
+<span class="fc" id="L118">      activityRepository.save(activity);</span>
+    } finally {
+<span class="fc" id="L120">      RequestContext.clear();</span>
+    }
+<span class="fc" id="L122">  }</span>
+
+  private void overwrite(Activity activity, DiscoveryActivityData data) {
+<span class="nc" id="L125">    activity.setTitle(data.title());</span>
+<span class="nc" id="L126">    activity.setThematic(data.thematic());</span>
+<span class="nc" id="L127">    activity.setSummary(data.summary());</span>
+<span class="nc" id="L128">    activity.setDescription(data.description());</span>
+<span class="nc" id="L129">    activity.setRecommendedCompletionContexts(data.recommendedCompletionContexts());</span>
+<span class="nc" id="L130">    activity.setEnableReflection(data.enableReflection());</span>
+<span class="nc" id="L131">    activity.setTraceAllowedAssociations(data.traceAllowedAssociations());</span>
+<span class="nc" id="L132">    activity.setFeedbackAllowedIterations(data.feedbackAllowedIterations());</span>
+<span class="nc" id="L133">    activity.setLinks(data.links());</span>
+<span class="nc" id="L134">    activityRepository.save(activity);</span>
+<span class="nc" id="L135">  }</span>
+
+  private File upload(String fileName, String mimeType, boolean isRestricted) {
+<span class="fc" id="L138">    var resource = new ClassPathResource(RESOURCE_DIR + fileName);</span>
+    try {
+<span class="fc" id="L140">      return fileResourceService.upload(</span>
+<span class="fc" id="L141">          fileName, mimeType, resource.contentLength(), resource::getInputStream, isRestricted);</span>
+<span class="nc" id="L142">    } catch (IOException e) {</span>
+<span class="nc" id="L143">      throw new UncheckedIOException(&quot;Cannot read &quot; + fileName, e);</span>
+    }
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

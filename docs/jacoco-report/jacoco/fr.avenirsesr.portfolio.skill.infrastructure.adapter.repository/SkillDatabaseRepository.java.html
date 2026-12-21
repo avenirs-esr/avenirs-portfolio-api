@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -32,102 +33,112 @@ public class SkillDatabaseRepository extends GenericJpaRepositoryAdapter&lt;Skil
   private final SkillJpaRepository jpaRepository;
 
   public SkillDatabaseRepository(SkillJpaRepository jpaRepository) {
-<span class="fc" id="L35">    super(jpaRepository, jpaRepository, SkillEntity.class, SkillMapper.INSTANCE);</span>
-<span class="fc" id="L36">    this.jpaRepository = jpaRepository;</span>
-<span class="fc" id="L37">  }</span>
+<span class="fc" id="L36">    super(jpaRepository, jpaRepository, SkillEntity.class, SkillMapper.INSTANCE);</span>
+<span class="fc" id="L37">    this.jpaRepository = jpaRepository;</span>
+<span class="fc" id="L38">  }</span>
 
   @Override
   protected FetchGraph defaultFetchGraph() {
-<span class="fc" id="L41">    return FetchGraphs.skill();</span>
+<span class="fc" id="L42">    return FetchGraphs.skill();</span>
   }
 
   @Override
   public Optional&lt;Skill&gt; findWithAncestorsById(UUID id) {
-<span class="fc" id="L46">    return findAllWithAncestorsById(List.of(id)).stream().findFirst();</span>
+<span class="fc" id="L47">    return findAllWithAncestorsById(List.of(id)).stream().findFirst();</span>
   }
 
   @Override
   public List&lt;Skill&gt; findAllWithAncestorsById(List&lt;UUID&gt; ids) {
-<span class="pc bpc" id="L51" title="2 of 4 branches missed.">    if (ids == null || ids.isEmpty()) {</span>
-<span class="nc" id="L52">      return List.of();</span>
+<span class="pc bpc" id="L52" title="2 of 4 branches missed.">    if (ids == null || ids.isEmpty()) {</span>
+<span class="nc" id="L53">      return List.of();</span>
     }
 
-<span class="fc" id="L55">    Map&lt;UUID, UUID&gt; parentById = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L56">    Set&lt;UUID&gt; collected = new LinkedHashSet&lt;&gt;(ids);</span>
-<span class="fc" id="L57">    Collection&lt;UUID&gt; frontier = new LinkedHashSet&lt;&gt;(ids);</span>
+<span class="fc" id="L56">    Map&lt;UUID, UUID&gt; parentById = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L57">    Set&lt;UUID&gt; collected = new LinkedHashSet&lt;&gt;(ids);</span>
+<span class="fc" id="L58">    Collection&lt;UUID&gt; frontier = new LinkedHashSet&lt;&gt;(ids);</span>
 
-<span class="pc bpc" id="L59" title="1 of 4 branches missed.">    for (int depth = 0; depth &lt; MAX_ANCESTOR_DEPTH &amp;&amp; !frontier.isEmpty(); depth++) {</span>
-<span class="fc" id="L60">      Set&lt;UUID&gt; next = new LinkedHashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">      for (SkillParentProjection row : jpaRepository.findParentIdsByIdIn(frontier)) {</span>
-<span class="fc" id="L62">        UUID parentId = row.getParentId();</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (parentId == null) {</span>
-<span class="fc" id="L64">          continue;</span>
+<span class="pc bpc" id="L60" title="1 of 4 branches missed.">    for (int depth = 0; depth &lt; MAX_ANCESTOR_DEPTH &amp;&amp; !frontier.isEmpty(); depth++) {</span>
+<span class="fc" id="L61">      Set&lt;UUID&gt; next = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">      for (SkillParentProjection row : jpaRepository.findParentIdsByIdIn(frontier)) {</span>
+<span class="fc" id="L63">        UUID parentId = row.getParentId();</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (parentId == null) {</span>
+<span class="fc" id="L65">          continue;</span>
         }
-<span class="fc" id="L66">        parentById.put(row.getId(), parentId);</span>
-<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (collected.add(parentId)) {</span>
-<span class="fc" id="L68">          next.add(parentId);</span>
+<span class="fc" id="L67">        parentById.put(row.getId(), parentId);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (collected.add(parentId)) {</span>
+<span class="fc" id="L69">          next.add(parentId);</span>
         }
-<span class="fc" id="L70">      }</span>
-<span class="fc" id="L71">      frontier = next;</span>
+<span class="fc" id="L71">      }</span>
+<span class="fc" id="L72">      frontier = next;</span>
     }
 
-<span class="fc" id="L74">    Map&lt;UUID, SkillEntity&gt; entityById =</span>
-<span class="fc" id="L75">        jpaRepository.findAllByIdInFetchingReferential(collected).stream()</span>
-<span class="fc" id="L76">            .collect(Collectors.toMap(SkillEntity::getId, Function.identity()));</span>
+<span class="fc" id="L75">    Map&lt;UUID, SkillEntity&gt; entityById =</span>
+<span class="fc" id="L76">        jpaRepository.findAllByIdInFetchingReferential(collected).stream()</span>
+<span class="fc" id="L77">            .collect(Collectors.toMap(SkillEntity::getId, Function.identity()));</span>
 
-<span class="fc" id="L78">    Map&lt;UUID, Skill&gt; assembled = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L79">    return ids.stream()</span>
-<span class="fc" id="L80">        .map(id -&gt; assemble(id, entityById, parentById, assembled))</span>
-<span class="fc" id="L81">        .filter(Objects::nonNull)</span>
-<span class="fc" id="L82">        .toList();</span>
+<span class="fc" id="L79">    Map&lt;UUID, Skill&gt; assembled = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L80">    return ids.stream()</span>
+<span class="fc" id="L81">        .map(id -&gt; assemble(id, entityById, parentById, assembled))</span>
+<span class="fc" id="L82">        .filter(Objects::nonNull)</span>
+<span class="fc" id="L83">        .toList();</span>
   }
 
   @Override
   public List&lt;Skill&gt; findAllByReferential(SkillReferential referential) {
-<span class="fc" id="L87">    return jpaRepository.findAllByReferentialId(referential.getId()).stream()</span>
-<span class="fc" id="L88">        .map(SkillMapper.INSTANCE::toDomain)</span>
-<span class="fc" id="L89">        .toList();</span>
+<span class="fc" id="L88">    Map&lt;UUID, SkillEntity&gt; entityById = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L89">    Map&lt;UUID, UUID&gt; parentById = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">    for (SkillEntity entity : jpaRepository.findAllByReferentialId(referential.getId())) {</span>
+<span class="fc" id="L91">      entityById.put(entity.getId(), entity);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">      if (entity.getParent() != null) {</span>
+<span class="fc" id="L93">        parentById.put(entity.getId(), entity.getParent().getId());</span>
+      }
+<span class="fc" id="L95">    }</span>
+
+<span class="fc" id="L97">    Map&lt;UUID, Skill&gt; assembled = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L98">    return entityById.keySet().stream()</span>
+<span class="fc" id="L99">        .map(id -&gt; assemble(id, entityById, parentById, assembled))</span>
+<span class="fc" id="L100">        .toList();</span>
   }
 
   @Override
   public void archiveAll(List&lt;UUID&gt; skillIds) {
-<span class="pc bpc" id="L94" title="2 of 4 branches missed.">    if (skillIds == null || skillIds.isEmpty()) {</span>
-<span class="fc" id="L95">      return;</span>
+<span class="pc bpc" id="L105" title="2 of 4 branches missed.">    if (skillIds == null || skillIds.isEmpty()) {</span>
+<span class="fc" id="L106">      return;</span>
     }
-<span class="nc" id="L97">    Instant now = Instant.now();</span>
-<span class="nc bnc" id="L98" title="All 2 branches missed.">    for (List&lt;UUID&gt; chunk : chunks(skillIds)) {</span>
-<span class="nc" id="L99">      jpaRepository.archiveAllByIdIn(chunk, now);</span>
-<span class="nc" id="L100">    }</span>
-<span class="nc" id="L101">  }</span>
+<span class="nc" id="L108">    Instant now = Instant.now();</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">    for (List&lt;UUID&gt; chunk : chunks(skillIds)) {</span>
+<span class="nc" id="L110">      jpaRepository.archiveAllByIdIn(chunk, now);</span>
+<span class="nc" id="L111">    }</span>
+<span class="nc" id="L112">  }</span>
 
   private Skill assemble(
       UUID id,
       Map&lt;UUID, SkillEntity&gt; entityById,
       Map&lt;UUID, UUID&gt; parentById,
       Map&lt;UUID, Skill&gt; assembled) {
-<span class="fc bfc" id="L108" title="All 2 branches covered.">    if (assembled.containsKey(id)) {</span>
-<span class="fc" id="L109">      return assembled.get(id);</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">    if (assembled.containsKey(id)) {</span>
+<span class="fc" id="L120">      return assembled.get(id);</span>
     }
 
-<span class="fc" id="L112">    SkillEntity entity = entityById.get(id);</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">    if (entity == null) {</span>
-<span class="fc" id="L114">      return null;</span>
+<span class="fc" id="L123">    SkillEntity entity = entityById.get(id);</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">    if (entity == null) {</span>
+<span class="fc" id="L125">      return null;</span>
     }
 
-<span class="fc" id="L117">    UUID parentId = parentById.get(id);</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">    Skill parent = parentId == null ? null : assemble(parentId, entityById, parentById, assembled);</span>
+<span class="fc" id="L128">    UUID parentId = parentById.get(id);</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">    Skill parent = parentId == null ? null : assemble(parentId, entityById, parentById, assembled);</span>
 
-<span class="fc" id="L120">    Skill skill = SkillMapper.INSTANCE.toDomainWithParent(entity, parent);</span>
-<span class="fc" id="L121">    assembled.put(id, skill);</span>
-<span class="fc" id="L122">    return skill;</span>
+<span class="fc" id="L131">    Skill skill = SkillMapper.INSTANCE.toDomainWithParent(entity, parent);</span>
+<span class="fc" id="L132">    assembled.put(id, skill);</span>
+<span class="fc" id="L133">    return skill;</span>
   }
 
   private List&lt;List&lt;UUID&gt;&gt; chunks(List&lt;UUID&gt; ids) {
-<span class="nc" id="L126">    List&lt;List&lt;UUID&gt;&gt; chunks = new ArrayList&lt;&gt;();</span>
-<span class="nc bnc" id="L127" title="All 2 branches missed.">    for (int start = 0; start &lt; ids.size(); start += CHUNK_SIZE) {</span>
-<span class="nc" id="L128">      chunks.add(ids.subList(start, Math.min(start + CHUNK_SIZE, ids.size())));</span>
+<span class="nc" id="L137">    List&lt;List&lt;UUID&gt;&gt; chunks = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L138" title="All 2 branches missed.">    for (int start = 0; start &lt; ids.size(); start += CHUNK_SIZE) {</span>
+<span class="nc" id="L139">      chunks.add(ids.subList(start, Math.min(start + CHUNK_SIZE, ids.size())));</span>
     }
-<span class="nc" id="L130">    return chunks;</span>
+<span class="nc" id="L141">    return chunks;</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

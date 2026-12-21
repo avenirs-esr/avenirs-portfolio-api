@@ -219,11 +219,11 @@ public class ActivityServiceImpl implements ActivityService {
         &quot;recommendedCompletionContexts&quot;,
         recommendedCompletionContexts,
         ACTIVITY_RECOMMENDED_COMPLETION_CONTEXTS);
-<span class="pc bpc" id="L222" title="1 of 6 branches missed.">    if ((startDate == null) != (endDate == null)) {</span>
+<span class="pc bpc" id="L222" title="3 of 6 branches missed.">    if ((startDate == null) != (endDate == null)) {</span>
 <span class="nc" id="L223">      throw new ActivityDatesException();</span>
     }
-<span class="fc bfc" id="L225" title="All 2 branches covered.">    if (startDate != null) {</span>
-<span class="fc" id="L226">      validateDateOrder(startDate, endDate);</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">    if (startDate != null) {</span>
+<span class="nc" id="L226">      validateDateOrder(startDate, endDate);</span>
     }
 
 <span class="fc" id="L229">    var previousActivity =</span>
@@ -1063,7 +1063,7 @@ public class ActivityServiceImpl implements ActivityService {
 <span class="fc bfc" id="L1063" title="All 2 branches covered.">      if (enableReflection != null) draft.setEnableReflection(enableReflection);</span>
     }
 
-<span class="fc bfc" id="L1066" title="All 4 branches covered.">    if (links != null &amp;&amp; !links.isEmpty()) {</span>
+<span class="pc bpc" id="L1066" title="1 of 4 branches missed.">    if (links != null &amp;&amp; !links.isEmpty()) {</span>
 <span class="fc" id="L1067">      links.forEach(</span>
           link -&gt; {
 <span class="fc" id="L1069">            requireNotBlankAndMaxLength(&quot;link&quot;, link, LINK_LENGTH);</span>
