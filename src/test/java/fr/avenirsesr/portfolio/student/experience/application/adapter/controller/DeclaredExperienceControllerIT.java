@@ -9,7 +9,6 @@ import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortField;
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.ESortOrder;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.skill.domain.model.Skill;
 import fr.avenirsesr.portfolio.skill.domain.port.output.repository.SkillRepository;
 import fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.client.TraceConfigurationClient;
@@ -17,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -70,11 +68,6 @@ public class DeclaredExperienceControllerIT extends ContainerConfigurationTest {
   private String noPermissionSignature;
 
   private final String notFoundDeclaredExperienceId = "00000000-0000-0000-0000-000000000000";
-
-  @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
-  }
 
   private String buildCreateExperienceJson() {
     return "{\n"

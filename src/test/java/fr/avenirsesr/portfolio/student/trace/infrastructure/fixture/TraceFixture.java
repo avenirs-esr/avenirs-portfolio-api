@@ -5,9 +5,7 @@ import fr.avenirsesr.portfolio.common.file.domain.model.enums.EFileType;
 import fr.avenirsesr.portfolio.common.language.domain.model.enums.ELanguage;
 import fr.avenirsesr.portfolio.student.trace.domain.model.Trace;
 import fr.avenirsesr.portfolio.student.trace.domain.model.enums.ETraceAuthorType;
-import fr.avenirsesr.portfolio.student.trace.infrastructure.adapter.seeder.FakeTrace;
 import fr.avenirsesr.portfolio.user.domain.model.Student;
-import fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper.StudentMapper;
 import fr.avenirsesr.portfolio.user.infrastructure.fixture.StudentFixture;
 import java.time.Instant;
 import java.util.UUID;
@@ -29,14 +27,13 @@ public class TraceFixture {
 
   private TraceFixture() {
     var fakeStudent = StudentFixture.create().toModel();
-    var base = FakeTrace.of(StudentMapper.INSTANCE.fromDomain(fakeStudent)).toEntity();
-    this.id = base.getId();
+    this.id = UUID.randomUUID();
     this.student = fakeStudent;
-    this.title = base.getTitle();
-    this.createdAt = base.getCreatedAt();
-    this.updatedAt = base.getUpdatedAt();
-    this.authorType = base.getAuthorType();
-    this.valorized = base.isValorized();
+    this.title = "Trace";
+    this.createdAt = Instant.now();
+    this.updatedAt = Instant.now();
+    this.authorType = ETraceAuthorType.PERSONAL;
+    this.valorized = false;
     this.attachment =
         File.create(
             UUID.randomUUID(),

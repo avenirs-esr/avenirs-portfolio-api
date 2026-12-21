@@ -8,7 +8,6 @@ import fr.avenirsesr.portfolio.notification.domain.model.enums.ENotificationType
 import fr.avenirsesr.portfolio.notification.infrastructure.adapter.model.NotificationEntity;
 import fr.avenirsesr.portfolio.notification.infrastructure.adapter.repository.NotificationJpaRepository;
 import fr.avenirsesr.portfolio.shared.infrastructure.ContainerConfigurationTest;
-import fr.avenirsesr.portfolio.shared.infrastructure.adapter.seeder.SeederRunner;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.model.UserEntity;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.repository.UserJpaRepository;
 import java.util.List;
@@ -43,8 +42,7 @@ public class NotificationControllerIT extends ContainerConfigurationTest {
   private String universalNotificationId;
 
   @BeforeAll
-  void setup(@Autowired SeederRunner seederRunner) {
-    seederRunner.run();
+  void setup() {
 
     UserEntity user = userJpaRepository.findById(UUID.fromString(STUDENT_USER_ID)).orElseThrow();
 

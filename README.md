@@ -129,28 +129,24 @@ Les tests unitaires, d’intégration et les rapports de couverture sont génér
 
 ## 🌱 Remplir la base avec des données de test
 
-Le seeder remplit une base vide avec des **données fictives** (faker) au démarrage de l’api.
+Au démarrage, si la base est vide, l’api y charge son **jeu de données de démo** : des données
+fictives, un fichier CSV par table, dans `src/main/resources/dataset`. Une base qui contient déjà des
+données n’est jamais modifiée.
 
-- Dans srv-dev, il est actif par défaut (`AVENIRS_PORTFOLIO_SEEDER_ENABLED`, à `false` dans le `.env`
+- Dans srv-dev, c’est actif par défaut (`AVENIRS_PORTFOLIO_SEEDER_ENABLED`, à `false` dans le `.env`
   des serveurs de qualif et de recette).
-- Hors conteneur, l’activer avec la propriété `seeder.enabled=true` (par exemple dans
-  `src/main/resources/env.properties`), puis relancer l’application :
+- Pour revenir aux données initiales : `POST /admin/seeding/run`, avec l’en-tête `X-ADMIN-TOKEN`.
+
+Pour faire évoluer ces données (Docker requis) :
 
 ```bash
-mvn spring-boot:run
+./scripts/dataset.sh check     # vérifie que les fichiers suivent les changelogs (fait par la CI)
+./scripts/dataset.sh refresh   # à lancer après l’ajout d’un changelog
+./scripts/dataset.sh export    # remplace les fichiers par le contenu de la base locale
 ```
 
-👉 Le `SeederRunner` créera les utilisateurs, compétences, programmes, etc.
-
-✅ Les logs afficheront:
-
-```
-✓ 10 users created
-✓ 3 institutions created
-✓ 1 trace created
-✓ 1 ams created
-Seeding successfully finished
-```
+⚠️ Ne jamais exporter la base d’un serveur : uniquement des données fictives. Le détail du format est
+dans le [README de common](https://github.com/avenirs-esr/avenirs-portfolio-common#demo-dataset).
 
 ---
 

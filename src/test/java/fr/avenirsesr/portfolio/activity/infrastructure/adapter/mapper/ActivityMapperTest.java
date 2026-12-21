@@ -18,9 +18,7 @@ import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.model.Activ
 import fr.avenirsesr.portfolio.staff.activity.infrastructure.adapter.model.ActivityEntity;
 import fr.avenirsesr.portfolio.user.domain.model.Staff;
 import fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper.StaffMapper;
-import fr.avenirsesr.portfolio.user.infrastructure.adapter.mapper.UserMapper;
-import fr.avenirsesr.portfolio.user.infrastructure.adapter.seeder.fake.FakeStaff;
-import fr.avenirsesr.portfolio.user.infrastructure.fixture.UserFixture;
+import fr.avenirsesr.portfolio.user.infrastructure.fixture.StaffFixture;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -33,10 +31,7 @@ class ActivityMapperTest {
   private Activity activity;
   private final UUID id = UUID.randomUUID();
   private final String title = "Test Activity";
-  private final Staff author =
-      StaffMapper.INSTANCE.toDomain(
-          FakeStaff.create(UserMapper.INSTANCE.fromDomain(UserFixture.create().toModel()))
-              .toEntity());
+  private final Staff author = StaffFixture.create().toModel();
   private final EActivityThematic thematic = EActivityThematic.SELF_KNOWLEDGE;
   private final String summary = "Activity summary";
   private final String description = "<h3>Objectives</h3><p>Test activity description</p>";
