@@ -18,10 +18,10 @@ public class CguClientImpl implements CguClient {
 
   private final WebClient webClient;
 
-  @Value("${avenirs.back-office.api-key}")
+  @Value("${avenirs.platform.api-key}")
   private String apiKey;
 
-  @Value("${avenirs.back-office.cgu.latest.endpoint}")
+  @Value("${avenirs.platform.cgu.latest.endpoint}")
   private String latestCguEndpoint;
 
   public CguClientImpl(WebClient webClient) {
@@ -40,7 +40,7 @@ public class CguClientImpl implements CguClient {
               .bodyToMono(CguDTO.class)
               .block());
     } catch (WebClientResponseException.NotFound e) {
-      log.warn("No terms of use published in the back-office yet");
+      log.warn("No terms of use published in platform yet");
       return Optional.empty();
     }
   }
