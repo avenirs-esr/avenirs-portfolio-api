@@ -16,11 +16,11 @@ public class TraceConfigurationClient implements TraceConfigurationPort {
 
   private final WebClient webClient;
 
-  @Value("${avenirs.back-office.api-key}")
+  @Value("${avenirs.platform.api-key}")
   private String apiKey;
 
-  @Value("${avenirs.back-office.trace.config.endpoint}")
-  private String traceConfigBackOfficeEndPoint;
+  @Value("${avenirs.platform.trace.config.endpoint}")
+  private String traceConfigEndpoint;
 
   public TraceConfigurationClient(WebClient webClient) {
     this.webClient = webClient;
@@ -29,24 +29,22 @@ public class TraceConfigurationClient implements TraceConfigurationPort {
   @Override
   public TraceConfiguration getTraceConfiguration() {
     try {
-      log.debug("Fetching trace configuration from back-office: {}", traceConfigBackOfficeEndPoint);
+      log.debug("Fetching trace configuration from platform: {}", traceConfigEndpoint);
       return webClient
           .get()
-          .uri(traceConfigBackOfficeEndPoint)
+          .uri(traceConfigEndpoint)
           .header(AvenirsSecurityHeaders.API_KEY, apiKey)
           .retrieve()
           .bodyToMono(TraceConfiguration.class)
           .block();
     } catch (Exception e) {
       log.error(
-          "Failed to fetch trace configuration from back-office at '{}'. Error: {}",
-          traceConfigBackOfficeEndPoint,
+          "Failed to fetch trace configuration from platform at '{}'. Error: {}",
+          traceConfigEndpoint,
           e.getMessage());
       log.debug("Full error details:", e);
       throw new ResponseStatusException(
-          HttpStatus.INTERNAL_SERVER_ERROR,
-          "Unable to fetch trace configuration from back-office",
-          e);
+          HttpStatus.INTERNAL_SERVER_ERROR, "Unable to fetch trace configuration from platform", e);
     }
   }
 }

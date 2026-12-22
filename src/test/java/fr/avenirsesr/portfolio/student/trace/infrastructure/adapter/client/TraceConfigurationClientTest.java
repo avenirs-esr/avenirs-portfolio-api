@@ -33,7 +33,7 @@ class TraceConfigurationClientTest {
     client = new TraceConfigurationClient(webClient);
 
     ReflectionTestUtils.setField(
-        client, "traceConfigBackOfficeEndPoint", mockWebServer.url("/config/trace").toString());
+        client, "traceConfigEndpoint", mockWebServer.url("/config/trace").toString());
   }
 
   @AfterEach
@@ -42,9 +42,9 @@ class TraceConfigurationClientTest {
   }
 
   @Test
-  void shouldReturnTraceConfigurationWhenBackOfficeRespondsSuccessfully() {
+  void shouldReturnTraceConfigurationWhenPlatformRespondsSuccessfully() {
     BddLogger.given(
-        "a TraceConfigurationClient with a mock back-office server responding successfully");
+        "a TraceConfigurationClient with a mock platform server responding successfully");
     String responseBody =
         """
         {
@@ -56,10 +56,10 @@ class TraceConfigurationClientTest {
     mockWebServer.enqueue(
         new MockResponse().setBody(responseBody).addHeader("Content-Type", "application/json"));
 
-    BddLogger.when("fetching trace configuration from back-office");
+    BddLogger.when("fetching trace configuration from platform");
     TraceConfiguration result = client.getTraceConfiguration();
 
-    BddLogger.then("it should return the configuration from back-office");
+    BddLogger.then("it should return the configuration from platform");
     assertThat(result).isNotNull();
     assertThat(result.maxRemainingDays()).isEqualTo(45);
     assertThat(result.maxRemainingDaysBeforeWarning()).isEqualTo(10);
@@ -67,82 +67,79 @@ class TraceConfigurationClientTest {
   }
 
   @Test
-  void shouldThrowResponseStatusExceptionWhenBackOfficeReturns500() {
-    BddLogger.given(
-        "a TraceConfigurationClient with a mock back-office server returning 500 error");
+  void shouldThrowResponseStatusExceptionWhenPlatformReturns500() {
+    BddLogger.given("a TraceConfigurationClient with a mock platform server returning 500 error");
     mockWebServer.enqueue(new MockResponse().setResponseCode(500));
 
-    BddLogger.when("fetching trace configuration from back-office");
+    BddLogger.when("fetching trace configuration from platform");
     BddLogger.then("it should throw a ResponseStatusException with 500 status");
     ResponseStatusException exception =
         assertThrows(ResponseStatusException.class, () -> client.getTraceConfiguration());
 
     assertThat(exception.getStatusCode().value()).isEqualTo(500);
     assertThat(exception.getReason())
-        .isEqualTo("Unable to fetch trace configuration from back-office");
+        .isEqualTo("Unable to fetch trace configuration from platform");
   }
 
   @Test
-  void shouldThrowResponseStatusExceptionWhenBackOfficeReturns404() {
-    BddLogger.given(
-        "a TraceConfigurationClient with a mock back-office server returning 404 error");
+  void shouldThrowResponseStatusExceptionWhenPlatformReturns404() {
+    BddLogger.given("a TraceConfigurationClient with a mock platform server returning 404 error");
     mockWebServer.enqueue(new MockResponse().setResponseCode(404));
 
-    BddLogger.when("fetching trace configuration from back-office");
+    BddLogger.when("fetching trace configuration from platform");
     BddLogger.then("it should throw a ResponseStatusException with 500 status");
     ResponseStatusException exception =
         assertThrows(ResponseStatusException.class, () -> client.getTraceConfiguration());
 
     assertThat(exception.getStatusCode().value()).isEqualTo(500);
     assertThat(exception.getReason())
-        .isEqualTo("Unable to fetch trace configuration from back-office");
+        .isEqualTo("Unable to fetch trace configuration from platform");
   }
 
   @Test
-  void shouldThrowResponseStatusExceptionWhenBackOfficeReturnsInvalidJson() {
+  void shouldThrowResponseStatusExceptionWhenPlatformReturnsInvalidJson() {
     BddLogger.given(
-        "a TraceConfigurationClient with a mock back-office server returning invalid JSON");
+        "a TraceConfigurationClient with a mock platform server returning invalid JSON");
     mockWebServer.enqueue(
         new MockResponse().setBody("invalid json").addHeader("Content-Type", "application/json"));
 
-    BddLogger.when("fetching trace configuration from back-office");
+    BddLogger.when("fetching trace configuration from platform");
     BddLogger.then("it should throw a ResponseStatusException with 500 status");
     ResponseStatusException exception =
         assertThrows(ResponseStatusException.class, () -> client.getTraceConfiguration());
 
     assertThat(exception.getStatusCode().value()).isEqualTo(500);
     assertThat(exception.getReason())
-        .isEqualTo("Unable to fetch trace configuration from back-office");
+        .isEqualTo("Unable to fetch trace configuration from platform");
   }
 
   @Test
   void shouldThrowResponseStatusExceptionWhenNetworkTimeout() {
-    BddLogger.given(
-        "a TraceConfigurationClient with a mock back-office server with network timeout");
+    BddLogger.given("a TraceConfigurationClient with a mock platform server with network timeout");
     mockWebServer.enqueue(new MockResponse().setBody("timeout"));
 
-    BddLogger.when("fetching trace configuration from back-office");
+    BddLogger.when("fetching trace configuration from platform");
     BddLogger.then("it should throw a ResponseStatusException with 500 status");
     ResponseStatusException exception =
         assertThrows(ResponseStatusException.class, () -> client.getTraceConfiguration());
 
     assertThat(exception.getStatusCode().value()).isEqualTo(500);
     assertThat(exception.getReason())
-        .isEqualTo("Unable to fetch trace configuration from back-office");
+        .isEqualTo("Unable to fetch trace configuration from platform");
   }
 
   @Test
-  void shouldThrowResponseStatusExceptionWhenBackOfficeIsUnavailable() {
-    BddLogger.given("a TraceConfigurationClient with an unavailable back-office server");
+  void shouldThrowResponseStatusExceptionWhenPlatformIsUnavailable() {
+    BddLogger.given("a TraceConfigurationClient with an unavailable platform server");
     mockWebServer.enqueue(new MockResponse().setResponseCode(503));
 
-    BddLogger.when("fetching trace configuration from back-office");
+    BddLogger.when("fetching trace configuration from platform");
     BddLogger.then("it should throw a ResponseStatusException with 500 status");
     ResponseStatusException exception =
         assertThrows(ResponseStatusException.class, () -> client.getTraceConfiguration());
 
     assertThat(exception.getStatusCode().value()).isEqualTo(500);
     assertThat(exception.getReason())
-        .isEqualTo("Unable to fetch trace configuration from back-office");
+        .isEqualTo("Unable to fetch trace configuration from platform");
   }
 }
